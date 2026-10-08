@@ -3,6 +3,7 @@ import { requireOwner } from "@/lib/auth";
 import { createClient } from "@/lib/supabase-server";
 import { hasAddon } from "@/lib/addons";
 import { getTheme } from "@/lib/themes";
+import { getBranchFeatures } from "@/lib/menu-access";
 import TablesEditor from "./tables-editor";
 
 export default async function AdminTablesPage() {
@@ -11,7 +12,7 @@ export default async function AdminTablesPage() {
   if (!(await hasAddon(me.restaurant_id, "tables_qr"))) notFound();
   const sb = createClient();
 
-  const [{ data: r }, { data: tables }] = await Promise.all([
+  const [{ data: r }, { data: tables }, features] = await Promise.all([
     sb
       .from("restaurants")
       .select("slug, name, logo_url, tagline_ar, primary_color")
@@ -19,10 +20,11 @@ export default async function AdminTablesPage() {
       .single(),
     sb
       .from("restaurant_tables")
-      .select("id, label, sort_order, created_at")
+      .select("id, label, branch_id, sort_order, created_at")
       .eq("restaurant_id", me.restaurant_id)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true }),
+    getBranchFeatures(me.restaurant_id),
   ]);
 
   if (!r) {
@@ -49,6 +51,7 @@ export default async function AdminTablesPage() {
         primaryColor={r.primary_color ?? "#D32027"}
         initialTables={tables ?? []}
         posterStyle={getTheme(r.slug).posterStyle}
+        branches={features.on ? features.branches : []}
       />
     </div>
   );

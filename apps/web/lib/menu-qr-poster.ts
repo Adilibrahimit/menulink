@@ -44,7 +44,7 @@ export async function generatePosterDataUrl(opts: PosterOpts): Promise<{ dataUrl
   if (!ctx) throw new Error("no 2d ctx");
 
   if (opts.posterStyle === "wadi-dual") {
-    const menuUrl = `${origin}/m/${opts.slug}`;
+    const menuUrl = opts.qrUrl ?? `${origin}/m/${opts.slug}`;
     await drawWadiDualPoster(ctx, W, H, menuUrl, opts);
     return { dataUrl: canvas.toDataURL("image/png"), url: menuUrl };
   } else if (opts.posterStyle === "heritage-emerald") {

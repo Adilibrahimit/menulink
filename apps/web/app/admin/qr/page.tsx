@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase-server";
+import { getBranchFeatures } from "@/lib/menu-access";
 import { getTheme } from "@/lib/themes";
 import MenuQR from "@/components/menu-qr";
 
@@ -7,11 +8,14 @@ export default async function AdminQrPage() {
   const me = await requireAdmin();
   const sb = createClient();
 
-  const { data: r } = await sb
-    .from("restaurants")
-    .select("slug, name, logo_url, tagline_ar, primary_color")
-    .eq("id", me.restaurant_id)
-    .single();
+  const [{ data: r }, features] = await Promise.all([
+    sb
+      .from("restaurants")
+      .select("slug, name, logo_url, tagline_ar, primary_color")
+      .eq("id", me.restaurant_id)
+      .single(),
+    getBranchFeatures(me.restaurant_id),
+  ]);
 
   if (!r) {
     return (
@@ -36,6 +40,27 @@ export default async function AdminQrPage() {
         primaryColor={r.primary_color ?? "#D32027"}
         posterStyle={getTheme(r.slug).posterStyle}
       />
+      {features.on && (
+        <>
+          <h2 className="text-lg font-bold pt-2">رمز لكل فرع</h2>
+          <p className="text-sm text-neutral-500">
+            الرمز العام أعلاه يعرض للعميل شاشة اختيار الفرع. رمز الفرع يفتح قائمته مباشرة.
+          </p>
+          {features.branches.map((b) => (
+            <MenuQR
+              key={b.id}
+              slug={r.slug}
+              restaurantName={r.name}
+              logoUrl={r.logo_url ?? null}
+              taglineAr={r.tagline_ar ?? null}
+              primaryColor={r.primary_color ?? "#D32027"}
+              posterStyle={getTheme(r.slug).posterStyle}
+              branchSlug={b.slug}
+              branchName={b.name_ar}
+            />
+          ))}
+        </>
+      )}
     </div>
   );
 }

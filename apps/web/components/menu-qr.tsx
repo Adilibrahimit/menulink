@@ -12,6 +12,9 @@ type Props = {
   primaryColor: string;
   tableLabel?: string | null;
   posterStyle?: "default" | "heritage-emerald";
+  // Per-branch QR: opens /m/<slug>?b=<branchSlug> straight into that branch's menu.
+  branchSlug?: string | null;
+  branchName?: string | null;
 };
 
 export default function MenuQR({
@@ -22,6 +25,8 @@ export default function MenuQR({
   primaryColor,
   tableLabel,
   posterStyle,
+  branchSlug,
+  branchName,
 }: Props) {
   const previewRef = useRef<HTMLCanvasElement | null>(null);
   const [origin, setOrigin] = useState<string>("");
@@ -30,10 +35,16 @@ export default function MenuQR({
   const menuUrl = origin
     ? tableLabel
       ? `${origin}/m/${slug}?table=${encodeURIComponent(tableLabel)}`
-      : `${origin}/m/${slug}`
+      : branchSlug
+        ? `${origin}/m/${slug}?b=${encodeURIComponent(branchSlug)}`
+        : `${origin}/m/${slug}`
     : "";
 
-  const fileBase = tableLabel ? `${slug}-table-${slugifyLabel(tableLabel)}` : `${slug}`;
+  const fileBase = tableLabel
+    ? `${slug}-table-${slugifyLabel(tableLabel)}`
+    : branchSlug
+      ? `${slug}-${slugifyLabel(branchSlug)}`
+      : `${slug}`;
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -96,6 +107,7 @@ export default function MenuQR({
         primaryColor,
         tableLabel: tableLabel ?? null,
         posterStyle,
+        qrUrl: menuUrl,
       });
       triggerDownload(dataUrl, `${fileBase}-poster.png`);
     } finally {
@@ -110,11 +122,13 @@ export default function MenuQR({
           className="text-lg font-extrabold mb-2 text-neutral-900"
           style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}
         >
-          {tableLabel ? `رمز QR · طاولة ${tableLabel}` : "رمز QR للقائمة"}
+          {tableLabel ? `رمز QR · طاولة ${tableLabel}` : branchName ? `رمز QR · ${branchName}` : "رمز QR للقائمة"}
         </h2>
         <p className="text-sm text-neutral-500 mb-4 max-w-md">
           {tableLabel
             ? `العميل يمسح هذا الرمز من الطاولة ${tableLabel} فيفتح القائمة مباشرة وطلبه يصلك مع رقم الطاولة.`
+            : branchName
+            ? `العميل يمسح هذا الرمز فيفتح قائمة ${branchName} مباشرة بدون شاشة اختيار الفرع.`
             : "اطبعه وضعه على الطاولات أو الواجهة. العميل يمسح، يفتح القائمة فوراً، ويثبّت التطبيق على جواله بنقرة واحدة."}
         </p>
         <canvas ref={previewRef} className="rounded-xl shadow-md" />

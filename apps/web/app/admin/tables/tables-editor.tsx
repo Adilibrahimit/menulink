@@ -7,6 +7,7 @@ import { generatePosterDataUrl, triggerDownload } from "@/lib/menu-qr-poster";
 type TableRow = {
   id: string;
   label: string;
+  branch_id: string | null; // null = default branch
   sort_order: number;
   created_at: string;
 };
@@ -20,6 +21,9 @@ type Props = {
   primaryColor: string;
   initialTables: TableRow[];
   posterStyle?: "default" | "heritage-emerald";
+  // Non-empty for multi-branch tenants: a new table must pick its branch (the
+  // customer menu at ?table= follows the table's branch).
+  branches?: { id: string; name_ar: string }[];
 };
 
 export default function TablesEditor({
@@ -31,9 +35,11 @@ export default function TablesEditor({
   primaryColor,
   initialTables,
   posterStyle,
+  branches = [],
 }: Props) {
   const [tables, setTables] = useState<TableRow[]>(initialTables);
   const [newLabel, setNewLabel] = useState("");
+  const [newBranchId, setNewBranchId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -50,13 +56,22 @@ export default function TablesEditor({
       setError("هذه الطاولة موجودة مسبقاً.");
       return;
     }
+    if (branches.length > 0 && !newBranchId) {
+      setError("اختر فرع الطاولة.");
+      return;
+    }
     setError(null);
     const sb = createClient();
     const nextSort = (tables[tables.length - 1]?.sort_order ?? 0) + 10;
     const { data, error: err } = await sb
       .from("restaurant_tables")
-      .insert({ restaurant_id: restaurantId, label, sort_order: nextSort })
-      .select("id, label, sort_order, created_at")
+      .insert({
+        restaurant_id: restaurantId,
+        label,
+        sort_order: nextSort,
+        ...(newBranchId ? { branch_id: newBranchId } : {}),
+      })
+      .select("id, label, branch_id, sort_order, created_at")
       .single();
     if (err) {
       setError(err.message);
@@ -164,6 +179,18 @@ export default function TablesEditor({
           إضافة طاولة جديدة
         </label>
         <div className="flex gap-2">
+          {branches.length > 0 && (
+            <select
+              value={newBranchId}
+              onChange={(e) => setNewBranchId(e.target.value)}
+              className="h-11 rounded-xl border border-neutral-200 px-2 outline-none focus:border-brand-primary text-sm bg-white"
+            >
+              <option value="">— الفرع —</option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>{b.name_ar}</option>
+              ))}
+            </select>
+          )}
           <input
             type="text"
             value={newLabel}
@@ -264,6 +291,14 @@ export default function TablesEditor({
                       <div className="text-[11px] text-neutral-500 font-mono break-all" dir="ltr">
                         /m/{slug}?table={encodeURIComponent(t.label)}
                       </div>
+                      {branches.length > 0 && (
+                        <div className="text-[11px] text-neutral-500">
+                          🏢{" "}
+                          {t.branch_id
+                            ? branches.find((b) => b.id === t.branch_id)?.name_ar ?? "فرع غير نشط"
+                            : "الفرع الافتراضي"}
+                        </div>
+                      )}
                     </>
                   )}
                 </div>
