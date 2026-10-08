@@ -534,3 +534,132 @@ end $$;
 reset role;
 
 select 'A4 ok' as summary;
+
+-- =============================================================================
+-- A5 · get_public_menu(p_slug, p_branch_id, p_table_label)
+-- =============================================================================
+-- KO-KO + koko-test: categories byte-identical on every path; fingerprint unchanged
+do $$
+declare
+  b                 record;
+  koko_default      uuid := public.get_default_branch_id('11111111-1111-1111-1111-111111111111');
+  koko_test_default uuid := public.get_default_branch_id((select id from public.restaurants where slug = 'koko-test'));
+begin
+  select * into b from _baseline;
+  assert md5((public.get_public_menu('koko') -> 'categories')::text) = b.koko_categories,
+    'koko: (slug) categories changed';
+  assert md5((public.get_public_menu('koko', null) -> 'categories')::text) = b.koko_categories,
+    'koko: (slug, null) categories changed';
+  assert md5((public.get_public_menu('koko', koko_default) -> 'categories')::text) = b.koko_categories,
+    'koko: (slug, default branch) categories changed';
+  assert md5((public.get_public_menu('koko-test') -> 'categories')::text) = b.koko_test_categories,
+    'koko-test: (slug) categories changed';
+  assert md5((public.get_public_menu('koko-test', null) -> 'categories')::text) = b.koko_test_categories,
+    'koko-test: (slug, null) categories changed';
+  assert md5((public.get_public_menu('koko-test', koko_test_default) -> 'categories')::text) = b.koko_test_categories,
+    'koko-test: (slug, default branch) categories changed';
+  assert public.get_export_fingerprint('koko') = b.koko_fingerprint, 'koko: get_export_fingerprint changed';
+  assert public.get_public_menu('koko') -> 'branch' = 'null'::jsonb, 'null path must return "branch": null';
+  assert public.get_public_menu('koko', koko_default) -> 'branch' ->> 'slug' = 'main', 'koko default branch not resolved';
+  assert to_regprocedure('public.get_public_menu(text)') is null, 'the one-arg get_public_menu still exists';
+  assert has_function_privilege('anon', 'public.get_public_menu(text, uuid, text)', 'execute'), 'anon cannot run get_public_menu';
+end $$;
+
+-- clone fixtures: a Malaz-only item, a Malaz switch-off, a Malaz price, two tables
+insert into public.menu_items (id, restaurant_id, category_id, branch_id, slug, name_ar)
+values ('00000000-0085-4000-8000-000000000051', 'c13aa2bf-df82-4c30-810d-f9ea833ed3cc',
+        '2119aaf8-a0f8-49e2-976d-d60c3d890d3c', '2684a5cc-750c-449a-ba9f-48c7d95d58d9', 't0085-malaz-only', 'T');
+insert into public.menu_item_variants (id, menu_item_id, variant_key, price)
+values ('00000000-0085-4000-8000-000000000052', '00000000-0085-4000-8000-000000000051', 'single', 12);
+insert into public.branch_item_state (branch_id, menu_item_id, is_active)
+values ('2684a5cc-750c-449a-ba9f-48c7d95d58d9', '905701d3-4a07-418b-9039-9e7786e76080', false);
+insert into public.branch_variant_price (branch_id, variant_id, price)
+values ('2684a5cc-750c-449a-ba9f-48c7d95d58d9', '5cd4098b-39ce-4487-b10d-c512b0827f9e', 27);
+insert into public.restaurant_tables (id, restaurant_id, label, branch_id)
+values ('00000000-0085-4000-8000-000000000053', 'c13aa2bf-df82-4c30-810d-f9ea833ed3cc', 't0085',
+        '2684a5cc-750c-449a-ba9f-48c7d95d58d9'),
+       ('00000000-0085-4000-8000-000000000054', 'c13aa2bf-df82-4c30-810d-f9ea833ed3cc', 't0085-nobranch', null);
+
+-- shows(menu, id): a category or item with that id is in the payload
+create function pg_temp.shows(p_menu jsonb, p_id uuid) returns boolean language sql as $$
+  select jsonb_path_exists(p_menu, '$.categories.** ? (@.id == $id)', jsonb_build_object('id', p_id))
+$$;
+-- price_of(menu, item): the item's first variant price as served
+create function pg_temp.price_of(p_menu jsonb, p_item uuid) returns numeric language sql as $$
+  select jsonb_path_query_first(p_menu, '$.categories[*].items[*] ? (@.id == $id).variants[0].price',
+                                jsonb_build_object('id', p_item))::numeric
+$$;
+
+do $$
+declare
+  v_az    constant uuid := '7f60fd2c-effa-4c26-8767-cfb1b915f34d';  -- Aziziah (default)
+  v_ml    constant uuid := '2684a5cc-750c-449a-ba9f-48c7d95d58d9';  -- Malaz
+  v_only  constant uuid := '00000000-0085-4000-8000-000000000051';  -- Malaz-only item
+  v_off   constant uuid := '905701d3-4a07-418b-9039-9e7786e76080';  -- shared, off in Malaz
+  v_px    constant uuid := 'c17604cb-e2da-423a-9f13-5d4b4fcfbb6b';  -- shared, 25 base / 27 in Malaz
+  v_hcat  constant uuid := '00000000-0085-4000-8000-000000000001';  -- Malaz-only category (A3)
+  m_ml jsonb;
+  m_az jsonb;
+  m_0  jsonb;
+begin
+  m_ml := public.get_public_menu('rzrz-bukhari-test', v_ml);
+  m_az := public.get_public_menu('rzrz-bukhari-test', v_az);
+  m_0  := public.get_public_menu('rzrz-bukhari-test');
+
+  assert pg_temp.shows(m_ml, v_only), 'Malaz-only item missing from the Malaz menu';
+  assert not pg_temp.shows(m_az, v_only), 'Malaz-only item shown in Aziziah';
+  assert not pg_temp.shows(m_0, v_only), 'Malaz-only item on the shared (null) path';
+
+  assert not pg_temp.shows(m_ml, v_off), 'switched-off item still shown in Malaz';
+  assert pg_temp.shows(m_az, v_off) and pg_temp.shows(m_0, v_off), 'Malaz switch-off leaked to other paths';
+
+  assert pg_temp.price_of(m_ml, v_px) = 27, 'Malaz price not applied';
+  assert pg_temp.price_of(m_az, v_px) = 25 and pg_temp.price_of(m_0, v_px) = 25, 'Malaz price leaked';
+
+  assert pg_temp.shows(m_ml, v_hcat), 'Malaz-only category missing in Malaz';
+  assert not pg_temp.shows(m_0, v_hcat), 'branch-only category on the null path';
+
+  assert m_ml -> 'branch' = jsonb_build_object('id', v_ml, 'slug', 'h', 'table_locked', false),
+    'branch key wrong for a branch id';
+  assert m_0 -> 'branch' = 'null'::jsonb, 'null path must return "branch": null';
+  assert public.get_public_menu('rzrz-bukhari-test', 'dceee0a5-5f10-4d6c-8ca4-6281c1acdde0') -> 'branch' = 'null'::jsonb,
+    'another tenant''s branch was accepted';
+
+  -- a table QR pins its branch (over p_branch_id); a table without a branch = default branch
+  assert public.get_public_menu('rzrz-bukhari-test', v_az, 't0085') -> 'branch'
+         = jsonb_build_object('id', v_ml, 'slug', 'h', 'table_locked', true),
+    'Malaz table did not lock to Malaz';
+  assert pg_temp.shows(public.get_public_menu('rzrz-bukhari-test', null, 't0085'), v_only),
+    'table menu is not the Malaz menu';
+  assert public.get_public_menu('rzrz-bukhari-test', null, 't0085-nobranch') -> 'branch'
+         = jsonb_build_object('id', v_az, 'slug', 'main', 'table_locked', true),
+    'branchless table did not resolve to the default branch';
+end $$;
+
+-- A branch price counts for SHARED items only (controller ruling). Nothing stops an owner
+-- re-parenting a priced variant onto a branch-only item, and postgres can do it here: the
+-- price check trigger fires on the price row, not on the variant, so seed the price while
+-- the variant's item is shared, then move the variant onto the Malaz-only item. The stale
+-- branch_variant_price row (99) must be ignored: Malaz serves the variant's own price (9).
+insert into public.menu_item_variants (id, menu_item_id, variant_key, price)
+values ('00000000-0085-4000-8000-000000000055', 'c17604cb-e2da-423a-9f13-5d4b4fcfbb6b', 't0085-rp', 9);
+insert into public.branch_variant_price (branch_id, variant_id, price)
+values ('2684a5cc-750c-449a-ba9f-48c7d95d58d9', '00000000-0085-4000-8000-000000000055', 99);
+update public.menu_item_variants
+   set menu_item_id = '00000000-0085-4000-8000-000000000051'
+ where id = '00000000-0085-4000-8000-000000000055';
+
+do $$
+begin
+  assert (select count(*) from public.branch_variant_price
+           where variant_id = '00000000-0085-4000-8000-000000000055') = 1,
+    'fixture: the stale branch price row is gone';
+  assert (select (v ->> 'price')::numeric
+            from jsonb_path_query(
+                   public.get_public_menu('rzrz-bukhari-test', '2684a5cc-750c-449a-ba9f-48c7d95d58d9'),
+                   '$.categories[*].items[*] ? (@.id == "00000000-0085-4000-8000-000000000051").variants[*] ? (@.key == "t0085-rp")'
+                 ) v) = 9,
+    'a branch price was applied to a variant of a branch-only item';
+end $$;
+
+select 'A5 ok' as summary;

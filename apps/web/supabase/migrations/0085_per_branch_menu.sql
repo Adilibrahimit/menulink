@@ -421,3 +421,176 @@ $fn$;
 create trigger restaurant_admin_branch_access_same_restaurant
   before insert or update on public.restaurant_admin_branch_access
   for each row execute function public.branch_access_same_restaurant();
+
+-- --- 11. get_public_menu(p_slug, p_branch_id, p_table_label) ---------------------------
+-- Built from the live one-arg body (restaurant block verbatim). Created BEFORE the
+-- old one is dropped; get_export_fingerprint is redefined only AFTER the drop
+-- (with both overloads present a one-arg call is ambiguous).
+create function public.get_public_menu(
+  p_slug        text,
+  p_branch_id   uuid default null,
+  p_table_label text default null
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $function$
+declare
+  v_restaurant jsonb;
+  v_rid        uuid;
+  v_branch     jsonb;
+  v_branch_id  uuid;
+  v_categories jsonb;
+begin
+  select to_jsonb(r) - 'owner_user_id'
+    into v_restaurant
+  from (
+    select
+      r.id, r.slug, r.name, r.whatsapp_phone, r.currency, r.timezone,
+      r.address_ar, r.city, r.lat, r.lng,
+      r.contact_email, r.instagram_handle, r.tiktok_handle,
+      r.hours_json, r.logo_url, r.cover_image_url, r.tagline_ar,
+      r.primary_color, r.background_color,
+      r.display_only_mode, r.google_review_url
+    from public.restaurants r
+    where r.slug = p_slug
+      and r.is_active
+      and r.is_published
+  ) r;
+
+  if v_restaurant is null then
+    return null;
+  end if;
+  v_rid := (v_restaurant ->> 'id')::uuid;
+
+  -- Branch resolution. A table QR wins and locks the branch (a table with no
+  -- branch belongs to the default one); otherwise p_branch_id if it is an
+  -- active branch of THIS restaurant; otherwise none (null path below).
+  if p_table_label is not null then
+    select jsonb_build_object('id', b.id, 'slug', b.slug, 'table_locked', true)
+      into v_branch
+      from public.restaurant_tables t
+      join public.restaurant_branches b
+        on b.id = coalesce(t.branch_id, public.get_default_branch_id(v_rid))
+     where t.restaurant_id = v_rid
+       and t.label = p_table_label
+       and t.is_active
+       and b.restaurant_id = v_rid
+       and b.is_active;
+  end if;
+  if v_branch is null and p_branch_id is not null then
+    select jsonb_build_object('id', b.id, 'slug', b.slug, 'table_locked', false)
+      into v_branch
+      from public.restaurant_branches b
+     where b.id = p_branch_id
+       and b.restaurant_id = v_rid
+       and b.is_active;
+  end if;
+  v_branch_id := (v_branch ->> 'id')::uuid;
+
+  -- v_branch_id null  => shared rows only, base prices, no overrides (every
+  --                      "= v_branch_id" below is null, i.e. false).
+  -- v_branch_id set   => the branch's effective menu: shared + its own rows,
+  --                      minus items switched off there, at its prices.
+  -- Empty categories are NOT hidden here (the page does it in branch mode).
+  select coalesce(jsonb_agg(cat order by (cat ->> 'sort')::int), '[]'::jsonb)
+    into v_categories
+  from (
+    select jsonb_build_object(
+      'id',         c.id,
+      'slug',       c.slug,
+      'name_ar',    c.name_ar,
+      'name_en',    c.name_en,
+      'emoji',      c.emoji,
+      'info_ar',    c.info_ar,
+      'sort',       c.sort,
+      'items', (
+        select coalesce(jsonb_agg(it order by (it ->> 'sort')::int), '[]'::jsonb)
+        from (
+          select jsonb_build_object(
+            'id',             mi.id,
+            'slug',           mi.slug,
+            'name_ar',        mi.name_ar,
+            'name_en',        mi.name_en,
+            'description_ar', mi.description_ar,
+            'image_url',      mi.image_url,
+            'sort',           mi.sort,
+            'is_chicken',     mi.is_chicken,
+            'badges',         mi.badges_json,
+            'calories_kcal',  mi.calories_kcal,
+            'sodium_mg',      mi.sodium_mg,
+            'caffeine_mg',    mi.caffeine_mg,
+            'allergens',      mi.allergens_json,
+            'modifiers',      mi.modifiers_json,
+            'variants', (
+              select coalesce(jsonb_agg(v order by (v ->> 'sort')::int), '[]'::jsonb)
+              from (
+                select jsonb_build_object(
+                  'key',          mv.variant_key,
+                  'label',        mv.variant_label_ar,
+                  -- a branch price applies to SHARED items only: a variant re-parented
+                  -- onto a branch-only item keeps a stale price row that must be ignored
+                  'price',        coalesce(
+                                    (select bvp.price
+                                       from public.branch_variant_price bvp
+                                      where bvp.branch_id = v_branch_id
+                                        and bvp.variant_id = mv.id
+                                        and mi.branch_id is null),
+                                    mv.price),
+                  'sort',         mv.sort,
+                  'calories_kcal', mv.calories_kcal
+                ) as v
+                from public.menu_item_variants mv
+                where mv.menu_item_id = mi.id and mv.is_active
+              ) sv
+            )
+          ) as it
+          from public.menu_items mi
+          where mi.category_id = c.id and mi.is_active
+            and mi.restaurant_id = v_rid
+            and (mi.branch_id is null or mi.branch_id = v_branch_id)
+            and not exists (
+              select 1 from public.branch_item_state s
+               where s.branch_id = v_branch_id
+                 and s.menu_item_id = mi.id
+                 and not s.is_active
+            )
+        ) si
+      )
+    ) as cat
+    from public.menu_categories c
+    where c.restaurant_id = v_rid
+      and c.is_active
+      and (c.branch_id is null or c.branch_id = v_branch_id)
+  ) sc;
+
+  return jsonb_build_object(
+    'restaurant', v_restaurant,
+    'categories', v_categories,
+    'branch',     v_branch
+  );
+end;
+$function$;
+
+drop function public.get_public_menu(text);
+revoke all on function public.get_public_menu(text, uuid, text) from public;
+grant execute on function public.get_public_menu(text, uuid, text) to anon, authenticated, service_role;
+
+-- The fingerprint hashes the whole payload: drop the new "branch" key (always
+-- null on this path) so every tenant's export fingerprint stays what it was.
+-- Same body as 0067 otherwise; CREATE OR REPLACE keeps its grants.
+create or replace function public.get_export_fingerprint(p_slug text)
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $function$
+  select md5(
+    coalesce((public.get_public_menu(p_slug) - 'branch')::text, '') ||
+    coalesce(public.get_active_promotions(p_slug)::text, '') ||
+    coalesce(public.get_published_design(p_slug)::text, '')
+  );
+$function$;
