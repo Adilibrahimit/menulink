@@ -101,3 +101,184 @@ create index menu_categories_branch_idx        on public.menu_categories(branch_
 create index branch_item_state_item_idx        on public.branch_item_state(menu_item_id);
 create index branch_variant_price_variant_idx  on public.branch_variant_price(variant_id);
 create index order_items_menu_item_idx         on public.order_items(menu_item_id);
+
+-- --- 6. who may touch which branch's menu ----------------------------------------------
+-- 'owner' (restaurant_owners) | 'branch_manager' | 'cashier' | null. Reads live
+-- tables on every call, so deactivating or re-assigning a team member is
+-- immediate (a stale JWT can show a button, never make a write succeed).
+-- accountant / viewer / 'owner'-role admin rows get null = no menu access.
+create function public.branch_menu_role(p_branch_id uuid)
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $fn$
+  select case
+    when exists (select 1
+                   from restaurant_branches b
+                   join restaurant_owners ro on ro.restaurant_id = b.restaurant_id
+                  where b.id = p_branch_id and ro.user_id = auth.uid()) then 'owner'
+    else (select ra.role
+            from restaurant_admin_branch_access ba
+            join restaurant_admins   ra on ra.id = ba.admin_id
+            join restaurant_branches b  on b.id  = ba.branch_id
+           where ba.branch_id = p_branch_id
+             and ra.user_id = auth.uid()
+             and ra.is_active
+             and ra.restaurant_id = b.restaurant_id              -- cross-tenant lock
+             and ra.role in ('branch_manager', 'cashier')
+           limit 1)
+  end
+$fn$;
+
+-- Storage policies see the branch id as path text: garbage => null, never an error.
+create function public.branch_menu_role_text(p text)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = public
+as $fn$
+declare
+  v uuid;
+begin
+  begin
+    v := p::uuid;
+  exception when others then
+    return null;
+  end;
+  return public.branch_menu_role(v);
+end;
+$fn$;
+
+-- The restaurant's managers and cashiers may read its SHARED menu rows.
+create function public.menu_team_can_read(p_restaurant_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $fn$
+  select exists (
+    select 1 from restaurant_admins
+     where user_id = auth.uid()
+       and restaurant_id = p_restaurant_id
+       and is_active
+       and role in ('branch_manager', 'cashier')
+  )
+$fn$;
+
+-- --- 7. team policies (the owner_all / ops_all policies are untouched) ----------------
+-- Shared rows: readable by the restaurant's managers + cashiers. Branch rows:
+-- readable by anyone with a role on that branch, writable by its manager.
+-- FOR ALL covers upserts and "back to default" deletes.
+create policy rls_menu_categories_team_read on public.menu_categories
+  for select to authenticated
+  using ((branch_id is null and public.menu_team_can_read(restaurant_id))
+      or (branch_id is not null and public.branch_menu_role(branch_id) is not null));
+create policy rls_menu_categories_branch_manager_all on public.menu_categories
+  for all to authenticated
+  using      (branch_id is not null and public.branch_menu_role(branch_id) = 'branch_manager')
+  with check (branch_id is not null and public.branch_menu_role(branch_id) = 'branch_manager');
+
+create policy rls_menu_items_team_read on public.menu_items
+  for select to authenticated
+  using ((branch_id is null and public.menu_team_can_read(restaurant_id))
+      or (branch_id is not null and public.branch_menu_role(branch_id) is not null));
+create policy rls_menu_items_branch_manager_all on public.menu_items
+  for all to authenticated
+  using      (branch_id is not null and public.branch_menu_role(branch_id) = 'branch_manager')
+  with check (branch_id is not null and public.branch_menu_role(branch_id) = 'branch_manager');
+
+create policy rls_menu_variants_team_read on public.menu_item_variants
+  for select to authenticated
+  using (exists (select 1 from public.menu_items mi
+                  where mi.id = menu_item_variants.menu_item_id
+                    and ((mi.branch_id is null and public.menu_team_can_read(mi.restaurant_id))
+                      or (mi.branch_id is not null and public.branch_menu_role(mi.branch_id) is not null))));
+create policy rls_menu_variants_branch_manager_all on public.menu_item_variants
+  for all to authenticated
+  using      (exists (select 1 from public.menu_items mi
+                       where mi.id = menu_item_variants.menu_item_id
+                         and mi.branch_id is not null
+                         and public.branch_menu_role(mi.branch_id) = 'branch_manager'))
+  with check (exists (select 1 from public.menu_items mi
+                       where mi.id = menu_item_variants.menu_item_id
+                         and mi.branch_id is not null
+                         and public.branch_menu_role(mi.branch_id) = 'branch_manager'));
+
+-- Overrides: on/off = owner, manager, cashier; price = owner, manager. Plus ops.
+create policy rls_branch_item_state_read on public.branch_item_state
+  for select to authenticated
+  using (public.branch_menu_role(branch_id) is not null);
+create policy rls_branch_item_state_write on public.branch_item_state
+  for all to authenticated
+  using      (public.branch_menu_role(branch_id) in ('owner', 'branch_manager', 'cashier'))
+  with check (public.branch_menu_role(branch_id) in ('owner', 'branch_manager', 'cashier'));
+create policy rls_branch_item_state_ops_all on public.branch_item_state
+  for all to authenticated
+  using (public.is_platform_admin()) with check (public.is_platform_admin());
+
+create policy rls_branch_variant_price_read on public.branch_variant_price
+  for select to authenticated
+  using (public.branch_menu_role(branch_id) is not null);
+create policy rls_branch_variant_price_write on public.branch_variant_price
+  for all to authenticated
+  using      (public.branch_menu_role(branch_id) in ('owner', 'branch_manager'))
+  with check (public.branch_menu_role(branch_id) in ('owner', 'branch_manager'));
+create policy rls_branch_variant_price_ops_all on public.branch_variant_price
+  for all to authenticated
+  using (public.is_platform_admin()) with check (public.is_platform_admin());
+
+-- --- 8. active branches readable by signed-in users too --------------------------------
+-- anon already reads these columns; Google-signed-in customers and team members
+-- are `authenticated` and read 0 rows today.
+drop policy if exists "anon_read_branches" on public.restaurant_branches;
+create policy "anon_read_branches" on public.restaurant_branches
+  for select to anon, authenticated
+  using (is_active = true);
+
+-- --- 9. manager photo uploads: menu-images/<restaurant_id>/branches/<branch_id>/… ------
+-- The owner's existing policies keep the whole <restaurant_id>/ folder. Text
+-- comparisons only: a garbage path must evaluate to false, never raise.
+-- (storage.objects belongs to supabase_storage_admin; postgres may still manage
+-- its policies because supautils.policy_grants lists storage.objects.)
+create policy menu_images_branch_manager_insert on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'menu-images'
+    and (storage.foldername(name))[2] = 'branches'
+    and public.branch_menu_role_text((storage.foldername(name))[3]) = 'branch_manager'
+    and exists (select 1 from public.restaurant_branches b
+                 where b.id::text = (storage.foldername(name))[3]
+                   and b.restaurant_id::text = (storage.foldername(name))[1])
+  );
+create policy menu_images_branch_manager_update on storage.objects
+  for update to authenticated
+  using (
+    bucket_id = 'menu-images'
+    and (storage.foldername(name))[2] = 'branches'
+    and public.branch_menu_role_text((storage.foldername(name))[3]) = 'branch_manager'
+    and exists (select 1 from public.restaurant_branches b
+                 where b.id::text = (storage.foldername(name))[3]
+                   and b.restaurant_id::text = (storage.foldername(name))[1])
+  )
+  with check (
+    bucket_id = 'menu-images'
+    and (storage.foldername(name))[2] = 'branches'
+    and public.branch_menu_role_text((storage.foldername(name))[3]) = 'branch_manager'
+    and exists (select 1 from public.restaurant_branches b
+                 where b.id::text = (storage.foldername(name))[3]
+                   and b.restaurant_id::text = (storage.foldername(name))[1])
+  );
+create policy menu_images_branch_manager_delete on storage.objects
+  for delete to authenticated
+  using (
+    bucket_id = 'menu-images'
+    and (storage.foldername(name))[2] = 'branches'
+    and public.branch_menu_role_text((storage.foldername(name))[3]) = 'branch_manager'
+    and exists (select 1 from public.restaurant_branches b
+                 where b.id::text = (storage.foldername(name))[3]
+                   and b.restaurant_id::text = (storage.foldername(name))[1])
+  );
