@@ -1,0 +1,40 @@
+-- 0085_per_branch_menu.sql
+--
+-- Per-branch menus + branch-scoped menu managers
+-- (spec: docs/superpowers/specs/2026-09-26-per-branch-menu-design.md, v2).
+--
+-- One shared base menu per restaurant; each branch can switch any item off,
+-- price shared items its own way, and add its own items and categories. Every
+-- existing row stays branch_id = null (= shared), so for a tenant without branch
+-- rows or overrides the customer menu is byte-identical to before.
+--
+-- 1. Composite FKs make "same restaurant" native: an item's category, and a
+--    category's / item's branch, must belong to the row's own restaurant. The
+--    old category FK only checked that the category existed - in ANY tenant, so
+--    a crafted write could put an item on another tenant's public menu.
+-- 2. branch_item_state / branch_variant_price hold the overrides. RLS on and
+--    anon revoked: Supabase's default privileges give anon full DML on every new
+--    public table; customers read overrides only through SECURITY DEFINER RPCs.
+-- 3. order_items remembers menu_item_id + variant_key (POS maps by id, not name).
+-- 4. Team RLS: branch_manager = full control of its own branch's rows and
+--    overrides; cashier = only the on/off switch; accountant / viewer = no menu
+--    access. Owner / ops policies are untouched. anon_read_branches now also
+--    covers authenticated: Google-signed-in customers read 0 branches today and
+--    their orders silently fall back to the default branch.
+-- 5. SECURITY DEFINER triggers for what a FK cannot say: branch_id immutable; an
+--    item's category is shared or of the item's branch; overrides only for the
+--    branch's own or shared items; team access only to the admin's own
+--    restaurant's branches (the service-role /admin/team writes bypass RLS).
+-- 6. get_public_menu gains (p_branch_id, p_table_label). No branch = shared rows
+--    only. Old one-arg calls resolve to the defaults; get_export_fingerprint
+--    hashes the payload without the new "branch" key so it does not move.
+-- 7. submit_order checks the line is orderable in the order's branch (hidden or
+--    inactive-category items were orderable by a crafted request) and raises
+--    item_unavailable:<item_id>. build_pos_outbox_payload matches by item id
+--    first and is no longer executable by anon / authenticated (it returned any
+--    order's customer name, phone and address).
+--
+-- Backward compatible with the deployed app. No begin/commit here: the runner
+-- (apps/web/scripts/sql-test.mjs) supplies the transaction. Apply off-peak.
+
+set local lock_timeout = '5s';
