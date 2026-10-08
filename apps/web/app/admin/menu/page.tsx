@@ -48,18 +48,21 @@ export default async function MenuPage({
   const scope = `branch_id.is.null,branch_id.eq.${branchId}`;
   const cats = sb.from("menu_categories").select("*").eq("restaurant_id", rid);
   const items = sb.from("menu_items").select("*, menu_item_variants(*)").eq("restaurant_id", rid);
-  const [{ data: categories }, { data: itemRows }, { data: states }, { data: prices }] = await Promise.all([
+  const [cr, ir, sr, pr] = await Promise.all([
     (branchId ? cats.or(scope) : cats.is("branch_id", null)).order("sort"),
     (branchId ? items.or(scope) : items.is("branch_id", null))
       .order("sort")
       .order("sort", { referencedTable: "menu_item_variants" }),
     branchId
       ? sb.from("branch_item_state").select("menu_item_id, is_active").eq("branch_id", branchId)
-      : Promise.resolve({ data: [] }),
+      : Promise.resolve({ data: [], error: null }),
     branchId
       ? sb.from("branch_variant_price").select("variant_id, price").eq("branch_id", branchId)
-      : Promise.resolve({ data: [] }),
+      : Promise.resolve({ data: [], error: null }),
   ]);
+  // A failed query must surface (error boundary), never render as an empty / "no overrides" menu.
+  for (const r of [cr, ir, sr, pr]) if (r.error) throw r.error;
+  const categories = cr.data, itemRows = ir.data, states = sr.data, prices = pr.data;
 
   const branchState: Record<string, boolean> = {};
   for (const s of (states ?? []) as { menu_item_id: string; is_active: boolean }[]) branchState[s.menu_item_id] = s.is_active;
