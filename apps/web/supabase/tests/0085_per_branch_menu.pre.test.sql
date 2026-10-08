@@ -42,4 +42,17 @@ begin
   return n;
 end $$;
 
+-- Fixture for the cross-tenant lock in branch_menu_role (A3 test): the clone's Malaz
+-- admin linked to KO-KO's branch (reads KO-KO's branch id, writes no KO-KO row).
+-- Seeded HERE, before the migration, so A4's BEFORE INSERT trigger on
+-- restaurant_admin_branch_access cannot block it. Against an already-applied schema
+-- (A7 step 6b) that trigger raises 'invalid_branch_access' (P0001): the row is then
+-- simply absent, and the A3 assertions hold because nothing can create it.
+do $$ begin
+  insert into public.restaurant_admin_branch_access (admin_id, branch_id)
+  values ('61f73cb4-7758-4bb5-9d65-0d4a46ea45f1', 'dceee0a5-5f10-4d6c-8ca4-6281c1acdde0');
+exception when raise_exception then
+  null;
+end $$;
+
 select * from _baseline;

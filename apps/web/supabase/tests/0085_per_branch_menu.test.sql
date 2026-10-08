@@ -95,6 +95,19 @@ insert into public.branch_item_state (branch_id, menu_item_id, is_active)
 values ('7f60fd2c-effa-4c26-8767-cfb1b915f34d', 'c0c3e264-5c18-4028-9b74-08cc82fffcb6', false);
 insert into public.branch_variant_price (branch_id, variant_id, price)
 values ('7f60fd2c-effa-4c26-8767-cfb1b915f34d', 'ab1b9884-87f6-4abe-8280-6f8f07d09b3f', 9);
+-- an Aziziah photo the Malaz manager must not be able to rename or delete
+insert into storage.objects (bucket_id, name)
+values ('menu-images', 'c13aa2bf-df82-4c30-810d-f9ea833ed3cc/branches/7f60fd2c-effa-4c26-8767-cfb1b915f34d/t0085-az.webp');
+-- the pre file linked the Malaz admin to KO-KO's branch (cross-tenant fixture); if the
+-- row is absent, a trigger on the table (A4) must be what blocked it - never a silent gap
+do $$ begin
+  assert exists (select 1 from public.restaurant_admin_branch_access
+                  where admin_id = '61f73cb4-7758-4bb5-9d65-0d4a46ea45f1'
+                    and branch_id = 'dceee0a5-5f10-4d6c-8ca4-6281c1acdde0')
+      or exists (select 1 from pg_trigger
+                  where tgrelid = 'public.restaurant_admin_branch_access'::regclass and not tgisinternal),
+    'cross-tenant access fixture missing and no trigger blocks it';
+end $$;
 
 -- ----- Malaz manager --------------------------------------------------------------
 set local role authenticated;
@@ -155,6 +168,14 @@ do $$ begin
   assert pg_temp.row_count($q$update public.menu_categories set name_ar = 'X'
     where id = '2119aaf8-a0f8-49e2-976d-d60c3d890d3c'$q$) = 0, 'manager edited a shared category';
 
+  -- may not: move its own variant onto a shared item or onto another branch's item
+  perform pg_temp.must_fail($q$update public.menu_item_variants
+    set menu_item_id = 'fd7cf41d-5458-46ee-b2c5-50d5f702f9ca', variant_key = 't0085-mv'
+    where id = '00000000-0085-4000-8000-000000000003'$q$, '42501');
+  perform pg_temp.must_fail($q$update public.menu_item_variants
+    set menu_item_id = '00000000-0085-4000-8000-000000000007', variant_key = 't0085-mv'
+    where id = '00000000-0085-4000-8000-000000000003'$q$, '42501');
+
   -- may not: the other branch's rows and overrides
   perform pg_temp.must_fail($q$insert into public.menu_categories (restaurant_id, branch_id, slug, name_ar)
     values ('c13aa2bf-df82-4c30-810d-f9ea833ed3cc', '7f60fd2c-effa-4c26-8767-cfb1b915f34d', 't0085-az-cat2', 'T')$q$, '42501');
@@ -183,6 +204,41 @@ do $$ begin
     'c13aa2bf-df82-4c30-810d-f9ea833ed3cc/t0085.webp')$q$, '42501');
   perform pg_temp.must_fail($q$insert into storage.objects (bucket_id, name) values ('menu-images',
     '11111111-1111-1111-1111-111111111111/branches/2684a5cc-750c-449a-ba9f-48c7d95d58d9/t0085.webp')$q$, '42501');
+
+  -- cross-tenant lock: the pre file linked this admin to KO-KO's branch, which grants no role
+  assert public.branch_menu_role('dceee0a5-5f10-4d6c-8ca4-6281c1acdde0') is null,
+    'manager has a role on another tenant''s branch';
+  perform pg_temp.must_fail($q$insert into storage.objects (bucket_id, name) values ('menu-images',
+    '11111111-1111-1111-1111-111111111111/branches/dceee0a5-5f10-4d6c-8ca4-6281c1acdde0/t0085.webp')$q$, '42501');
+
+  -- photo UPDATE: rename inside its own folder; may not move out, may not touch the other branch's file
+  assert pg_temp.row_count($q$update storage.objects
+    set name = 'c13aa2bf-df82-4c30-810d-f9ea833ed3cc/branches/2684a5cc-750c-449a-ba9f-48c7d95d58d9/t0085-b.webp'
+    where bucket_id = 'menu-images'
+      and name = 'c13aa2bf-df82-4c30-810d-f9ea833ed3cc/branches/2684a5cc-750c-449a-ba9f-48c7d95d58d9/t0085.webp'$q$) = 1,
+    'manager cannot rename its own photo';
+  perform pg_temp.must_fail($q$update storage.objects
+    set name = 'c13aa2bf-df82-4c30-810d-f9ea833ed3cc/branches/7f60fd2c-effa-4c26-8767-cfb1b915f34d/t0085-m.webp'
+    where bucket_id = 'menu-images'
+      and name = 'c13aa2bf-df82-4c30-810d-f9ea833ed3cc/branches/2684a5cc-750c-449a-ba9f-48c7d95d58d9/t0085-b.webp'$q$, '42501');
+  assert pg_temp.row_count($q$update storage.objects set name = name
+    where bucket_id = 'menu-images'
+      and name = 'c13aa2bf-df82-4c30-810d-f9ea833ed3cc/branches/7f60fd2c-effa-4c26-8767-cfb1b915f34d/t0085-az.webp'$q$) = 0,
+    'manager updated an Aziziah photo';
+
+  -- photo DELETE: storage.protect_delete raises 42501 for ANY direct delete unless
+  -- storage.allow_delete_query = 'true', so it is switched on here and the policy is
+  -- judged by row counts (a must_fail without the switch would pass whatever the policy)
+  perform set_config('storage.allow_delete_query', 'true', true);
+  assert pg_temp.row_count($q$delete from storage.objects
+    where bucket_id = 'menu-images'
+      and name = 'c13aa2bf-df82-4c30-810d-f9ea833ed3cc/branches/7f60fd2c-effa-4c26-8767-cfb1b915f34d/t0085-az.webp'$q$) = 0,
+    'manager deleted an Aziziah photo';
+  assert pg_temp.row_count($q$delete from storage.objects
+    where bucket_id = 'menu-images'
+      and name = 'c13aa2bf-df82-4c30-810d-f9ea833ed3cc/branches/2684a5cc-750c-449a-ba9f-48c7d95d58d9/t0085-b.webp'$q$) = 1,
+    'manager cannot delete its own photo';
+  perform set_config('storage.allow_delete_query', 'false', true);
 
   -- "back to default" = delete own override
   assert pg_temp.row_count($q$delete from public.branch_item_state
@@ -295,15 +351,5 @@ do $$ begin
            where restaurant_id = 'c13aa2bf-df82-4c30-810d-f9ea833ed3cc') = 2, 'anon lost branch read';
 end $$;
 reset role;
-
--- direct SQL deletes on storage.objects are blocked by Supabase's protect_delete
--- trigger whatever the policy, so UPDATE/DELETE are checked for existence only
-do $$ begin
-  assert (select count(*) from pg_policies
-           where schemaname = 'storage' and tablename = 'objects'
-             and policyname in ('menu_images_branch_manager_insert', 'menu_images_branch_manager_update',
-                                'menu_images_branch_manager_delete')) = 3,
-    'manager storage policies missing';
-end $$;
 
 select 'A3 ok' as summary;
