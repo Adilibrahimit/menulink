@@ -7,6 +7,8 @@
  *    - Static assets (images, JS, CSS, fonts): cache-first
  *      stale-while-revalidate
  *    - WhatsApp / Supabase / map tiles: passthrough (never intercept)
+ *    - Next RSC payloads (`RSC: 1` / `?_rsc=`): passthrough — they carry the
+ *      page data (a branch's menu and prices), never cache them
  *    - Submit_order: passthrough (always network, never cache; offline
  *      submission falls open inside the client per persistOrder)
  *
@@ -14,7 +16,7 @@
  *  Bump VERSION on any meaningful SW change.
  * ========================================================================= */
 
-const VERSION = "menulink-sw-v1.3.0";
+const VERSION = "menulink-sw-v1.4.0";
 const HTML_CACHE = `menulink-html-${VERSION}`;
 const ASSET_CACHE = `menulink-assets-${VERSION}`;
 
@@ -74,6 +76,11 @@ self.addEventListener("fetch", (event) => {
 
   // Only handle our own origin
   if (url.origin !== self.location.origin) return;
+
+  // Next RSC payloads (client navigation, a ?b= branch switch, router.refresh)
+  // are not HTML, so they fell through to cacheFirstAsset and a switch could
+  // show the previous branch's or a stale menu. Always network (spec §3.9).
+  if (req.headers.get("RSC") === "1" || url.searchParams.has("_rsc")) return;
 
   const isHtml =
     req.mode === "navigate" ||
