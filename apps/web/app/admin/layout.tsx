@@ -69,6 +69,8 @@ export default async function AdminLayout({
   ]);
   const visibleNav = NAV.filter((n) => {
     if (!isOwner && !TEAM_PATHS.has(n.href)) return false;
+    // The menu is for the roles that can work on it; accountant/viewer have no menu access.
+    if (!isOwner && n.href === "/admin/menu" && me.team_role !== "branch_manager" && me.team_role !== "cashier") return false;
     if (displayOnly) return DISPLAY_ONLY_PATHS.has(n.href);
     return !n.addon || enabledAddons.has(n.addon);
   });
