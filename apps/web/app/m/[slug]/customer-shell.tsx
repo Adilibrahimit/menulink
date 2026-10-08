@@ -159,6 +159,9 @@ export default function CustomerShell({
   }
 
   function handleOrderType(type: OrderType) {
+    // Single choke point for every order-type selection (gate, switcher, move
+    // sheet): a branch never takes an order type it doesn't offer (spec §3.6).
+    if (scopeBranch && !branchSupports(scopeBranch, type)) return;
     setOrderType(type);
     if (type !== "delivery") handleDelivery(null);
     try {
@@ -195,10 +198,14 @@ export default function CustomerShell({
     <BranchMoveSheet
       branchName={moveFrom.branchNameAr}
       onSwitch={() => moveToBranchOf(moveFrom)}
-      onPickup={() => {
-        setMoveFrom(null);
-        handleOrderType("pickup");
-      }}
+      onPickup={
+        scopeBranch && branchSupports(scopeBranch, "pickup")
+          ? () => {
+              setMoveFrom(null);
+              handleOrderType("pickup");
+            }
+          : undefined
+      }
       onClose={dropMove}
     />
   );
@@ -270,7 +277,8 @@ function BranchMoveSheet({
 }: {
   branchName: string;
   onSwitch: () => void;
-  onPickup: () => void;
+  /** Absent when the branch on screen doesn't offer pickup. */
+  onPickup?: () => void;
   onClose: () => void;
 }) {
   return (
@@ -293,13 +301,15 @@ function BranchMoveSheet({
         >
           التحويل لقائمة {branchName}
         </button>
-        <button
-          onClick={onPickup}
-          className="w-full h-12 rounded-2xl bg-neutral-800 text-white font-extrabold text-sm active:translate-y-px"
-          style={{ fontFamily: "var(--font-display)" }}
-        >
-          🏪 استلام من هذا الفرع بدلاً من ذلك
-        </button>
+        {onPickup && (
+          <button
+            onClick={onPickup}
+            className="w-full h-12 rounded-2xl bg-neutral-800 text-white font-extrabold text-sm active:translate-y-px"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
+            🏪 استلام من هذا الفرع بدلاً من ذلك
+          </button>
+        )}
       </div>
     </div>
   );
