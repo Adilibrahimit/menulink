@@ -99,14 +99,16 @@ values ('7f60fd2c-effa-4c26-8767-cfb1b915f34d', 'ab1b9884-87f6-4abe-8280-6f8f07d
 insert into storage.objects (bucket_id, name)
 values ('menu-images', 'c13aa2bf-df82-4c30-810d-f9ea833ed3cc/branches/7f60fd2c-effa-4c26-8767-cfb1b915f34d/t0085-az.webp');
 -- the pre file linked the Malaz admin to KO-KO's branch (cross-tenant fixture); if the
--- row is absent, a trigger on the table (A4) must be what blocked it - never a silent gap
+-- row is absent, the A4 trigger must be what blocked it - never a silent gap
 do $$ begin
   assert exists (select 1 from public.restaurant_admin_branch_access
                   where admin_id = '61f73cb4-7758-4bb5-9d65-0d4a46ea45f1'
                     and branch_id = 'dceee0a5-5f10-4d6c-8ca4-6281c1acdde0')
       or exists (select 1 from pg_trigger
-                  where tgrelid = 'public.restaurant_admin_branch_access'::regclass and not tgisinternal),
-    'cross-tenant access fixture missing and no trigger blocks it';
+                  where tgrelid = 'public.restaurant_admin_branch_access'::regclass
+                    and tgname = 'restaurant_admin_branch_access_same_restaurant'
+                    and not tgisinternal),
+    'cross-tenant access fixture missing and restaurant_admin_branch_access_same_restaurant does not exist';
 end $$;
 
 -- ----- Malaz manager --------------------------------------------------------------
@@ -353,3 +355,182 @@ end $$;
 reset role;
 
 select 'A3 ok' as summary;
+
+-- =============================================================================
+-- A4 · integrity triggers (as postgres: triggers bind every role)
+-- A3 fixtures: Malaz category …01, Malaz items …02 (in shared SC) and …04 (in …01),
+-- Malaz variant …03, Aziziah category …06, item …07, variant …08.
+-- Every row this section adds is removed (or restored) before its end, so later
+-- sections start from the A3 state. now() is the transaction start in this run, so
+-- updated_at is proven by sending an old value and reading now() back.
+-- =============================================================================
+do $$
+declare
+  v_ki uuid;   -- a SHARED KO-KO item (read only)
+  v_kv uuid;   -- one of its variants
+begin
+  select mi.id, v.id into v_ki, v_kv
+    from public.menu_items mi join public.menu_item_variants v on v.menu_item_id = mi.id
+   where mi.restaurant_id = '11111111-1111-1111-1111-111111111111' and mi.branch_id is null
+   limit 1;
+  assert v_ki is not null, 'no shared KO-KO item with a variant to test against';
+
+  -- branch_id never changes, either direction, items and categories
+  perform pg_temp.must_fail($q$update public.menu_items set branch_id = '2684a5cc-750c-449a-ba9f-48c7d95d58d9'
+    where id = 'fd7cf41d-5458-46ee-b2c5-50d5f702f9ca'$q$, 'branch_id_immutable');
+  perform pg_temp.must_fail($q$update public.menu_items set branch_id = null
+    where id = '00000000-0085-4000-8000-000000000002'$q$, 'branch_id_immutable');
+  perform pg_temp.must_fail($q$update public.menu_categories set branch_id = '2684a5cc-750c-449a-ba9f-48c7d95d58d9'
+    where id = '2119aaf8-a0f8-49e2-976d-d60c3d890d3c'$q$, 'branch_id_immutable');
+  perform pg_temp.must_fail($q$update public.menu_categories set branch_id = null
+    where id = '00000000-0085-4000-8000-000000000001'$q$, 'branch_id_immutable');
+
+  -- an item's category is shared or of the item's own branch
+  perform pg_temp.must_fail($q$insert into public.menu_items (restaurant_id, category_id, slug, name_ar)
+    values ('c13aa2bf-df82-4c30-810d-f9ea833ed3cc', '00000000-0085-4000-8000-000000000001', 't0085-shared-in-h', 'T')$q$,
+    'category_branch_mismatch');                                   -- shared item into a Malaz category
+  perform pg_temp.must_fail($q$insert into public.menu_items (restaurant_id, category_id, branch_id, slug, name_ar)
+    values ('c13aa2bf-df82-4c30-810d-f9ea833ed3cc', '00000000-0085-4000-8000-000000000006',
+            '2684a5cc-750c-449a-ba9f-48c7d95d58d9', 't0085-h-in-az', 'T')$q$,
+    'category_branch_mismatch');                                   -- Malaz item into an Aziziah category
+  perform pg_temp.must_fail($q$update public.menu_items set category_id = '00000000-0085-4000-8000-000000000001'
+    where id = 'fd7cf41d-5458-46ee-b2c5-50d5f702f9ca'$q$, 'category_branch_mismatch');  -- shared item moved in
+  perform pg_temp.must_fail($q$update public.menu_items set category_id = '00000000-0085-4000-8000-000000000006'
+    where id = '00000000-0085-4000-8000-000000000002'$q$, 'category_branch_mismatch');  -- Malaz item moved to Aziziah's category
+  perform pg_temp.must_fail($q$insert into public.menu_items (restaurant_id, category_id, slug, name_ar)
+    values ('c13aa2bf-df82-4c30-810d-f9ea833ed3cc', '00000000-0085-4000-8000-0000000000fe', 't0085-nocat', 'T')$q$,
+    'invalid_category');                                           -- a category that does not exist: not "shared"
+
+  -- switch states: an item of the branch's restaurant, shared or of that branch
+  perform pg_temp.must_fail(format(
+    'insert into public.branch_item_state (branch_id, menu_item_id, is_active) values (%L, %L, false)',
+    '2684a5cc-750c-449a-ba9f-48c7d95d58d9', v_ki), 'invalid_branch_item');   -- a KO-KO item under a clone branch
+  perform pg_temp.must_fail(format(
+    'insert into public.branch_item_state (branch_id, menu_item_id, is_active) values (%L, %L, false)',
+    'dceee0a5-5f10-4d6c-8ca4-6281c1acdde0', 'bf4248d4-d78e-4fd9-bcc8-ff9cba404873'),
+    'invalid_branch_item');                                        -- a clone item under KO-KO's branch
+  perform pg_temp.must_fail($q$insert into public.branch_item_state (branch_id, menu_item_id, is_active)
+    values ('2684a5cc-750c-449a-ba9f-48c7d95d58d9', '00000000-0085-4000-8000-000000000007', false)$q$,
+    'invalid_branch_item');                                        -- an Aziziah-only item under Malaz
+  perform pg_temp.must_fail($q$insert into public.branch_item_state (branch_id, menu_item_id, is_active)
+    values ('2684a5cc-750c-449a-ba9f-48c7d95d58d9', '00000000-0085-4000-8000-0000000000fe', false)$q$,
+    'invalid_branch_item');                                        -- an item that does not exist
+
+  -- branch prices: SHARED items of the branch's restaurant only
+  perform pg_temp.must_fail($q$insert into public.branch_variant_price (branch_id, variant_id, price)
+    values ('2684a5cc-750c-449a-ba9f-48c7d95d58d9', '00000000-0085-4000-8000-000000000003', 5)$q$,
+    'invalid_branch_price');                                       -- a Malaz-only variant under Malaz
+  perform pg_temp.must_fail($q$insert into public.branch_variant_price (branch_id, variant_id, price)
+    values ('7f60fd2c-effa-4c26-8767-cfb1b915f34d', '00000000-0085-4000-8000-000000000008', 5)$q$,
+    'invalid_branch_price');                                       -- an Aziziah-only variant under Aziziah itself
+  perform pg_temp.must_fail(format(
+    'insert into public.branch_variant_price (branch_id, variant_id, price) values (%L, %L, 5)',
+    '2684a5cc-750c-449a-ba9f-48c7d95d58d9', v_kv), 'invalid_branch_price');  -- a KO-KO variant under a clone branch
+  perform pg_temp.must_fail($q$insert into public.branch_variant_price (branch_id, variant_id, price)
+    values ('dceee0a5-5f10-4d6c-8ca4-6281c1acdde0', '54d5aa94-d0af-49f2-8b36-5ef483de4ca7', 5)$q$,
+    'invalid_branch_price');                                       -- a clone variant under KO-KO's branch
+  perform pg_temp.must_fail($q$insert into public.branch_variant_price (branch_id, variant_id, price)
+    values ('2684a5cc-750c-449a-ba9f-48c7d95d58d9', '00000000-0085-4000-8000-0000000000fe', 5)$q$,
+    'invalid_branch_price');                                       -- a variant that does not exist
+
+  -- team access: only branches of the admin's own restaurant. The pre file already
+  -- left the Malaz admin (61f73cb4…) linked to KO-KO's branch, so the UPDATE is pinned
+  -- to its Malaz row, and the INSERT uses the Aziziah cashier's admin (no fixture row).
+  perform pg_temp.must_fail($q$insert into public.restaurant_admin_branch_access (admin_id, branch_id)
+    values ('490c315c-6569-45cc-b863-aa8d3853bd95', 'dceee0a5-5f10-4d6c-8ca4-6281c1acdde0')$q$,
+    'invalid_branch_access');
+  perform pg_temp.must_fail($q$update public.restaurant_admin_branch_access
+    set branch_id = 'dceee0a5-5f10-4d6c-8ca4-6281c1acdde0'
+    where admin_id = '61f73cb4-7758-4bb5-9d65-0d4a46ea45f1'
+      and branch_id = '2684a5cc-750c-449a-ba9f-48c7d95d58d9'$q$, 'invalid_branch_access');
+  perform pg_temp.must_fail($q$insert into public.restaurant_admin_branch_access (admin_id, branch_id)
+    values ('00000000-0085-4000-8000-0000000000fe', '2684a5cc-750c-449a-ba9f-48c7d95d58d9')$q$,
+    'invalid_branch_access');                                      -- an admin that does not exist
+
+  -- updated_at is stamped by the trigger on insert AND update, whatever the client sends
+  assert pg_temp.row_count($q$insert into public.branch_item_state (branch_id, menu_item_id, is_active, updated_at)
+    values ('2684a5cc-750c-449a-ba9f-48c7d95d58d9', '00000000-0085-4000-8000-000000000002', false, '2000-01-01')$q$) = 1,
+    'a branch cannot switch its own branch-only item';
+  assert (select updated_at from public.branch_item_state
+           where branch_id = '2684a5cc-750c-449a-ba9f-48c7d95d58d9'
+             and menu_item_id = '00000000-0085-4000-8000-000000000002') = now(),
+    'branch_item_state insert did not stamp updated_at';
+  update public.branch_item_state set is_active = true, updated_at = '2000-01-01'
+   where branch_id = '2684a5cc-750c-449a-ba9f-48c7d95d58d9'
+     and menu_item_id = '00000000-0085-4000-8000-000000000002';
+  assert (select updated_at from public.branch_item_state
+           where branch_id = '2684a5cc-750c-449a-ba9f-48c7d95d58d9'
+             and menu_item_id = '00000000-0085-4000-8000-000000000002') = now(),
+    'branch_item_state update did not stamp updated_at';
+  insert into public.branch_variant_price (branch_id, variant_id, price, updated_at)
+  values ('2684a5cc-750c-449a-ba9f-48c7d95d58d9', '5cd4098b-39ce-4487-b10d-c512b0827f9e', 5, '2000-01-01');
+  assert (select updated_at from public.branch_variant_price
+           where branch_id = '2684a5cc-750c-449a-ba9f-48c7d95d58d9'
+             and variant_id = '5cd4098b-39ce-4487-b10d-c512b0827f9e') = now(),
+    'branch_variant_price insert did not stamp updated_at';
+  update public.branch_variant_price set price = 6, updated_at = '2000-01-01'
+   where branch_id = '2684a5cc-750c-449a-ba9f-48c7d95d58d9'
+     and variant_id = '5cd4098b-39ce-4487-b10d-c512b0827f9e';
+  assert (select updated_at from public.branch_variant_price
+           where branch_id = '2684a5cc-750c-449a-ba9f-48c7d95d58d9'
+             and variant_id = '5cd4098b-39ce-4487-b10d-c512b0827f9e') = now(),
+    'branch_variant_price update did not stamp updated_at';
+
+  -- leave the A3 state as found
+  delete from public.branch_item_state
+   where branch_id = '2684a5cc-750c-449a-ba9f-48c7d95d58d9' and menu_item_id = '00000000-0085-4000-8000-000000000002';
+  delete from public.branch_variant_price
+   where branch_id = '2684a5cc-750c-449a-ba9f-48c7d95d58d9' and variant_id = '5cd4098b-39ce-4487-b10d-c512b0827f9e';
+end $$;
+
+-- the Malaz manager hits the same walls (the triggers see rows its RLS hides)
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"3dc59d53-f2ac-4854-a437-078b6be6bb29","role":"authenticated"}', true);
+do $$ begin
+  perform pg_temp.must_fail($q$update public.menu_items set branch_id = null
+    where id = '00000000-0085-4000-8000-000000000002'$q$, 'branch_id_immutable');
+  perform pg_temp.must_fail($q$insert into public.menu_items (restaurant_id, category_id, branch_id, slug, name_ar)
+    values ('c13aa2bf-df82-4c30-810d-f9ea833ed3cc', '971d1472-957d-417a-be41-7fcd3659adf5',
+            '2684a5cc-750c-449a-ba9f-48c7d95d58d9', 't0085-h-in-koko', 'T')$q$, '23503');  -- KO-KO category
+
+  -- an item into an Aziziah-only category (invisible to the manager: the trigger is SECURITY DEFINER)
+  perform pg_temp.must_fail($q$insert into public.menu_items (restaurant_id, category_id, branch_id, slug, name_ar)
+    values ('c13aa2bf-df82-4c30-810d-f9ea833ed3cc', '00000000-0085-4000-8000-000000000006',
+            '2684a5cc-750c-449a-ba9f-48c7d95d58d9', 't0085-h-in-az-mgr', 'T')$q$, 'category_branch_mismatch');
+  perform pg_temp.must_fail($q$update public.menu_items set category_id = '00000000-0085-4000-8000-000000000006'
+    where id = '00000000-0085-4000-8000-000000000002'$q$, 'category_branch_mismatch');
+  -- a switch state for an Aziziah-only item, a price for its own branch-only variant
+  perform pg_temp.must_fail($q$insert into public.branch_item_state (branch_id, menu_item_id, is_active)
+    values ('2684a5cc-750c-449a-ba9f-48c7d95d58d9', '00000000-0085-4000-8000-000000000007', false)$q$, 'invalid_branch_item');
+  perform pg_temp.must_fail($q$insert into public.branch_variant_price (branch_id, variant_id, price)
+    values ('2684a5cc-750c-449a-ba9f-48c7d95d58d9', '00000000-0085-4000-8000-000000000003', 5)$q$, 'invalid_branch_price');
+
+  -- a legitimate move still works: its own item from its category to a shared one, and back
+  assert pg_temp.row_count($q$update public.menu_items set category_id = '2119aaf8-a0f8-49e2-976d-d60c3d890d3c'
+    where id = '00000000-0085-4000-8000-000000000004'$q$) = 1, 'manager cannot move its item into a shared category';
+  assert pg_temp.row_count($q$update public.menu_items set category_id = '00000000-0085-4000-8000-000000000001'
+    where id = '00000000-0085-4000-8000-000000000004'$q$) = 1, 'manager cannot move its item back to its own category';
+end $$;
+reset role;
+
+-- the owner: the existing owner_manage_branch_access policy lets it write any access row
+-- for its own admins, even one pointing at another tenant's branch - the trigger stops that
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"3bfca34a-b605-44cd-bade-1fa135730fb5","role":"authenticated"}', true);
+do $$ begin
+  assert pg_temp.row_count($q$insert into public.restaurant_admin_branch_access (admin_id, branch_id)
+    values ('490c315c-6569-45cc-b863-aa8d3853bd95', '2684a5cc-750c-449a-ba9f-48c7d95d58d9')$q$) = 1,
+    'owner cannot link its admin to its own branch';
+  assert pg_temp.row_count($q$delete from public.restaurant_admin_branch_access
+    where admin_id = '490c315c-6569-45cc-b863-aa8d3853bd95' and branch_id = '2684a5cc-750c-449a-ba9f-48c7d95d58d9'$q$) = 1,
+    'owner cannot unlink its admin';
+  perform pg_temp.must_fail($q$insert into public.restaurant_admin_branch_access (admin_id, branch_id)
+    values ('490c315c-6569-45cc-b863-aa8d3853bd95', 'dceee0a5-5f10-4d6c-8ca4-6281c1acdde0')$q$, 'invalid_branch_access');
+  perform pg_temp.must_fail($q$update public.restaurant_admin_branch_access
+    set branch_id = 'dceee0a5-5f10-4d6c-8ca4-6281c1acdde0'
+    where admin_id = '490c315c-6569-45cc-b863-aa8d3853bd95'
+      and branch_id = '7f60fd2c-effa-4c26-8767-cfb1b915f34d'$q$, 'invalid_branch_access');
+end $$;
+reset role;
+
+select 'A4 ok' as summary;

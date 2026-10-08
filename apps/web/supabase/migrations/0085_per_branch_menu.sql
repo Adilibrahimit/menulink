@@ -282,3 +282,142 @@ create policy menu_images_branch_manager_delete on storage.objects
                  where b.id::text = (storage.foldername(name))[3]
                    and b.restaurant_id::text = (storage.foldername(name))[1])
   );
+
+-- --- 10. integrity triggers --------------------------------------------------------------
+-- SECURITY DEFINER: they must see every row whatever the caller's RLS. Each looks
+-- the rows up and tests FOUND (a missing row is never read as "null = shared").
+-- Same-restaurant for items / categories is the composite FKs of section 1.
+
+-- A row never moves between the shared menu and a branch (or between branches):
+-- every policy above is decided by branch_id.
+create function public.menu_branch_id_immutable()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+begin
+  if new.branch_id is distinct from old.branch_id then
+    raise exception 'branch_id_immutable';
+  end if;
+  return new;
+end;
+$fn$;
+create trigger menu_categories_branch_id_immutable
+  before update of branch_id on public.menu_categories
+  for each row execute function public.menu_branch_id_immutable();
+create trigger menu_items_branch_id_immutable
+  before update of branch_id on public.menu_items
+  for each row execute function public.menu_branch_id_immutable();
+
+-- An item's category is shared or of the item's own branch: a shared item lives
+-- only in a shared category (so a manager deleting its branch category can never
+-- cascade into shared items); a branch item in a shared or its own category.
+create function public.menu_items_check_category_branch()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_cat_branch uuid;
+begin
+  select c.branch_id into v_cat_branch
+    from menu_categories c
+   where c.id = new.category_id;
+  if not found then
+    raise exception 'invalid_category';
+  end if;
+  if v_cat_branch is not null and v_cat_branch is distinct from new.branch_id then
+    raise exception 'category_branch_mismatch';
+  end if;
+  return new;
+end;
+$fn$;
+create trigger menu_items_category_branch_check
+  before insert or update of category_id on public.menu_items
+  for each row execute function public.menu_items_check_category_branch();
+
+-- A switch state is for an item of the branch's restaurant that is shared or of
+-- that same branch.
+create function public.branch_item_state_check()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_ok boolean;
+begin
+  select mi.restaurant_id = b.restaurant_id and (mi.branch_id is null or mi.branch_id = b.id)
+    into v_ok
+    from menu_items mi
+   cross join restaurant_branches b
+   where mi.id = new.menu_item_id
+     and b.id = new.branch_id;
+  if not found or not v_ok then
+    raise exception 'invalid_branch_item';
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$fn$;
+create trigger branch_item_state_check
+  before insert or update on public.branch_item_state
+  for each row execute function public.branch_item_state_check();
+
+-- A branch price is for a SHARED item of the branch's restaurant (a branch's own
+-- item simply has its own variant price).
+create function public.branch_variant_price_check()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_ok boolean;
+begin
+  select mi.restaurant_id = b.restaurant_id and mi.branch_id is null
+    into v_ok
+    from menu_item_variants v
+    join menu_items mi on mi.id = v.menu_item_id
+   cross join restaurant_branches b
+   where v.id = new.variant_id
+     and b.id = new.branch_id;
+  if not found or not v_ok then
+    raise exception 'invalid_branch_price';
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$fn$;
+create trigger branch_variant_price_check
+  before insert or update on public.branch_variant_price
+  for each row execute function public.branch_variant_price_check();
+
+-- Team access only to branches of the admin's own restaurant. /admin/team writes
+-- these rows with the service-role client (RLS bypassed): this is the real guard.
+create function public.branch_access_same_restaurant()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_ok boolean;
+begin
+  select ra.restaurant_id = b.restaurant_id
+    into v_ok
+    from restaurant_admins ra
+   cross join restaurant_branches b
+   where ra.id = new.admin_id
+     and b.id = new.branch_id;
+  if not found or not v_ok then
+    raise exception 'invalid_branch_access';
+  end if;
+  return new;
+end;
+$fn$;
+create trigger restaurant_admin_branch_access_same_restaurant
+  before insert or update on public.restaurant_admin_branch_access
+  for each row execute function public.branch_access_same_restaurant();
