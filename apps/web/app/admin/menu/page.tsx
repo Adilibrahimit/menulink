@@ -1,6 +1,7 @@
 import { requireMenuAccess, getBranchFeatures } from "@/lib/menu-access";
 import { createClient } from "@/lib/supabase-server";
 import MenuEditor from "./menu-editor";
+import CashierList from "./cashier-list";
 import BranchSwitcher from "./branch-switcher";
 import { resolveMenuView } from "./menu-view";
 import type { Category, MenuItem, Variant } from "@/lib/types";
@@ -90,20 +91,30 @@ export default async function MenuPage({
       <p className="text-sm text-neutral-500">
         أي تعديل ينطبق فوراً على صفحة العميل. الأسعار بالريال السعودي.
       </p>
-      {view.mode === "branch" && (
+      {view.mode === "branch" && !resolved.toggleOnly && (
         <p className="text-sm text-blue-800 bg-blue-50 border border-blue-200 rounded-lg p-3">
           قائمة {view.branchName}: التوفر والأسعار هنا تخص هذا الفرع فقط. الأصناف المشتركة تُعدَّل من القائمة الأساسية.
         </p>
       )}
-      {/* key: remount on branch switch so uncontrolled inputs don't keep the other branch's values */}
-      <MenuEditor
-        key={branchId ?? "base"}
-        restaurantId={rid}
-        initial={byCategory}
-        view={view}
-        branchState={branchState}
-        branchPrices={branchPrices}
-      />
+      {/* key: remount on branch switch so inputs/state don't keep the other branch's values */}
+      {resolved.toggleOnly && view.mode === "branch" ? (
+        <CashierList
+          key={view.branchId}
+          branchId={view.branchId}
+          branchName={view.branchName}
+          initial={byCategory}
+          branchState={branchState}
+        />
+      ) : (
+        <MenuEditor
+          key={branchId ?? "base"}
+          restaurantId={rid}
+          initial={byCategory}
+          view={view}
+          branchState={branchState}
+          branchPrices={branchPrices}
+        />
+      )}
     </div>
   );
 }
