@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getOpenState } from "@/lib/hours";
-import { branchHref, branchKey } from "./branch-utils";
+import { branchHref, branchKey, rememberedRedirectSlug } from "./branch-utils";
 import type { PublicBranch, PublicRestaurant } from "./types";
 
 type ServiceKey = "supports_delivery" | "supports_pickup" | "supports_dine_in" | "supports_car";
@@ -18,8 +18,9 @@ const SERVICES: { key: ServiceKey; label: string }[] = [
 /**
  * Choose-branch screen (spec §3.2) for tenants with 2+ active branches. A
  * device that already chose goes straight back to that branch behind the
- * spinner; a remembered slug that is no longer active is forgotten, so the
- * redirect can never loop.
+ * spinner — unless the URL names a `?b=` itself, then the cards show; a
+ * remembered slug that is no longer active is forgotten, so the redirect can
+ * never loop.
  */
 export default function BranchPicker({
   restaurant,
@@ -37,12 +38,15 @@ export default function BranchPicker({
     try {
       slug = localStorage.getItem(key);
     } catch {}
-    if (slug && branches.some((b) => b.slug === slug)) {
-      router.replace(branchHref(window.location.pathname, window.location.search, slug));
+    const target = rememberedRedirectSlug(branches, slug, window.location.search);
+    if (target) {
+      router.replace(branchHref(window.location.pathname, window.location.search, target));
       return;
     }
+    // Forget a remembered slug that is no longer an active branch; a valid one
+    // stays (the URL's explicit ?b= just overrode it this time).
     try {
-      if (slug) localStorage.removeItem(key);
+      if (slug && !branches.some((b) => b.slug === slug)) localStorage.removeItem(key);
     } catch {}
     setBusy(false);
   }, [restaurant.id, branches, router]);

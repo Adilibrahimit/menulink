@@ -21,6 +21,21 @@ export function requestedBranchId(branches: PublicBranch[], b: string | null): s
   return (branches.find((x) => x.is_default) ?? branches[0])?.id ?? null;
 }
 
+/**
+ * The remembered branch slug the choose-branch screen may auto-redirect to, or
+ * null to show the cards. An explicit `?b=` in the URL (a printed QR for a
+ * branch that was later deactivated) means the customer asked for a specific
+ * branch — never swap in a different remembered one silently (spec §3.3).
+ */
+export function rememberedRedirectSlug(
+  branches: PublicBranch[],
+  remembered: string | null,
+  search: string,
+): string | null {
+  if (new URLSearchParams(search).has("b")) return null;
+  return remembered && branches.some((x) => x.slug === remembered) ? remembered : null;
+}
+
 /** pathname + query with `b` set to `slug`; every other param (`table`, `qr`) kept. */
 export function branchHref(pathname: string, search: string, slug: string): string {
   const q = new URLSearchParams(search);

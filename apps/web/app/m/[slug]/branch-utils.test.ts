@@ -1,7 +1,7 @@
 // Run: node --test "apps/web/app/m/[[]slug]/branch-utils.test.ts"   ([[] escapes the glob)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { branchHref, requestedBranchId } from "./branch-utils.ts";
+import { branchHref, rememberedRedirectSlug, requestedBranchId } from "./branch-utils.ts";
 import type { PublicBranch } from "./types";
 
 function br(id: string, slug: string, is_default = false): PublicBranch {
@@ -36,4 +36,20 @@ test("branchHref sets b and keeps the other params", () => {
   assert.equal(branchHref("/m/rzrz", "", "malaz"), "/m/rzrz?b=malaz");
   assert.equal(branchHref("/m/rzrz", "?table=5&qr=1", "malaz"), "/m/rzrz?table=5&qr=1&b=malaz");
   assert.equal(branchHref("/m/rzrz", "?b=aziziah&table=5", "malaz"), "/m/rzrz?b=malaz&table=5");
+});
+
+test("remembered active branch + bare URL → auto-redirect to it", () => {
+  assert.equal(rememberedRedirectSlug(two, "malaz", ""), "malaz");
+  assert.equal(rememberedRedirectSlug(two, "malaz", "?table=5&qr=1"), "malaz");
+});
+
+test("explicit ?b= (e.g. deactivated branch's printed QR) never redirects to the remembered branch", () => {
+  assert.equal(rememberedRedirectSlug(two, "malaz", "?b=closed-branch"), null);
+  assert.equal(rememberedRedirectSlug(two, "malaz", "?b="), null);
+  assert.equal(rememberedRedirectSlug(two, "malaz", "?qr=1&b=closed-branch"), null);
+});
+
+test("no or no-longer-active remembered branch → no redirect (cards)", () => {
+  assert.equal(rememberedRedirectSlug(two, null, ""), null);
+  assert.equal(rememberedRedirectSlug(two, "closed-branch", ""), null);
 });

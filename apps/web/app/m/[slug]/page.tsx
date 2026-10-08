@@ -86,12 +86,16 @@ export default async function CustomerMenuPage({
     ? rawTableLabel
     : null;
 
-  const { data: branchRows } = await sb
+  const { data: branchRows, error: branchErr } = await sb
     .from("restaurant_branches")
     .select("id, name_ar, name_en, slug, whatsapp, address_ar, lat, lng, hours_json, timezone, supports_delivery, supports_pickup, supports_dine_in, supports_car, is_default")
     .eq("restaurant_id", restaurantId)
     .eq("is_active", true)
     .order("sort_order");
+  // A failed read must not look like "no branches": that would drop a
+  // multi-branch tenant into the shared base menu at base prices. Throw so
+  // Next renders the retryable error boundary instead.
+  if (branchErr) throw new Error(`restaurant_branches read failed: ${branchErr.message}`);
   const branches = (branchRows ?? []) as PublicBranch[];
 
   // Branch mode (spec §3): 2+ active branches, each with its own menu, prices
