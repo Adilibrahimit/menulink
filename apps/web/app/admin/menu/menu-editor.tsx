@@ -10,15 +10,22 @@ import AddCategoryModal from "./add-category-modal";
 import ModifiersPanel from "./modifiers-panel";
 import UnsplashPicker from "./unsplash-picker";
 import { optimizeImage, fetchAndOptimize } from "./optimize-image";
+import type { MenuView } from "./menu-view";
 
 type Toast = { kind: "ok" | "err"; text: string } | null;
 
 export default function MenuEditor({
   restaurantId,
   initial,
+  view = { mode: "base" },
+  branchState = {},
+  branchPrices = {},
 }: {
   restaurantId: string;
   initial: CategoryWithItems[];
+  view?: MenuView;
+  branchState?: Record<string, boolean>; // menu_item_id → is_active, only items with a branch_item_state row
+  branchPrices?: Record<string, number>; // variant_id → branch price, only variants with a branch_variant_price row
 }) {
   const router = useRouter();
   const sb = createClient();

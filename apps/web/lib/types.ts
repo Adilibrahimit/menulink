@@ -29,6 +29,7 @@ export type Restaurant = {
 export type Category = {
   id: string;
   restaurant_id: string;
+  branch_id: string | null; // null = shared by all branches
   slug: string;
   name_ar: string;
   name_en: string | null;
@@ -42,6 +43,7 @@ export type MenuItem = {
   id: string;
   restaurant_id: string;
   category_id: string;
+  branch_id: string | null; // null = shared by all branches
   slug: string;
   name_ar: string;
   name_en: string | null;
