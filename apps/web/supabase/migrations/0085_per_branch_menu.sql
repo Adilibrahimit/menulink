@@ -38,3 +38,66 @@
 -- (apps/web/scripts/sql-test.mjs) supplies the transaction. Apply off-peak.
 
 set local lock_timeout = '5s';
+
+-- --- 1. same-restaurant keys -----------------------------------------------------
+-- Composite FKs need a unique key on the referenced (id, restaurant_id) pair.
+-- 0 live rows violate either rule (checked 2026-10-08).
+alter table public.menu_categories
+  add constraint menu_categories_id_restaurant_key unique (id, restaurant_id);
+alter table public.restaurant_branches
+  add constraint restaurant_branches_id_restaurant_key unique (id, restaurant_id);
+
+alter table public.menu_items
+  drop constraint menu_items_category_id_fkey,
+  add constraint menu_items_category_same_restaurant_fkey
+    foreign key (category_id, restaurant_id)
+    references public.menu_categories (id, restaurant_id) on delete cascade;
+
+-- --- 2. branch_id: null = shared, else branch-only ----------------------------------
+-- MATCH SIMPLE (the default): a null branch_id skips the check.
+alter table public.menu_categories
+  add column branch_id uuid,
+  add constraint menu_categories_branch_same_restaurant_fkey
+    foreign key (branch_id, restaurant_id)
+    references public.restaurant_branches (id, restaurant_id) on delete cascade;
+alter table public.menu_items
+  add column branch_id uuid,
+  add constraint menu_items_branch_same_restaurant_fkey
+    foreign key (branch_id, restaurant_id)
+    references public.restaurant_branches (id, restaurant_id) on delete cascade;
+
+-- --- 3. per-branch overrides ---------------------------------------------------------
+-- A row exists only where the branch differs from the base: "back to default"
+-- = delete the row. updated_at is stamped by the triggers in section 10.
+create table public.branch_item_state (          -- on/off for ANY item (shared or branch-only)
+  branch_id    uuid not null references public.restaurant_branches(id) on delete cascade,
+  menu_item_id uuid not null references public.menu_items(id)          on delete cascade,
+  is_active    boolean not null,
+  updated_at   timestamptz not null default now(),
+  primary key (branch_id, menu_item_id)
+);
+create table public.branch_variant_price (       -- price for SHARED items only
+  branch_id  uuid not null references public.restaurant_branches(id) on delete cascade,
+  variant_id uuid not null references public.menu_item_variants(id)  on delete cascade,
+  price      numeric(10,2) not null check (price >= 0),
+  updated_at timestamptz not null default now(),
+  primary key (branch_id, variant_id)
+);
+
+alter table public.branch_item_state    enable row level security;
+alter table public.branch_variant_price enable row level security;
+-- Default privileges hand anon full DML on new public tables; customers read
+-- overrides only through the SECURITY DEFINER RPCs (get_public_menu, submit_order).
+revoke all on public.branch_item_state, public.branch_variant_price from anon;
+
+-- --- 4. order lines remember what was ordered -----------------------------------------
+alter table public.order_items
+  add column menu_item_id uuid references public.menu_items(id) on delete set null,
+  add column variant_key  text;
+
+-- --- 5. indexes --------------------------------------------------------------------------
+create index menu_items_branch_idx             on public.menu_items(branch_id)      where branch_id is not null;
+create index menu_categories_branch_idx        on public.menu_categories(branch_id) where branch_id is not null;
+create index branch_item_state_item_idx        on public.branch_item_state(menu_item_id);
+create index branch_variant_price_variant_idx  on public.branch_variant_price(variant_id);
+create index order_items_menu_item_idx         on public.order_items(menu_item_id);
