@@ -72,6 +72,7 @@ export default async function AdminLayout({
     // The menu is for the roles that can work on it; accountant/viewer have no menu access.
     if (!isOwner && n.href === "/admin/menu" && me.team_role !== "branch_manager" && me.team_role !== "cashier") return false;
     if (displayOnly) return DISPLAY_ONLY_PATHS.has(n.href);
+    if (n.href === "/admin/team") return enabledAddons.has("multi_branch") || enabledAddons.has("branch_admins");
     return !n.addon || enabledAddons.has(n.addon);
   });
 

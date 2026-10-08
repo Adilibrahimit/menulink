@@ -33,6 +33,23 @@ function isValidRole(r: string): r is TeamRole {
   return (VALID_ROLES as readonly string[]).includes(r);
 }
 
+// Friendly pre-check that every branch id is one of THIS restaurant's branches.
+// The real guard is the restaurant_admin_branch_access trigger (migration 0085).
+async function checkBranchIds(
+  sb: ReturnType<typeof adminClient>,
+  restaurantId: string,
+  ids: string[],
+): Promise<string | null> {
+  if (ids.length === 0) return null;
+  const { data, error } = await sb
+    .from("restaurant_branches")
+    .select("id")
+    .eq("restaurant_id", restaurantId)
+    .in("id", ids);
+  if (error) return error.message;
+  return (data ?? []).length === ids.length ? null : "أحد الفروع المختارة لا يتبع هذا المطعم";
+}
+
 export async function addTeamMember(input: AddMemberInput): Promise<AddMemberResult> {
   const me = await requireOwner();
   if (!input.email?.includes("@")) return { ok: false, error: "إيميل غير صحيح" };
@@ -42,6 +59,9 @@ export async function addTeamMember(input: AddMemberInput): Promise<AddMemberRes
   if (password.length < 6) return { ok: false, error: "كلمة المرور يجب أن تكون 6 أحرف على الأقل" };
 
   const sb = adminClient();
+  const branchIds = Array.from(new Set(input.branch_ids));
+  const branchErr = await checkBranchIds(sb, me.restaurant_id, branchIds);
+  if (branchErr) return { ok: false, error: branchErr };
 
   let userId: string;
   let isExisting = false;
@@ -104,11 +124,15 @@ export async function addTeamMember(input: AddMemberInput): Promise<AddMemberRes
     return { ok: false, error: `فشل إضافة العضو: ${aErr?.message ?? "unknown"}` };
   }
 
-  // Insert branch access
-  if (input.branch_ids.length > 0) {
-    await sb.from("restaurant_admin_branch_access").insert(
-      input.branch_ids.map((bid) => ({ admin_id: admin.id, branch_id: bid }))
+  // Insert branch access — on failure undo the admin row so a retry starts clean
+  if (branchIds.length > 0) {
+    const { error: bErr } = await sb.from("restaurant_admin_branch_access").insert(
+      branchIds.map((bid) => ({ admin_id: admin.id, branch_id: bid }))
     );
+    if (bErr) {
+      await sb.from("restaurant_admins").delete().eq("id", admin.id);
+      return { ok: false, error: `فشل ربط الفروع: ${bErr.message}` };
+    }
   }
 
   revalidatePath("/admin/team");
@@ -122,7 +146,7 @@ export async function addTeamMember(input: AddMemberInput): Promise<AddMemberRes
       role: input.role,
       is_active: true,
       created_at: new Date().toISOString(),
-      branch_ids: input.branch_ids,
+      branch_ids: branchIds,
     },
   };
 }
@@ -132,6 +156,9 @@ export async function editTeamMember(input: EditMemberInput): Promise<ActionResu
   if (!isValidRole(input.role)) return { ok: false, error: "دور غير صحيح" };
 
   const sb = adminClient();
+  const branchIds = Array.from(new Set(input.branch_ids));
+  const branchErr = await checkBranchIds(sb, me.restaurant_id, branchIds);
+  if (branchErr) return { ok: false, error: branchErr };
 
   // Verify this admin belongs to this restaurant
   const { data: admin } = await sb
@@ -153,15 +180,17 @@ export async function editTeamMember(input: EditMemberInput): Promise<ActionResu
   if (uErr) return { ok: false, error: uErr.message };
 
   // Replace branch access
-  await sb
+  const { error: dErr } = await sb
     .from("restaurant_admin_branch_access")
     .delete()
     .eq("admin_id", input.admin_id);
+  if (dErr) return { ok: false, error: `تم حفظ الدور لكن فشل تحديث الفروع: ${dErr.message}` };
 
-  if (input.branch_ids.length > 0) {
-    await sb.from("restaurant_admin_branch_access").insert(
-      input.branch_ids.map((bid) => ({ admin_id: input.admin_id, branch_id: bid }))
+  if (branchIds.length > 0) {
+    const { error: iErr } = await sb.from("restaurant_admin_branch_access").insert(
+      branchIds.map((bid) => ({ admin_id: input.admin_id, branch_id: bid }))
     );
+    if (iErr) return { ok: false, error: `تم حفظ الدور لكن فشل ربط الفروع: ${iErr.message}` };
   }
 
   revalidatePath("/admin/team");

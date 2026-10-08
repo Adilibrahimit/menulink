@@ -1,12 +1,14 @@
 import { notFound } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
 import { createClient } from "@/lib/supabase-server";
-import { hasAddon } from "@/lib/addons";
+import { getEnabledAddons } from "@/lib/addons";
 import TeamEditor from "./team-editor";
 
 export default async function AdminTeamPage() {
   const me = await requireOwner();
-  if (!(await hasAddon(me.restaurant_id, "branch_admins"))) notFound();
+  // Branch managers/cashiers come with multi_branch (Decision #4) or the older branch_admins addon.
+  const addons = await getEnabledAddons(me.restaurant_id);
+  if (!addons.has("multi_branch") && !addons.has("branch_admins")) notFound();
 
   const sb = createClient();
 
