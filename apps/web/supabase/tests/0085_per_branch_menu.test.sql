@@ -663,3 +663,114 @@ begin
 end $$;
 
 select 'A5 ok' as summary;
+
+-- =============================================================================
+-- A6 · submit_order (branch-aware lookup) + build_pos_outbox_payload
+-- =============================================================================
+-- Pin "open now": '{}' = no day configured = open (is_within_hours), whatever
+-- hours the clone's owner sets later. The orders_check_open_hours trigger reads it.
+update public.restaurant_branches set hours_json = '{}'::jsonb
+ where restaurant_id = 'c13aa2bf-df82-4c30-810d-f9ea833ed3cc';
+-- fixtures
+insert into public.branch_variant_price (branch_id, variant_id, price)            -- I1: 30 base, 35 in Malaz
+values ('2684a5cc-750c-449a-ba9f-48c7d95d58d9', '54d5aa94-d0af-49f2-8b36-5ef483de4ca7', 35);
+update public.menu_items set is_active = false
+ where id = '54e8fee5-18ed-4ec4-b339-62919a13cc51';                                 -- I7 inactive
+update public.menu_categories set is_active = false
+ where id = 'bd074f7a-eb00-45cd-94f1-91e5e8dad7ae';                                 -- rice (holds I5) inactive
+insert into public.branch_item_state (branch_id, menu_item_id, is_active)          -- I8 off in Malaz
+values ('2684a5cc-750c-449a-ba9f-48c7d95d58d9', '3c7d5193-a750-4d92-968a-1f1c6310c114', false);
+
+-- one-line pickup order on the clone; 'variant' omitted on purpose (null)
+create function pg_temp.clone_order(p_branch uuid, p_item uuid, p_price numeric) returns jsonb
+language sql as $$
+  select jsonb_build_object(
+    'restaurant_id', 'c13aa2bf-df82-4c30-810d-f9ea833ed3cc',
+    'branch_id',     p_branch,
+    'phone',         '0500000085',
+    'order_type',    'pickup',
+    'items', jsonb_build_array(jsonb_build_object(
+      'item_id',     p_item,
+      'variant_key', 'single',
+      'item_name',   (select name_ar from public.menu_items where id = p_item),
+      'qty',         1,
+      'unit_price',  p_price)))
+$$;
+
+do $$
+declare
+  v_az        constant uuid := '7f60fd2c-effa-4c26-8767-cfb1b915f34d';  -- Aziziah
+  v_ml        constant uuid := '2684a5cc-750c-449a-ba9f-48c7d95d58d9';  -- Malaz
+  v_i1        constant uuid := 'bf4248d4-d78e-4fd9-bcc8-ff9cba404873';  -- shared, POS-mapped
+  v_order     uuid;
+  v_name_join bigint;
+begin
+  -- rejected: item_unavailable:<item_id>
+  perform pg_temp.must_fail(format('select public.submit_order(%L::jsonb)',
+    pg_temp.clone_order(v_az, '54e8fee5-18ed-4ec4-b339-62919a13cc51', 10)),
+    'item_unavailable:54e8fee5-18ed-4ec4-b339-62919a13cc51');                    -- inactive item
+  perform pg_temp.must_fail(format('select public.submit_order(%L::jsonb)',
+    pg_temp.clone_order(v_az, 'c08b32c5-3197-4552-adaf-e963838d29a1', 8)),
+    'item_unavailable:%');                                                       -- inactive category
+  perform pg_temp.must_fail(format('select public.submit_order(%L::jsonb)',
+    pg_temp.clone_order(v_az, '00000000-0085-4000-8000-000000000051', 12)),
+    'item_unavailable:%');                                                       -- Malaz-only item, Aziziah order
+  perform pg_temp.must_fail(format('select public.submit_order(%L::jsonb)',
+    pg_temp.clone_order(v_ml, '3c7d5193-a750-4d92-968a-1f1c6310c114', 10)),
+    'item_unavailable:%');                                                       -- switched off in Malaz
+  -- the floor is the branch price
+  perform pg_temp.must_fail(format('select public.submit_order(%L::jsonb)',
+    pg_temp.clone_order(v_ml, v_i1, 30)), '%below menu price 35.00%');
+
+  -- accepted
+  perform public.submit_order(pg_temp.clone_order(v_az, v_i1, 30));                                    -- base price, Aziziah
+  perform public.submit_order(pg_temp.clone_order(v_az, '3c7d5193-a750-4d92-968a-1f1c6310c114', 10));  -- only off in Malaz
+  perform public.submit_order(pg_temp.clone_order(v_ml, '00000000-0085-4000-8000-000000000051', 12));  -- Malaz-only, Malaz
+  v_order := (public.submit_order(pg_temp.clone_order(v_ml, v_i1, 35)) ->> 'order_id')::uuid;          -- Malaz price
+  assert (select count(*) from public.order_items
+           where order_id = v_order and menu_item_id = v_i1 and variant_key = 'single') = 1,
+    'order_items.menu_item_id / variant_key not written';
+
+  -- A5's re-parented variant (t0085-rp: own price 9, stale Malaz price row 99, now on the
+  -- Malaz-only item): a branch price counts for shared items only, so the floor is 9 --
+  -- the price get_public_menu serves -- and not the stale 99.
+  perform public.submit_order(jsonb_set(
+    pg_temp.clone_order(v_ml, '00000000-0085-4000-8000-000000000051', 9),
+    '{items,0,variant_key}', '"t0085-rp"'));
+  perform pg_temp.must_fail(format('select public.submit_order(%L::jsonb)',
+    jsonb_set(pg_temp.clone_order(v_ml, '00000000-0085-4000-8000-000000000051', 8),
+              '{items,0,variant_key}', '"t0085-rp"')), '%below menu price 9.00%');
+
+  -- POS: the id-first match agrees with today's name join for a mapped shared item ...
+  select pim.pos_item_id into v_name_join
+    from public.pos_item_map pim
+    join public.menu_items mi on mi.id = pim.menu_item_id
+   where pim.restaurant_id = 'c13aa2bf-df82-4c30-810d-f9ea833ed3cc'
+     and mi.name_ar = (select name_ar from public.menu_items where id = v_i1)
+   limit 1;
+  assert v_name_join is not null, 'fixture: bf4248d4… should be POS-mapped on the clone';
+  assert (public.build_pos_outbox_payload(v_order) #>> '{items,0,pos_item_id}')::bigint = v_name_join,
+    'id-first pos_item_id differs from the name join';
+  -- ... it is the id that matched: a renamed line still maps
+  update public.order_items set item_name = 't0085-renamed' where order_id = v_order;
+  assert (public.build_pos_outbox_payload(v_order) #>> '{items,0,pos_item_id}')::bigint = v_name_join,
+    'renamed line lost its POS id (id-first match not used)';
+  -- old lines (no menu_item_id) keep today's name join
+  update public.order_items set menu_item_id = null where order_id = v_order;
+  assert public.build_pos_outbox_payload(v_order) #> '{items,0,pos_item_id}' = 'null'::jsonb,
+    'a legacy line matched without its name';
+  update public.order_items set item_name = (select name_ar from public.menu_items where id = v_i1)
+   where order_id = v_order;
+  assert (public.build_pos_outbox_payload(v_order) #>> '{items,0,pos_item_id}')::bigint = v_name_join,
+    'legacy name join broke';
+end $$;
+
+do $$ begin
+  assert not has_function_privilege('anon', 'public.build_pos_outbox_payload(uuid)', 'execute'),
+    'anon can run build_pos_outbox_payload';
+  assert not has_function_privilege('authenticated', 'public.build_pos_outbox_payload(uuid)', 'execute'),
+    'authenticated can run build_pos_outbox_payload';
+  assert has_function_privilege('anon', 'public.submit_order(jsonb)', 'execute'), 'anon lost submit_order';
+end $$;
+
+select 'A6 ok' as summary;

@@ -594,3 +594,346 @@ as $function$
     coalesce(public.get_published_design(p_slug)::text, '')
   );
 $function$;
+
+-- --- 12. submit_order: the line must be orderable in the order's branch --------------
+CREATE OR REPLACE FUNCTION public.submit_order(p_order jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_restaurant_id uuid := (p_order ->> 'restaurant_id')::uuid;
+  v_phone         text := p_order ->> 'phone';
+  v_customer_id   uuid;
+  v_order_id      uuid;
+  v_branch_id     uuid;
+  v_nums          jsonb;
+  v_items         jsonb := coalesce(p_order -> 'items', '[]'::jsonb);
+  v_item          jsonb;
+  v_real_price    numeric;
+  v_claimed_price numeric;
+  v_max_delta     numeric := 30;
+  v_redeem_points int := coalesce((p_order ->> 'redeem_points')::int, 0);
+  v_discount      numeric := 0;
+  v_subtotal      numeric;
+  v_delivery_fee  numeric;
+  v_total         numeric;
+  v_rv_sar        numeric;
+  v_balance       int;
+  v_auth_customer uuid;
+  v_auth_uid      uuid;
+  v_client_ref    text := nullif(p_order ->> 'client_ref', '');
+  v_existing      jsonb;
+BEGIN
+  IF v_restaurant_id IS NULL THEN RAISE EXCEPTION 'restaurant_id is required'; END IF;
+  IF v_phone IS NULL OR length(trim(v_phone)) = 0 THEN RAISE EXCEPTION 'phone is required'; END IF;
+  IF jsonb_array_length(v_items) = 0 THEN RAISE EXCEPTION 'items must be a non-empty array'; END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM public.restaurants r WHERE r.id = v_restaurant_id AND r.is_active) THEN
+    RAISE EXCEPTION 'restaurant % is not active', v_restaurant_id;
+  END IF;
+
+  -- Idempotent retry: the customer's device sends a stable client_ref per
+  -- checkout attempt-set. A retry after an ambiguous failure (RPC committed but
+  -- the response was lost — common on mobile) must return the FIRST order, not
+  -- insert a second one and deduct points twice.
+  -- The advisory lock serializes concurrent submits of the same ref so the
+  -- lookup below is authoritative; the unique index is the backstop.
+  -- Placed before next_order_number(): that advances a gapless invoice sequence
+  -- ZATCA-adjacent bookkeeping relies on, so a retry must not reach it.
+  IF v_client_ref IS NOT NULL THEN
+    PERFORM pg_advisory_xact_lock(hashtextextended(v_restaurant_id::text || ':' || v_client_ref, 0));
+    SELECT public.order_submit_result(o) INTO v_existing
+      FROM public.orders o
+     WHERE o.restaurant_id = v_restaurant_id AND o.client_ref = v_client_ref;
+    IF v_existing IS NOT NULL THEN RETURN v_existing; END IF;
+  END IF;
+
+  v_branch_id := coalesce(
+    (p_order ->> 'branch_id')::uuid,
+    public.get_default_branch_id(v_restaurant_id)
+  );
+  v_nums := public.next_order_number(v_branch_id);
+
+  -- Price validation. item_id + variant_key are REQUIRED: they are what makes
+  -- the menu-price floor check below reachable.
+  FOR v_item IN SELECT * FROM jsonb_array_elements(v_items) LOOP
+    IF v_item ->> 'item_id' IS NULL OR v_item ->> 'variant_key' IS NULL THEN
+      RAISE EXCEPTION 'item_id and variant_key are required for every item';
+    END IF;
+    -- 0085: the item must be orderable in THIS branch — exactly what
+    -- get_public_menu(slug, branch) shows: active variant, item and category;
+    -- shared or this branch's own; not switched off here. The floor is the
+    -- branch price when one is set — for SHARED items only, exactly as
+    -- get_public_menu serves it (a variant re-parented onto a branch-only item
+    -- keeps a stale price row that must be ignored). Anything else is
+    -- item_unavailable (the old 'invalid item/variant' error is gone;
+    -- checkout-core keys on this).
+    SELECT coalesce(bvp.price, miv.price) INTO v_real_price
+      FROM public.menu_item_variants miv
+      JOIN public.menu_items      mi ON mi.id = miv.menu_item_id
+      JOIN public.menu_categories c  ON c.id  = mi.category_id
+      LEFT JOIN public.branch_item_state    bis ON bis.menu_item_id = mi.id  AND bis.branch_id = v_branch_id
+      LEFT JOIN public.branch_variant_price bvp ON bvp.variant_id   = miv.id AND bvp.branch_id = v_branch_id AND mi.branch_id IS NULL
+     WHERE mi.id = (v_item ->> 'item_id')::uuid
+       AND mi.restaurant_id = v_restaurant_id
+       AND miv.variant_key = v_item ->> 'variant_key'
+       AND miv.is_active AND mi.is_active AND c.is_active AND coalesce(bis.is_active, true)
+       AND (mi.branch_id IS NULL OR mi.branch_id = v_branch_id)
+       AND (c.branch_id  IS NULL OR c.branch_id  = v_branch_id);
+
+    IF v_real_price IS NULL THEN
+      RAISE EXCEPTION 'item_unavailable:%', v_item ->> 'item_id';
+    END IF;
+    v_claimed_price := coalesce((v_item ->> 'unit_price')::numeric, 0);
+    IF v_claimed_price < v_real_price THEN
+      RAISE EXCEPTION 'unit_price % below menu price % for item %',
+        v_claimed_price, v_real_price, v_item ->> 'item_name';
+    END IF;
+    IF (v_claimed_price - v_real_price) > v_max_delta THEN
+      RAISE EXCEPTION 'modifier delta % exceeds maximum % for item %',
+        v_claimed_price - v_real_price, v_max_delta, v_item ->> 'item_name';
+    END IF;
+  END LOOP;
+
+  -- Upsert customer
+  INSERT INTO public.customers (
+    restaurant_id, phone, name, default_address, default_lat, default_lng
+  ) VALUES (
+    v_restaurant_id, v_phone,
+    nullif(p_order ->> 'name', ''),
+    nullif(p_order ->> 'address', ''),
+    nullif(p_order ->> 'lat', '')::numeric,
+    nullif(p_order ->> 'lng', '')::numeric
+  )
+  ON CONFLICT (restaurant_id, phone) DO UPDATE SET
+    name            = coalesce(excluded.name, public.customers.name),
+    default_address = coalesce(excluded.default_address, public.customers.default_address),
+    default_lat     = coalesce(excluded.default_lat, public.customers.default_lat),
+    default_lng     = coalesce(excluded.default_lng, public.customers.default_lng),
+    last_seen_at    = now(),
+    updated_at      = now()
+  RETURNING id INTO v_customer_id;
+
+  -- Compute base totals
+  -- Server-computed from the items just validated above. The client used to
+  -- supply this verbatim, so items worth 12 could carry "subtotal": 35 and sail
+  -- past the branch delivery minimum (0081). Identical to the cart's own
+  -- sum(qty * price) for an honest client.
+  SELECT coalesce(sum(coalesce((i ->> 'unit_price')::numeric, 0)
+                    * coalesce((i ->> 'qty')::int, 1)), 0)
+    INTO v_subtotal
+    FROM jsonb_array_elements(v_items) AS i;
+  v_delivery_fee := coalesce((p_order ->> 'delivery_fee')::numeric, 0);
+
+  -- Loyalty redemption (points-as-currency)
+  IF v_redeem_points > 0 THEN
+    v_auth_uid := auth.uid();
+    IF v_auth_uid IS NULL THEN
+      RAISE EXCEPTION 'must be signed in to redeem points';
+    END IF;
+
+    SELECT c.id, c.loyalty_points_balance
+      INTO v_auth_customer, v_balance
+      FROM public.customers c
+     WHERE c.auth_user_id = v_auth_uid
+       AND c.restaurant_id = v_restaurant_id
+     FOR UPDATE;
+
+    IF v_auth_customer IS NULL THEN
+      RAISE EXCEPTION 'no linked customer account for redemption';
+    END IF;
+    IF v_balance < v_redeem_points THEN
+      RAISE EXCEPTION 'insufficient points: have %, need %', v_balance, v_redeem_points;
+    END IF;
+
+    SELECT ls.redemption_value_sar INTO v_rv_sar
+      FROM public.loyalty_settings ls
+     WHERE ls.restaurant_id = v_restaurant_id AND ls.enabled;
+
+    IF v_rv_sar IS NULL OR v_rv_sar <= 0 THEN
+      RAISE EXCEPTION 'loyalty redemption not configured';
+    END IF;
+
+    v_discount := v_redeem_points * v_rv_sar;
+    IF v_discount > (v_subtotal + v_delivery_fee) THEN
+      v_discount := v_subtotal + v_delivery_fee;
+    END IF;
+  END IF;
+
+  v_total := v_subtotal + v_delivery_fee - v_discount;
+  IF v_total < 0 THEN v_total := 0; END IF;
+
+  BEGIN
+  INSERT INTO public.orders (
+    restaurant_id, customer_id, branch_id, order_type, channel,
+    subtotal, delivery_fee, discount_amount, loyalty_points_redeemed, total,
+    address, lat, lng, notes,
+    car_plate, car_color, table_label, session_id,
+    business_date, invoice_sequence, daily_order_number, order_number_cycle,
+    client_ref
+  ) VALUES (
+    v_restaurant_id, v_customer_id, v_branch_id,
+    p_order ->> 'order_type',
+    coalesce(nullif(p_order ->> 'channel', ''), 'whatsapp'),
+    v_subtotal, v_delivery_fee, v_discount, v_redeem_points, v_total,
+    nullif(p_order ->> 'address', ''),
+    nullif(p_order ->> 'lat', '')::numeric,
+    nullif(p_order ->> 'lng', '')::numeric,
+    nullif(p_order ->> 'notes', ''),
+    nullif(p_order ->> 'car_plate', ''),
+    nullif(p_order ->> 'car_color', ''),
+    nullif(p_order ->> 'table_label', ''),
+    nullif(p_order ->> 'session_id', '')::uuid,
+    (v_nums ->> 'business_date')::date,
+    (v_nums ->> 'invoice_sequence')::bigint,
+    (v_nums ->> 'daily_order_number')::int,
+    (v_nums ->> 'order_number_cycle')::int,
+    v_client_ref
+  )
+  RETURNING id INTO v_order_id;
+  EXCEPTION WHEN unique_violation THEN
+    -- Concurrent submit with the same client_ref committed first. Nothing has
+    -- been deducted yet (the redemption UPDATE runs below), so just hand back
+    -- the winning order.
+    SELECT public.order_submit_result(o) INTO v_existing
+      FROM public.orders o
+     WHERE o.restaurant_id = v_restaurant_id AND o.client_ref = v_client_ref;
+    IF v_existing IS NOT NULL THEN RETURN v_existing; END IF;
+    RAISE;
+  END;
+
+  -- Deduction + ledger, now that the order row is committed-safe.
+  IF v_redeem_points > 0 THEN
+    UPDATE public.customers
+       SET loyalty_points_balance = loyalty_points_balance - v_redeem_points,
+           updated_at = now()
+     WHERE id = v_auth_customer;
+
+    INSERT INTO public.loyalty_transactions
+      (restaurant_id, customer_id, order_id, kind, points, reason)
+    VALUES
+      (v_restaurant_id, v_auth_customer, v_order_id, 'redeem', -v_redeem_points,
+       'خصم فوري: ' || v_discount || ' ر.س');
+  END IF;
+
+  -- 0085: menu_item_id + variant_key ride along (POS id-first match; later per-branch POS work)
+  INSERT INTO public.order_items (order_id, item_name, variant, qty, unit_price, line_total,
+                                  menu_item_id, variant_key)
+  SELECT
+    v_order_id,
+    i ->> 'item_name',
+    nullif(i ->> 'variant', ''),
+    coalesce((i ->> 'qty')::int, 1),
+    coalesce((i ->> 'unit_price')::numeric, 0),
+    coalesce((i ->> 'unit_price')::numeric, 0) * coalesce((i ->> 'qty')::int, 1),
+    (i ->> 'item_id')::uuid,
+    i ->> 'variant_key'
+  FROM jsonb_array_elements(v_items) AS i;
+
+  RETURN jsonb_build_object(
+    'customer_id',             v_customer_id,
+    'order_id',                v_order_id,
+    'branch_id',               v_branch_id,
+    'business_date',           v_nums ->> 'business_date',
+    'daily_order_number',      v_nums ->> 'daily_order_number',
+    'invoice_sequence',        v_nums ->> 'invoice_sequence',
+    'discount_amount',         v_discount,
+    'loyalty_points_redeemed', v_redeem_points
+  );
+END;
+$function$;
+
+-- --- 13. POS payload: match by item id first; only the enqueue trigger may call it -----
+-- order_items.variant_key is stored but NOT read here: matching on it would map
+-- most live RzRz lines differently (a production POS behaviour change).
+CREATE OR REPLACE FUNCTION public.build_pos_outbox_payload(p_order_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select jsonb_build_object(
+    'order', jsonb_build_object(
+      'id',              o.id,
+      'restaurant_id',   o.restaurant_id,
+      'order_type',      o.order_type,
+      'channel',         o.channel,
+      'status',          o.status,
+      'subtotal',        o.subtotal,
+      'delivery_fee',    o.delivery_fee,
+      'total',           o.total,
+      'address',         o.address,
+      'lat',             o.lat,
+      'lng',             o.lng,
+      'notes',           o.notes,
+      'car_plate',       o.car_plate,
+      'car_color',       o.car_color,
+      'car_arrived_at',  o.car_arrived_at,
+      'table_label',     o.table_label,
+      'created_at',      o.created_at
+    ),
+    'customer', (
+      select jsonb_build_object('id', c.id, 'name', c.name, 'phone', c.phone)
+      from public.customers c where c.id = o.customer_id
+    ),
+    'items', coalesce(
+      (
+        select jsonb_agg(
+          jsonb_build_object(
+            'item_name',   oi.item_name,
+            'variant',     oi.variant,
+            'qty',         oi.qty,
+            'unit_price',  oi.unit_price,
+            'line_total',  oi.line_total,
+            -- 0085: match by the ordered item's id first; the variant
+            -- predicate is exactly today's. Old lines (no menu_item_id) keep
+            -- today's Arabic-name join unchanged.
+            'pos_item_id', coalesce(
+              (select pim.pos_item_id
+                 from public.pos_item_map pim
+                where pim.restaurant_id = o.restaurant_id
+                  and pim.menu_item_id = oi.menu_item_id
+                  and (oi.variant is null or pim.pos_variant_key = oi.variant)
+                order by pim.pos_variant_key
+                limit 1),
+              case when oi.menu_item_id is null then
+                (select pim.pos_item_id
+                   from public.pos_item_map pim
+                   join public.menu_items mi on mi.id = pim.menu_item_id
+                  where pim.restaurant_id = o.restaurant_id
+                    and mi.name_ar = oi.item_name
+                    and (oi.variant is null or pim.pos_variant_key = oi.variant)
+                  limit 1)
+              end
+            )
+          )
+          order by oi.id
+        )
+        from public.order_items oi
+        where oi.order_id = o.id
+      ),
+      '[]'::jsonb
+    ),
+    'pos', case
+      when s.restaurant_id is null then null
+      else jsonb_build_object(
+        'invoice_type',       coalesce(
+                                nullif(s.invoice_type_map ->> o.order_type, '')::int,
+                                s.invoice_type
+                              ),
+        'online_customer_id', s.online_customer_id,
+        'counter_id',         s.counter_id,
+        'section_id',         0
+      )
+    end
+  )
+  from public.orders o
+  left join public.pos_settings s on s.restaurant_id = o.restaurant_id
+  where o.id = p_order_id;
+$function$;
+
+-- It returns any order's customer name / phone / address; only the SECURITY
+-- DEFINER enqueue trigger (enqueue_pos_outbox, runs as postgres) calls it.
+revoke execute on function public.build_pos_outbox_payload(uuid) from public, anon, authenticated;
