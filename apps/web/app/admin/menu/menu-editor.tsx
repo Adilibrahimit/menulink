@@ -10,7 +10,8 @@ import AddCategoryModal from "./add-category-modal";
 import ModifiersPanel from "./modifiers-panel";
 import UnsplashPicker from "./unsplash-picker";
 import { optimizeImage, fetchAndOptimize } from "./optimize-image";
-import type { MenuView } from "./menu-view";
+import { parseBranchPrice, type MenuView } from "./menu-view";
+import { setBranchItemActive, setBranchVariantPrice } from "./branch-writes";
 
 type Toast = { kind: "ok" | "err"; text: string } | null;
 
@@ -45,6 +46,37 @@ export default function MenuEditor({
 
   function refresh() {
     startTransition(() => router.refresh());
+  }
+
+  // ---- Branch view --------------------------------------------------------
+  // Shared rows are read-only content here (edited in the base menu); this
+  // branch's own rows keep full editing. Base view = today's editor.
+  const isBranch = view.mode === "branch";
+  const branchId = view.mode === "branch" ? view.branchId : null;
+  const branchName = view.mode === "branch" ? view.branchName : "";
+  const editable = (row: { branch_id: string | null }) => !isBranch || row.branch_id !== null;
+
+  async function toggleBranchItem(itemId: string) {
+    if (!branchId) return;
+    const err = await setBranchItemActive(sb, branchId, itemId, !(branchState[itemId] ?? true));
+    if (err) notify("err", err);
+    else refresh();
+  }
+
+  async function updateBranchPrice(variantId: string, raw: string) {
+    if (!branchId) return;
+    const price = parseBranchPrice(raw);
+    if (price === "invalid") {
+      notify("err", "سعر غير صحيح");
+      return;
+    }
+    if (price === (branchPrices[variantId] ?? null)) return; // unchanged
+    const err = await setBranchVariantPrice(sb, branchId, variantId, price);
+    if (err) notify("err", err);
+    else {
+      notify("ok", price === null ? "رجع لسعر القائمة الأساسية" : "سعر الفرع محدّث");
+      refresh();
+    }
   }
 
   // ---- Category mutations -------------------------------------------------
@@ -300,6 +332,8 @@ export default function MenuEditor({
         >
           <header className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
+              {/* Branch view: category order follows the base menu */}
+              {!isBranch && (
               <div className="flex flex-col gap-0.5">
                 <button
                   onClick={() => reorderCategories(ci, ci - 1)}
@@ -314,16 +348,23 @@ export default function MenuEditor({
                   title="خفض"
                 >▼</button>
               </div>
+              )}
               <span className="text-xl">{c.emoji || "🍽️"}</span>
               <h2 className={`font-semibold ${c.is_active ? "" : "text-neutral-400 line-through"}`}>
                 {c.name_ar}
               </h2>
               {!c.is_active && <span className="text-xs text-neutral-400">(مخفي)</span>}
+              {isBranch && c.branch_id && (
+                <span className="text-[10px] bg-blue-50 text-blue-700 border border-blue-200 rounded-full px-2 py-0.5">
+                  خاص بفرع {branchName}
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-2 text-xs">
               <button onClick={() => setAddItemFor(c.id)} className="px-2 py-1 rounded bg-neutral-100 hover:bg-neutral-200">
                 + صنف
               </button>
+              {editable(c) && (<>
               <button onClick={() => renameCategory(c.id, c.name_ar)} className="px-2 py-1 rounded bg-neutral-100 hover:bg-neutral-200">
                 تعديل
               </button>
@@ -333,6 +374,7 @@ export default function MenuEditor({
               <button onClick={() => deleteCategory(c.id, c.name_ar)} className="px-2 py-1 rounded bg-red-50 text-red-700 hover:bg-red-100">
                 حذف
               </button>
+              </>)}
             </div>
           </header>
 
@@ -343,7 +385,8 @@ export default function MenuEditor({
           <ul className="divide-y divide-neutral-100">
             {c.items.map((it, ii) => (
               <li key={it.id} className="py-3 flex items-start justify-between gap-3 flex-wrap">
-                {/* Sort arrows */}
+                {/* Sort arrows (branch view: only inside the branch's own categories) */}
+                {(!isBranch || c.branch_id) && (
                 <div className="flex flex-col gap-0.5 justify-center shrink-0">
                   <button
                     onClick={() => reorderItems(c.items, ii, ii - 1)}
@@ -358,6 +401,7 @@ export default function MenuEditor({
                     title="خفض"
                   >▼</button>
                 </div>
+                )}
                 {/* Image thumbnail / upload + search */}
                 <div className="shrink-0 flex flex-col items-center gap-1">
                   <label className="cursor-pointer group relative w-14 h-14 rounded-lg overflow-hidden bg-neutral-100 border border-neutral-200 hover:border-brand-primary">
@@ -365,6 +409,7 @@ export default function MenuEditor({
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       className="hidden"
+                      disabled={!editable(it)}
                       onChange={(e) => {
                         const f = e.target.files?.[0];
                         if (f) uploadImage(it.id, f);
@@ -383,10 +428,13 @@ export default function MenuEditor({
                         📷
                       </span>
                     )}
+                    {editable(it) && (
                     <span className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center text-white text-[10px] opacity-0 group-hover:opacity-100">
                       📁
                     </span>
+                    )}
                   </label>
+                  {editable(it) && (
                   <button
                     type="button"
                     onClick={() => setUnsplashItemId(it.id)}
@@ -394,17 +442,25 @@ export default function MenuEditor({
                   >
                     🔍 بحث
                   </button>
+                  )}
                 </div>
 
                 <div className="flex-1 min-w-[160px]">
                   <div className={`font-medium ${it.is_active ? "" : "text-neutral-400 line-through"}`}>
                     {it.name_ar}
                   </div>
+                  {isBranch && (it.branch_id ? (
+                    <span className="inline-block text-[10px] bg-blue-50 text-blue-700 border border-blue-200 rounded-full px-2 py-0.5">
+                      خاص بفرع {branchName}
+                    </span>
+                  ) : (
+                    <div className="text-[10px] text-neutral-400">يُعدَّل من القائمة الأساسية</div>
+                  ))}
                   {it.description_ar && (
                     <div className="text-xs text-neutral-500">{it.description_ar}</div>
                   )}
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {it.variants.map((v) => (
+                    {it.variants.map((v) => editable(it) ? (
                       <div key={v.id} className="flex items-center gap-1 text-xs bg-neutral-50 rounded px-2 py-1 border border-neutral-200">
                         <button
                           onClick={() => renameVariant(v.id, v.variant_label_ar || v.variant_key)}
@@ -428,16 +484,45 @@ export default function MenuEditor({
                           title="حذف"
                         >✕</button>
                       </div>
+                    ) : (
+                      <div key={v.id} className="flex items-center gap-1 text-xs bg-neutral-50 rounded px-2 py-1 border border-neutral-200">
+                        <span className="text-neutral-600 font-medium">{v.variant_label_ar || v.variant_key}</span>
+                        <input
+                          type="number"
+                          step="0.5"
+                          min={0}
+                          defaultValue={branchPrices[v.id] ?? ""}
+                          placeholder={String(Number(v.price))}
+                          onBlur={(e) =>
+                            // A number input hands back "" for text it can't parse (e.g. Arabic-Indic ٣٨);
+                            // "" means "back to base price" here, so refuse instead of silently reverting.
+                            e.target.validity.badInput
+                              ? notify("err", "سعر غير صحيح")
+                              : updateBranchPrice(v.id, e.target.value)
+                          }
+                          className="w-16 px-1 py-0.5 rounded border border-neutral-300 outline-none focus:border-brand-primary text-left"
+                          title="فارغ = سعر القائمة الأساسية"
+                        />
+                        <span className="text-neutral-400">ر.س</span>
+                        {branchPrices[v.id] != null && (
+                          <span className="text-[10px] bg-amber-50 text-amber-700 border border-amber-200 rounded-full px-1.5">
+                            سعر الفرع
+                          </span>
+                        )}
+                      </div>
                     ))}
+                    {editable(it) && (
                     <button
                       onClick={() => addVariant(it.id, it.variants.length)}
                       className="flex items-center gap-1 text-xs bg-green-50 text-green-700 border border-green-200 rounded px-2 py-1 hover:bg-green-100"
                     >
                       + حجم/نوع
                     </button>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-1 text-xs">
+                  {editable(it) && (<>
                   <button onClick={() => renameItem(it.id, it.name_ar)} className="px-2 py-1 rounded bg-neutral-100 hover:bg-neutral-200">
                     اسم
                   </button>
@@ -479,12 +564,32 @@ export default function MenuEditor({
                   >
                     🔥 سعرات
                   </button>
+                  </>)}
+                  {/* Branch view: availability in THIS branch (branch_item_state); base-hidden items stay off */}
+                  {isBranch ? (
+                    <button
+                      onClick={() => toggleBranchItem(it.id)}
+                      disabled={!it.is_active}
+                      title={it.is_active ? undefined : "مخفي في القائمة الأساسية"}
+                      className={
+                        "px-2 py-1 rounded font-semibold disabled:opacity-40 " +
+                        (it.is_active && (branchState[it.id] ?? true)
+                          ? "bg-green-50 text-green-700 hover:bg-green-100"
+                          : "bg-red-50 text-red-700 hover:bg-red-100")
+                      }
+                    >
+                      {it.is_active && (branchState[it.id] ?? true) ? "متوفر" : "نفد"}
+                    </button>
+                  ) : (
                   <button onClick={() => toggleItemActive(it.id, it.is_active)} className="px-2 py-1 rounded bg-neutral-100 hover:bg-neutral-200">
                     {it.is_active ? "إخفاء" : "إظهار"}
                   </button>
+                  )}
+                  {editable(it) && (
                   <button onClick={() => deleteItem(it.id, it.name_ar)} className="px-2 py-1 rounded bg-red-50 text-red-700 hover:bg-red-100">
                     حذف
                   </button>
+                  )}
                 </div>
 
                 {/* Modifiers panel (expanded) */}
