@@ -113,9 +113,18 @@ export type PublicBranch = {
   is_default: boolean;
 };
 
+/** The branch get_public_menu resolved (0085); null on the shared-only path. */
+export type PublicMenuBranch = {
+  id: string;
+  slug: string;
+  /** true when a table QR picked it — the customer can't switch away. */
+  table_locked: boolean;
+};
+
 export type PublicMenu = {
   restaurant: PublicRestaurant;
   categories: PublicCategory[];
+  branch: PublicMenuBranch | null;
 };
 
 export type CartLineModifier = {

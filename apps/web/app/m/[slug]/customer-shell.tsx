@@ -7,7 +7,7 @@ import LoginGate from "./login-gate";
 import OrderTypeGate from "./order-type-gate";
 import { OrderTypeProvider, type DeliveryContext } from "./order-context";
 import BottomNav from "./bottom-nav";
-import type { PublicMenu, OrderType } from "./types";
+import type { PublicMenu, PublicBranch, OrderType } from "./types";
 
 type AuthState =
   | { kind: "loading" }
@@ -52,6 +52,9 @@ export default function CustomerShell({
   tableParam: string | null;
   theme: ThemeConfig;
   notifCenterEnabled?: boolean;
+  /** The branch this page shows; null for a tenant without branch rows. */
+  branch: PublicBranch | null;
+  branches: PublicBranch[];
   children: React.ReactNode;
 }) {
   const [auth, setAuth] = useState<AuthState>({ kind: "loading" });
