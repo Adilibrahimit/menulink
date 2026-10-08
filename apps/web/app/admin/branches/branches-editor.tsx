@@ -416,10 +416,19 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
                   type="text"
                   value={form.slug}
                   onChange={(e) => updateField("slug", e.target.value)}
-                  className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm font-mono"
+                  readOnly={!!editingId}
+                  className={
+                    "w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm font-mono" +
+                    (editingId ? " bg-neutral-50 text-neutral-500" : "")
+                  }
                   dir="ltr"
                   placeholder="aziziyah"
                 />
+                {editingId && (
+                  <p className="text-[11px] text-neutral-500 mt-1">
+                    لا يمكن تغيير الرابط بعد إنشاء الفرع — رموز QR المطبوعة للفرع تعتمد عليه.
+                  </p>
+                )}
               </div>
 
               {/* WhatsApp + Phone */}

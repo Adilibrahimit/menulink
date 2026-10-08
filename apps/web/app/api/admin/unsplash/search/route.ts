@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireOwner } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 
 const UNSPLASH_KEY = process.env.UNSPLASH_ACCESS_KEY || "";
 
 export async function GET(req: NextRequest) {
-  const user = await requireOwner();
+  const user = await requireAdmin();
   if (!user) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  // Owner + branch managers (branch photos). Touches no tenant data.
+  if (user.role !== "restaurant_owner" && user.team_role !== "branch_manager") {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
   if (!UNSPLASH_KEY) {
