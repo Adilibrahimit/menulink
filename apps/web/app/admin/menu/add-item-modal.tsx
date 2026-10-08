@@ -9,12 +9,14 @@ type Cat = { id: string; name_ar: string };
 
 export default function AddItemModal({
   restaurantId,
+  branchId = null,
   categories,
   defaultCategoryId,
   onClose,
   onCreated,
 }: {
   restaurantId: string;
+  branchId?: string | null; // set in branch view → creates a branch-only item
   categories: Cat[];
   defaultCategoryId?: string;
   onClose: () => void;
@@ -93,6 +95,7 @@ export default function AddItemModal({
       .from("menu_items")
       .insert({
         restaurant_id: restaurantId,
+        ...(branchId ? { branch_id: branchId } : {}),
         category_id: categoryId,
         slug,
         name_ar: nameAr.trim(),
@@ -125,7 +128,8 @@ export default function AddItemModal({
 
     if (imageFile) {
       const ext = (imageFile.name.split(".").pop() || "jpg").toLowerCase();
-      const path = `${restaurantId}/${it.id}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const dir = branchId ? `${restaurantId}/branches/${branchId}` : restaurantId;
+      const path = `${dir}/${it.id}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
       const { error: upErr } = await sb.storage
         .from("menu-images")
         .upload(path, imageFile, { upsert: true, contentType: imageFile.type });

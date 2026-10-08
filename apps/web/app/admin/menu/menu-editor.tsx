@@ -55,6 +55,8 @@ export default function MenuEditor({
   const branchId = view.mode === "branch" ? view.branchId : null;
   const branchName = view.mode === "branch" ? view.branchName : "";
   const editable = (row: { branch_id: string | null }) => !isBranch || row.branch_id !== null;
+  // Branch view uploads into the branch folder — the only one a manager may write.
+  const imageDir = branchId ? `${restaurantId}/branches/${branchId}` : restaurantId;
 
   async function toggleBranchItem(itemId: string) {
     if (!branchId) return;
@@ -95,7 +97,17 @@ export default function MenuEditor({
   }
 
   async function deleteCategory(catId: string, name: string) {
-    if (!window.confirm(`حذف "${name}" مع كل أصنافها؟`)) return;
+    // Base view hides branch-only items, but deleting the category cascades to them too.
+    let warning = "";
+    if (!isBranch) {
+      const { count } = await sb
+        .from("menu_items")
+        .select("id", { count: "exact", head: true })
+        .eq("category_id", catId)
+        .not("branch_id", "is", null);
+      if (count) warning = `\nتنبيه: فيها ${count} صنف خاص بالفروع وسيُحذف أيضاً.`;
+    }
+    if (!window.confirm(`حذف "${name}" مع كل أصنافها؟${warning}`)) return;
     const { error } = await sb.from("menu_categories").delete().eq("id", catId);
     if (error) notify("err", error.message);
     else { notify("ok", "حُذفت"); refresh(); }
@@ -167,7 +179,7 @@ export default function MenuEditor({
     } catch {
       optimized = file;
     }
-    const path = `${restaurantId}/${itemId}-${Math.random().toString(36).slice(2, 8)}.webp`;
+    const path = `${imageDir}/${itemId}-${Math.random().toString(36).slice(2, 8)}.webp`;
     const { error: upErr } = await sb.storage
       .from("menu-images")
       .upload(path, optimized, { upsert: true, contentType: optimized.type });
@@ -193,7 +205,7 @@ export default function MenuEditor({
     notify("ok", "جاري تحميل وتحسين الصورة...");
     try {
       const optimized = await fetchAndOptimize(url);
-      const path = `${restaurantId}/${itemId}-${Math.random().toString(36).slice(2, 8)}.webp`;
+      const path = `${imageDir}/${itemId}-${Math.random().toString(36).slice(2, 8)}.webp`;
       const { error: upErr } = await sb.storage
         .from("menu-images")
         .upload(path, optimized, { upsert: true, contentType: "image/webp" });
@@ -716,6 +728,7 @@ export default function MenuEditor({
       {showAddCategory && (
         <AddCategoryModal
           restaurantId={restaurantId}
+          branchId={branchId}
           nextSort={initial.length + 1}
           onClose={() => setShowAddCategory(false)}
           onCreated={(msg) => {
@@ -729,6 +742,8 @@ export default function MenuEditor({
       {addItemFor && (
         <AddItemModal
           restaurantId={restaurantId}
+          branchId={branchId}
+          // base view: initial = shared categories only; branch view: shared + this branch's
           categories={initial.map((c) => ({ id: c.id, name_ar: c.name_ar }))}
           defaultCategoryId={addItemFor === "*" ? undefined : addItemFor}
           onClose={() => setAddItemFor(null)}

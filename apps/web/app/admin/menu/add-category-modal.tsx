@@ -5,11 +5,13 @@ import { createClient } from "@/lib/supabase-browser";
 
 export default function AddCategoryModal({
   restaurantId,
+  branchId = null,
   nextSort,
   onClose,
   onCreated,
 }: {
   restaurantId: string;
+  branchId?: string | null; // set in branch view → creates a branch-only category
   nextSort: number;
   onClose: () => void;
   onCreated: (msg: string) => void;
@@ -35,18 +37,29 @@ export default function AddCategoryModal({
         ? nameEn.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
         : `cat-${Date.now()}`;
 
-    const { error } = await sb.from("menu_categories").insert({
+    const row = {
       restaurant_id: restaurantId,
+      ...(branchId ? { branch_id: branchId } : {}),
       slug,
       name_ar: nameAr.trim(),
       name_en: nameEn.trim() || null,
       emoji: emoji.trim() || null,
       sort: nextSort,
-    });
+    };
+    // Slugs are unique per restaurant; a manager can't see the other branch's
+    // rows it may collide with — retry once with a suffix.
+    let { error } = await sb.from("menu_categories").insert(row).select("id").single();
+    if (error?.code === "23505") {
+      ({ error } = await sb
+        .from("menu_categories")
+        .insert({ ...row, slug: `${slug}-${Date.now().toString(36)}` })
+        .select("id")
+        .single());
+    }
 
     setBusy(false);
     if (error) {
-      setErr(error.message);
+      setErr(error.code === "23505" ? "يوجد قسم بنفس الاسم الإنجليزي — غيّر الاسم وحاول مرة أخرى" : error.message);
       return;
     }
     onCreated("أضيفت الفئة ✓");
