@@ -17,6 +17,7 @@ import GardenEditorialMenu from "./garden-editorial-menu";
 import PwaBootstrap from "./pwa-bootstrap";
 import CustomerShell from "./customer-shell";
 import BranchPicker from "./branch-picker";
+import BranchSwitcher from "./branch-switcher";
 import { requestedBranchId } from "./branch-utils";
 import { logMenuView } from "@/lib/track-visit";
 import type { PublicBranch, PublicMenu } from "./types";
@@ -214,6 +215,18 @@ export default async function CustomerMenuPage({
         {profileFontsUrl && (
           // eslint-disable-next-line @next/next/no-page-custom-font
           <link rel="stylesheet" href={profileFontsUrl} />
+        )}
+        {/* One switcher for the three display-only layouts (spec §3.8). key: this
+            subtree is not under the shell's key, so a browser-back to another
+            branch must not keep the previous choice in the select. */}
+        {branchMode && branch && (
+          <BranchSwitcher
+            key={branch.id}
+            restaurantId={menu.restaurant.id}
+            branches={branches}
+            current={branch}
+            tableLocked={!!menu.branch?.table_locked}
+          />
         )}
         <MenuComponent menu={menu} theme={theme} />
       </div>

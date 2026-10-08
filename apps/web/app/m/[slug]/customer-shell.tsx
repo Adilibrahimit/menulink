@@ -262,7 +262,7 @@ export default function CustomerShell({
       setDelivery={handleDelivery}
     >
       <div className="pb-16">{children}</div>
-      <BottomNav slug={menu.restaurant.slug} navItems={theme.bottomNavItems} notifCenterEnabled={notifCenterEnabled} variant={theme.menuLayout === "premium-epicurean" ? "premium" : "light"} />
+      <BottomNav slug={menu.restaurant.slug} navItems={theme.bottomNavItems} notifCenterEnabled={notifCenterEnabled} variant={theme.menuLayout === "premium-epicurean" ? "premium" : "light"} branchSlug={scopeBranch?.slug ?? null} />
       {moveSheet}
     </OrderTypeProvider>
   );

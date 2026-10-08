@@ -32,6 +32,7 @@ import TableSessionBar from "./table-session-bar";
 import PushToggle from "./push-toggle";
 import ClosedPopup, { isRestaurantOpen } from "./closed-popup";
 import OrderTypeSwitcher from "./order-type-switcher";
+import BranchSwitcher from "./branch-switcher";
 import { useOrderContext } from "./order-context";
 
 function trackingKey(restaurantId: string) {
@@ -247,6 +248,14 @@ export default function MenuExperience({
   const branchMode = branches.length > 1;
   const addressAr = (branchMode && branch?.address_ar) || menu.restaurant.address_ar;
   const switcherBranches = branchMode && branch ? [branch] : branches;
+  const branchSwitcher = branchMode && branch && (
+    <BranchSwitcher
+      restaurantId={menu.restaurant.id}
+      branches={branches}
+      current={branch}
+      tableLocked={!!menu.branch?.table_locked}
+    />
+  );
   // Premium tenants get the dark/gold full-page Selections+Checkout flow; all
   // others keep the light CartDrawer. Identical prop signatures.
   const CartComponent = isPremium ? PremiumCheckoutFlow : CartDrawer;
@@ -271,6 +280,7 @@ export default function MenuExperience({
           }
           controlsSlot={
             <>
+              {branchSwitcher}
               {tableLabel && (
                 <div
                   className="bg-amber-400 text-amber-950 text-sm font-extrabold py-2 px-4 text-center rounded-xl mb-3"
@@ -436,6 +446,8 @@ export default function MenuExperience({
           📍 {addressAr}
         </div>
       )}
+
+      {branchSwitcher}
 
       <OrderTypeSwitcher
         restaurantId={menu.restaurant.id}

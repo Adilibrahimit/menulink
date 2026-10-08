@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase-server";
 import { buildCssVars } from "@/lib/themes";
+import BranchWhatsApp, { ContactCard } from "./branch-whatsapp";
 
 export default async function ContactPage({
   params,
@@ -20,9 +21,19 @@ export default async function ContactPage({
     background_color: restaurant.background_color || "#fff8f6",
   });
 
-  const waPhone = (restaurant.whatsapp_phone || "").replace(/\D/g, "");
-  const waLink = `https://wa.me/${waPhone}`;
-  const complaintLink = `https://wa.me/${waPhone}?text=${encodeURIComponent("مرحبا، أرغب بتقديم شكوى بخصوص:")}`;
+  // Branch mode (2+ active branches): WhatsApp is a branch's number, picked on
+  // the client from the remembered branch (BranchWhatsApp).
+  const { data: branchRows, error: branchErr } = await sb
+    .from("restaurant_branches")
+    .select("slug, whatsapp, is_default")
+    .eq("restaurant_id", restaurant.id)
+    .eq("is_active", true)
+    .order("sort_order");
+  // A failed read must not look like "no branches" (that would show the
+  // tenant-level number on a multi-branch tenant) — same rule as page.tsx.
+  if (branchErr) throw new Error(`restaurant_branches read failed: ${branchErr.message}`);
+  const branchPhones = branchRows && branchRows.length > 1 ? branchRows : [];
+  const restaurantPhone = restaurant.whatsapp_phone || "";
 
   return (
     <div dir="rtl" style={cssVars} className="min-h-[100dvh] bg-[var(--bg)]">
@@ -38,14 +49,7 @@ export default async function ContactPage({
 
       <main className="px-4 py-5 space-y-3">
         {/* WhatsApp */}
-        {waPhone && (
-          <ContactCard
-            href={waLink}
-            icon="💬"
-            title="واتساب"
-            subtitle={`+${waPhone}`}
-          />
-        )}
+        <BranchWhatsApp restaurantId={restaurant.id} restaurantPhone={restaurantPhone} branches={branchPhones} kind="chat" />
 
         {/* Email */}
         {restaurant.contact_email && (
@@ -78,25 +82,7 @@ export default async function ContactPage({
         )}
 
         {/* Complaints */}
-        {waPhone && (
-          <div className="pt-4 border-t border-neutral-200">
-            <a
-              href={complaintLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-3 bg-white border-2 border-amber-200 rounded-2xl px-4 py-3 hover:border-amber-300 active:translate-y-px"
-            >
-              <span className="text-2xl shrink-0">📝</span>
-              <div className="flex-1 min-w-0">
-                <div className="font-bold text-sm text-neutral-900" style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}>
-                  تقديم شكوى
-                </div>
-                <div className="text-[11px] text-neutral-500">سيتم التواصل معك عبر واتساب</div>
-              </div>
-              <span className="text-neutral-400 shrink-0">←</span>
-            </a>
-          </div>
-        )}
+        <BranchWhatsApp restaurantId={restaurant.id} restaurantPhone={restaurantPhone} branches={branchPhones} kind="complaint" />
 
         <a
           href={`/m/${restaurant.slug}`}
@@ -107,35 +93,5 @@ export default async function ContactPage({
         </a>
       </main>
     </div>
-  );
-}
-
-function ContactCard({
-  href,
-  icon,
-  title,
-  subtitle,
-}: {
-  href: string;
-  icon: string;
-  title: string;
-  subtitle: string;
-}) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="flex items-center gap-3 bg-white border border-neutral-200 rounded-2xl px-4 py-3 hover:border-neutral-300 active:translate-y-px"
-    >
-      <span className="text-2xl shrink-0">{icon}</span>
-      <div className="flex-1 min-w-0">
-        <div className="font-bold text-sm text-neutral-900" style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}>
-          {title}
-        </div>
-        <div className="text-[11px] text-neutral-500" dir="ltr">{subtitle}</div>
-      </div>
-      <span className="text-neutral-400 shrink-0">←</span>
-    </a>
   );
 }

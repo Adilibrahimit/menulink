@@ -42,7 +42,9 @@ export default function LoginGate({
     setBusy(true);
     const sb = createClient();
     const callbackUrl = new URL(`/auth/callback`, window.location.origin);
-    callbackUrl.searchParams.set("next", `/m/${restaurant.slug}${tableParam ? `?table=${tableParam}` : ""}`);
+    // Come back to exactly this URL, so `?b=` (the branch) and `?table=`
+    // survive the OAuth round-trip.
+    callbackUrl.searchParams.set("next", `${window.location.pathname}${window.location.search}`);
 
     await sb.auth.signInWithOAuth({
       provider: "google",

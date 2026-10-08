@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export default function BottomNav({ slug, navItems = 3, notifCenterEnabled = false, variant = "light" }: { slug: string; navItems?: 3 | 5; notifCenterEnabled?: boolean; variant?: "light" | "premium" }) {
+export default function BottomNav({ slug, navItems = 3, notifCenterEnabled = false, variant = "light", branchSlug = null }: { slug: string; navItems?: 3 | 5; notifCenterEnabled?: boolean; variant?: "light" | "premium"; branchSlug?: string | null }) {
   const pathname = usePathname();
+  // Branch mode: Home stays on the branch being viewed (spec §3.10).
+  const home = branchSlug ? `/m/${slug}?b=${encodeURIComponent(branchSlug)}` : `/m/${slug}`;
   const isPremium = variant === "premium";
   const [unread, setUnread] = useState(0);
 
@@ -22,14 +24,14 @@ export default function BottomNav({ slug, navItems = 3, notifCenterEnabled = fal
   const notifTab = { href: `/m/${slug}/notifications`, label: "الإشعارات", icon: "🔔", badge: unread, match: (p: string) => p.startsWith(`/m/${slug}/notifications`) };
 
   const baseTabs = [
-    { href: `/m/${slug}`, label: "الرئيسية", icon: "🍽️", badge: 0, match: (p: string) => p === `/m/${slug}` },
+    { href: home, label: "الرئيسية", icon: "🍽️", badge: 0, match: (p: string) => p === `/m/${slug}` },
     ...(notifCenterEnabled ? [notifTab] : []),
     { href: `/m/${slug}/orders`, label: "طلباتي", icon: "🛒", badge: 0, match: (p: string) => p.startsWith(`/m/${slug}/orders`) },
     { href: `/m/${slug}/account`, label: "الحساب", icon: "👤", badge: 0, match: (p: string) => p.startsWith(`/m/${slug}/account`) },
   ];
 
   const extendedTabs = [
-    { href: `/m/${slug}`, label: "الرئيسية", icon: "🍽️", badge: 0, match: (p: string) => p === `/m/${slug}` },
+    { href: home, label: "الرئيسية", icon: "🍽️", badge: 0, match: (p: string) => p === `/m/${slug}` },
     ...(notifCenterEnabled ? [notifTab] : []),
     { href: `/m/${slug}/orders`, label: "طلباتي", icon: "🛒", badge: 0, match: (p: string) => p.startsWith(`/m/${slug}/orders`) },
     { href: `/m/${slug}/rewards`, label: "المكافآت", icon: "🏆", badge: 0, match: (p: string) => p.startsWith(`/m/${slug}/rewards`) },
