@@ -303,7 +303,7 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
               {showPassword}
             </div>
             <p className="text-[10px] text-neutral-400">
-              تسجيل دخول الموظفين سيُفعّل في تحديث قادم.
+              يستخدمها العضو لتسجيل الدخول من صفحة دخول المطعم.
             </p>
             <button
               onClick={() => setShowPassword(null)}

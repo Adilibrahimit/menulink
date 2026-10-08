@@ -56,7 +56,19 @@ export default async function AdminLayout({
 
   const displayOnly = (restaurant as Record<string, unknown> | null)?.display_only_mode === true;
   const DISPLAY_ONLY_PATHS = new Set(["/admin", "/admin/menu", "/admin/qr", "/admin/info"]);
+  // Non-owner team members (cashier/manager/accountant/viewer) only get the
+  // operational pages; everything else is owner-only. Mirrors the requireOwner
+  // guards on those pages, so we don't advertise links that would bounce them.
+  const isOwner = me.role === "restaurant_owner";
+  const TEAM_PATHS = new Set([
+    "/admin",
+    "/admin/orders",
+    "/admin/menu",
+    "/admin/customers",
+    "/admin/qr",
+  ]);
   const visibleNav = NAV.filter((n) => {
+    if (!isOwner && !TEAM_PATHS.has(n.href)) return false;
     if (displayOnly) return DISPLAY_ONLY_PATHS.has(n.href);
     return !n.addon || enabledAddons.has(n.addon);
   });

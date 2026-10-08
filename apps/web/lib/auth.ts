@@ -39,6 +39,9 @@ export async function requireOwner(): Promise<AuthedUser & { restaurant_id: stri
   const u = await getCurrentUser();
   if (!u) redirect("/admin/login");
   if (u.role === "platform_admin") redirect("/ops");
+  // Logged-in team admins can't open owner-only pages — send them to their own
+  // dashboard rather than the login screen (they're already authenticated).
+  if (u.role === "restaurant_admin" && u.restaurant_id) redirect("/admin");
   if (u.role !== "restaurant_owner" || !u.restaurant_id) {
     redirect("/admin/login?error=unauthorized");
   }

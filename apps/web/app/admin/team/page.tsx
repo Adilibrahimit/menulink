@@ -24,8 +24,8 @@ export default async function AdminTeamPage() {
     <div className="space-y-4">
       <h1 className="text-xl font-bold">إدارة الفريق</h1>
       <p className="text-sm text-neutral-500">
-        أضف موظفين وحدد صلاحياتهم وربطهم بالفروع. حالياً البيانات فقط — تسجيل
-        الدخول للموظفين سيُفعّل في تحديث قادم.
+        أضف موظفين وحدد أدوارهم وربطهم بالفروع. يسجّل الموظف الدخول بالإيميل
+        وكلمة المرور من صفحة دخول المطعم، ويرى اللوحة والطلبات والقائمة والعملاء.
       </p>
       <TeamEditor
         restaurantId={me.restaurant_id}
