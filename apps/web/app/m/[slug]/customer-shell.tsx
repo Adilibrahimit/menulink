@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 import type { ThemeConfig } from "@/lib/themes";
 import LoginGate from "./login-gate";
 import OrderTypeGate from "./order-type-gate";
 import { OrderTypeProvider, type DeliveryContext } from "./order-context";
 import BottomNav from "./bottom-nav";
+import { branchHref, branchSupports } from "./branch-utils";
 import type { PublicMenu, PublicBranch, OrderType } from "./types";
 
 type AuthState =
@@ -46,6 +48,8 @@ export default function CustomerShell({
   tableParam,
   theme,
   notifCenterEnabled = false,
+  branch,
+  branches,
   children,
 }: {
   menu: PublicMenu;
@@ -60,7 +64,14 @@ export default function CustomerShell({
   const [auth, setAuth] = useState<AuthState>({ kind: "loading" });
   const [orderType, setOrderType] = useState<OrderType | null>(null);
   const [delivery, setDelivery] = useState<DeliveryContext | null>(null);
+  // A delivery zone that belongs to ANOTHER branch: its fee and minimum are
+  // that branch's, so offer its menu instead of using it here (spec §3.7).
+  const [moveFrom, setMoveFrom] = useState<DeliveryContext | null>(null);
+  const router = useRouter();
   const googleFirst = theme.loginFlow === "google-first";
+  // Branch mode: the branch on screen scopes order types and delivery. Null for
+  // single-branch tenants, so their flow is unchanged.
+  const scopeBranch = branches.length > 1 ? branch : null;
 
   useEffect(() => {
     const sb = createClient();
@@ -107,21 +118,33 @@ export default function CustomerShell({
         else ctx = parsed.ctx;
       }
     } catch {}
+    // A zone resolved on another branch is never used here; ask about it
+    // (not at a table, where delivery is irrelevant).
+    if (ctx && scopeBranch && ctx.branchId !== scopeBranch.id) {
+      if (!tableParam) setMoveFrom(ctx);
+      ctx = null;
+    }
     if (ctx) setDelivery(ctx);
 
     if (!googleFirst) return;
     try {
       const stored = localStorage.getItem(orderTypeKey(rid)) as OrderType | null;
       if (!stored) return;
-      if (stored === "delivery" && !ctx) {
+      // A delivery type without its zone, or a type remembered on a branch that
+      // offers it while this one doesn't, sends the customer back to the gate.
+      if ((stored === "delivery" && !ctx) || (scopeBranch && !branchSupports(scopeBranch, stored))) {
         localStorage.removeItem(orderTypeKey(rid));
         return;
       }
       setOrderType(stored);
     } catch {}
-  }, [googleFirst, menu.restaurant.id]);
+  }, [googleFirst, menu.restaurant.id, scopeBranch, tableParam]);
 
   function handleDelivery(d: DeliveryContext | null) {
+    if (d && scopeBranch && d.branchId !== scopeBranch.id) {
+      setMoveFrom(d);
+      return;
+    }
     setDelivery(d);
     try {
       const key = deliveryKey(menu.restaurant.id);
@@ -142,6 +165,43 @@ export default function CustomerShell({
       localStorage.setItem(orderTypeKey(menu.restaurant.id), type);
     } catch {}
   }
+
+  // [switch]: hand the zone and the order type to the branch that serves the
+  // address — its shell restores both on mount.
+  function moveToBranchOf(d: DeliveryContext) {
+    const target = branches.find((b) => b.id === d.branchId);
+    setMoveFrom(null);
+    if (!target) return;
+    try {
+      localStorage.setItem(deliveryKey(menu.restaurant.id), JSON.stringify({ at: Date.now(), ctx: d }));
+      localStorage.setItem(orderTypeKey(menu.restaurant.id), "delivery");
+    } catch {}
+    router.replace(branchHref(window.location.pathname, window.location.search, target.slug));
+  }
+
+  // Dismissed: drop the other branch's zone so the delivery check runs again.
+  function dropMove() {
+    setMoveFrom(null);
+    handleDelivery(null);
+    if (orderType === "delivery") {
+      setOrderType(null);
+      try {
+        localStorage.removeItem(orderTypeKey(menu.restaurant.id));
+      } catch {}
+    }
+  }
+
+  const moveSheet = moveFrom && (
+    <BranchMoveSheet
+      branchName={moveFrom.branchNameAr}
+      onSwitch={() => moveToBranchOf(moveFrom)}
+      onPickup={() => {
+        setMoveFrom(null);
+        handleOrderType("pickup");
+      }}
+      onClose={dropMove}
+    />
+  );
 
   if (auth.kind === "loading") {
     return (
@@ -173,13 +233,17 @@ export default function CustomerShell({
 
   if (googleFirst && !orderType && !tableParam) {
     return (
-      <OrderTypeGate
-        restaurantId={menu.restaurant.id}
-        restaurantName={menu.restaurant.name}
-        logoUrl={menu.restaurant.logo_url}
-        onSelect={handleOrderType}
-        onDeliveryConfirm={handleDelivery}
-      />
+      <>
+        <OrderTypeGate
+          restaurantId={menu.restaurant.id}
+          restaurantName={menu.restaurant.name}
+          logoUrl={menu.restaurant.logo_url}
+          branch={scopeBranch}
+          onSelect={handleOrderType}
+          onDeliveryConfirm={handleDelivery}
+        />
+        {moveSheet}
+      </>
     );
   }
 
@@ -192,6 +256,51 @@ export default function CustomerShell({
     >
       <div className="pb-16">{children}</div>
       <BottomNav slug={menu.restaurant.slug} navItems={theme.bottomNavItems} notifCenterEnabled={notifCenterEnabled} variant={theme.menuLayout === "premium-epicurean" ? "premium" : "light"} />
+      {moveSheet}
     </OrderTypeProvider>
+  );
+}
+
+/** «هذا العنوان يتبع فرع …» — the delivery address is served by another branch. */
+function BranchMoveSheet({
+  branchName,
+  onSwitch,
+  onPickup,
+  onClose,
+}: {
+  branchName: string;
+  onSwitch: () => void;
+  onPickup: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={onClose}>
+      <div
+        className="w-full max-w-lg bg-white rounded-t-3xl p-5 space-y-3"
+        dir="rtl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <p
+          className="text-center font-extrabold text-base text-neutral-900 leading-snug"
+          style={{ fontFamily: "var(--font-display)" }}
+        >
+          هذا العنوان يتبع {branchName} — التحويل لقائمته؟
+        </p>
+        <button
+          onClick={onSwitch}
+          className="w-full h-12 rounded-2xl bg-[var(--brand)] text-white font-extrabold text-sm active:translate-y-px shadow-md"
+          style={{ fontFamily: "var(--font-display)" }}
+        >
+          التحويل لقائمة {branchName}
+        </button>
+        <button
+          onClick={onPickup}
+          className="w-full h-12 rounded-2xl bg-neutral-800 text-white font-extrabold text-sm active:translate-y-px"
+          style={{ fontFamily: "var(--font-display)" }}
+        >
+          🏪 استلام من هذا الفرع بدلاً من ذلك
+        </button>
+      </div>
+    </div>
   );
 }

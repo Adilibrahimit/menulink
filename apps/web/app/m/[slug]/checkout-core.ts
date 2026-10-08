@@ -284,6 +284,10 @@ export async function runCheckout(
         p_table_label: tableLabel || "",
         p_customer_name: name || null,
         p_customer_phone: phone || null,
+        // The table's branch (the page resolved it). Without it the session
+        // fell back to the default branch. Naming it also selects the 6-arg
+        // overload (0044/0071) instead of colliding with 0032's 4-arg one.
+        p_branch_id: input.selectedBranchId || null,
       });
       if (data) activeSessionId = data as string;
     } catch (err) {

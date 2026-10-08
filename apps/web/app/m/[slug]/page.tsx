@@ -254,6 +254,7 @@ export default async function CustomerMenuPage({
           pushEnabled={pushEnabled}
           vapidKey={process.env.NEXT_PUBLIC_VAPID_KEY ?? ""}
           branches={branches}
+          branch={branch}
         />
         <PwaBootstrap />
       </CustomerShell>

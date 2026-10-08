@@ -8,6 +8,7 @@ import LocationPicker from "./location-picker";
 import { useOrderContext } from "./order-context";
 import SarSymbol from "./sar-symbol";
 import { runCheckout, newClientRef, orderTypeLabel, vatIncluded, type OrderComposeInput } from "./checkout-core";
+import { branchSupports } from "./branch-utils";
 import type { PublicMenu, PublicBranch, CartLine, OrderType } from "./types";
 import type { TrackingState } from "./tracking-sheet";
 
@@ -37,6 +38,7 @@ const LABEL_AR: Record<string, string> = { home: "المنزل", office: "الم
 export default function PremiumCheckoutFlow({
   restaurant,
   branches,
+  branch,
   lines,
   total,
   tableLabel,
@@ -52,6 +54,8 @@ export default function PremiumCheckoutFlow({
 }: {
   restaurant: PublicMenu["restaurant"];
   branches: PublicBranch[];
+  /** The branch this page shows — the order goes there (spec §3.5). */
+  branch: PublicBranch | null;
   lines: CartLine[];
   total: number;
   tableLabel: string | null;
@@ -68,10 +72,15 @@ export default function PremiumCheckoutFlow({
 }) {
   const { orderType: preselected, delivery: deliveryCtx } = useOrderContext();
   const lockedToTable = !!tableLabel;
+  const hasMultipleBranches = branches.length > 1;
+  // Branch mode: only the on-screen branch's order types (see cart-drawer).
+  const typeChoices = (["delivery", "pickup", "dine_in", "car"] as OrderType[]).filter(
+    (t) => !hasMultipleBranches || !branch || branchSupports(branch, t),
+  );
 
   const [step, setStep] = useState<"select" | "checkout">("select");
   const [orderType, setOrderType] = useState<OrderType>(
-    lockedToTable ? "dine_in" : preselected ?? "delivery",
+    lockedToTable ? "dine_in" : preselected ?? typeChoices[0] ?? "delivery",
   );
   const deliveryFee = orderType === "delivery" && deliveryCtx ? deliveryCtx.deliveryFee : 0;
   const [name, setName] = useState("");
@@ -92,42 +101,8 @@ export default function PremiumCheckoutFlow({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [clientRef] = useState(newClientRef);
 
-  const hasMultipleBranches = branches.length > 1;
-  // Prefer the branch find_nearest_branch already resolved from the customer's
-  // location. See cart-drawer for the full reasoning behind all of this.
-  const defaultBranch =
-    (deliveryCtx && branches.find((b) => b.id === deliveryCtx.branchId)) ??
-    branches.find((b) => b.is_default) ??
-    branches[0];
-  const [selectedBranchId, setSelectedBranchId] = useState<string>(defaultBranch?.id ?? "");
-  const nearestBranchId = deliveryCtx?.branchId ?? null;
-
-  // Delivery is routed by zone, not chosen: the fee and minimum below belong to
-  // deliveryCtx.branchId, so submitting to a different branch mixed the two.
-  const branchPinnedByZone = orderType === "delivery" && !!nearestBranchId;
-
-  const supportsOrderType = (b: PublicBranch) => {
-    if (orderType === "delivery") return b.supports_delivery;
-    if (orderType === "pickup") return b.supports_pickup;
-    if (orderType === "dine_in") return b.supports_dine_in;
-    if (orderType === "car") return b.supports_car;
-    return true;
-  };
-  const selectableBranches = branches.filter(supportsOrderType);
-
-  const [branchTouched, setBranchTouched] = useState(false);
-  useEffect(() => {
-    if (branchTouched || !nearestBranchId || orderType !== "delivery") return;
-    if (!branches.some((b) => b.id === nearestBranchId)) return;
-    setSelectedBranchId(nearestBranchId);
-  }, [nearestBranchId, branchTouched, branches, orderType]);
-
-  useEffect(() => {
-    if (branchPinnedByZone) return;
-    if (selectableBranches.length === 0) return;
-    if (selectableBranches.some((b) => b.id === selectedBranchId)) return;
-    setSelectedBranchId(selectableBranches[0].id);
-  }, [orderType, selectableBranches, selectedBranchId, branchPinnedByZone]);
+  // The order goes to the branch on screen — see cart-drawer (spec §3.5).
+  const selectedBranchId = branch?.id ?? "";
 
   const minOrder = orderType === "delivery" && deliveryCtx ? deliveryCtx.minOrder : 0;
   const belowMinimum = minOrder > 0 && total < minOrder;
@@ -428,7 +403,7 @@ export default function PremiumCheckoutFlow({
                 <div className={card} style={cardStyle}>
                   <p className={sectionTitle} style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>نوع الطلب</p>
                   <div className="grid grid-cols-2 gap-2">
-                    {(["delivery", "pickup", "dine_in", "car"] as OrderType[]).map((t) => {
+                    {typeChoices.map((t) => {
                       const active = orderType === t;
                       return (
                         <button
@@ -451,53 +426,15 @@ export default function PremiumCheckoutFlow({
                 </div>
               )}
 
-              {/* branch: routed by zone for delivery, chosen otherwise */}
-              {hasMultipleBranches && !lockedToTable && branchPinnedByZone && (
+              {/* branch — fixed by the menu on screen (spec §3.5) */}
+              {hasMultipleBranches && !lockedToTable && branch && (
                 <div className={card} style={cardStyle}>
                   <p className={sectionTitle} style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-                    🏢 الفرع الذي يخدم عنوانك
+                    🏢 {branch.name_ar}
                   </p>
-                  <p className="text-sm font-bold" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-                    {branches.find((b) => b.id === selectedBranchId)?.name_ar ?? deliveryCtx?.branchNameAr}
-                    <span className="text-[11px] font-normal mr-2" style={{ color: "var(--text-secondary)" }}>
-                      · {toArabicDigits(deliveryCtx!.distanceKm.toFixed(1))} كم
-                    </span>
-                  </p>
-                </div>
-              )}
-              {hasMultipleBranches && !lockedToTable && !branchPinnedByZone && (
-                <div className={card} style={cardStyle}>
-                  <p className={sectionTitle} style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-                    🏢 {orderType === "pickup" ? "اختر فرع الاستلام" : "اختر الفرع"}
-                  </p>
-                  <div className="space-y-2">
-                    {selectableBranches
-                      .map((b) => {
-                        const active = selectedBranchId === b.id;
-                        return (
-                          <button
-                            key={b.id}
-                            type="button"
-                            aria-label={`اختر فرع ${b.name_ar}`}
-                            aria-pressed={active}
-                            onClick={() => { setBranchTouched(true); setSelectedBranchId(b.id); }}
-                            className="w-full text-right rounded-xl px-3 py-2.5 transition-colors"
-                            style={{
-                              border: `1px solid ${active ? "var(--accent-gold)" : "var(--card-border)"}`,
-                              background: active ? "rgba(230,195,131,0.08)" : "transparent",
-                            }}
-                          >
-                            <span className="text-sm font-bold" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>{b.name_ar}</span>
-                            {b.id === nearestBranchId && (
-                              <span className="text-[10px] font-bold mr-2 rounded-full px-1.5 py-0.5" style={{ color: "var(--accent-gold)", border: "1px solid var(--accent-gold)" }}>
-                                الأقرب لك · {toArabicDigits(deliveryCtx!.distanceKm.toFixed(1))} كم
-                              </span>
-                            )}
-                            {b.address_ar && <p className="text-[11px] mt-0.5" style={{ color: "var(--text-secondary)" }}>📍 {b.address_ar}</p>}
-                          </button>
-                        );
-                      })}
-                  </div>
+                  {branch.address_ar && (
+                    <p className="text-[11px]" style={{ color: "var(--text-secondary)" }}>📍 {branch.address_ar}</p>
+                  )}
                 </div>
               )}
 

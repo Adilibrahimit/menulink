@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import type { OrderType } from "./types";
+import type { OrderType, PublicBranch } from "./types";
 import DeliveryCheckSheet from "./delivery-check-sheet";
 import type { DeliveryContext } from "./order-context";
+import { branchSupports } from "./branch-utils";
 
 const ORDER_TYPES: { key: OrderType; icon: string; label: string; desc: string }[] = [
   { key: "delivery", icon: "🚗", label: "توصيل", desc: "نوصلك لباب بيتك" },
@@ -16,16 +17,20 @@ export default function OrderTypeGate({
   restaurantId,
   restaurantName,
   logoUrl,
+  branch = null,
   onSelect,
   onDeliveryConfirm,
 }: {
   restaurantId: string;
   restaurantName: string;
   logoUrl: string | null;
+  /** Branch mode only: offer just this branch's order types (spec §3.6). */
+  branch?: PublicBranch | null;
   onSelect: (type: OrderType) => void;
   onDeliveryConfirm: (d: DeliveryContext) => void;
 }) {
   const [showDeliveryCheck, setShowDeliveryCheck] = useState(false);
+  const types = branch ? ORDER_TYPES.filter((t) => branchSupports(branch, t.key)) : ORDER_TYPES;
 
   function handleTap(key: OrderType) {
     if (key === "delivery") {
@@ -59,7 +64,7 @@ export default function OrderTypeGate({
       <p className="text-sm text-[var(--text-secondary)] mb-6">اختر طريقة الاستلام</p>
 
       <div className="w-full max-w-sm space-y-3">
-        {ORDER_TYPES.map((t) => (
+        {types.map((t) => (
           <button
             key={t.key}
             onClick={() => handleTap(t.key)}

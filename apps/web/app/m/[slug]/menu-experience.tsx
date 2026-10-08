@@ -47,6 +47,7 @@ export default function MenuExperience({
   pushEnabled,
   vapidKey,
   branches,
+  branch,
 }: {
   menu: PublicMenu;
   tableLabel: string | null;
@@ -56,6 +57,8 @@ export default function MenuExperience({
   pushEnabled: boolean;
   vapidKey: string;
   branches: PublicBranch[];
+  /** The branch this page shows; null for a tenant without branch rows. */
+  branch: PublicBranch | null;
 }) {
   const { orderType, setOrderType, delivery, setDelivery } = useOrderContext();
   const [cart, setCart] = useState<Record<string, CartLine>>({});
@@ -134,14 +137,11 @@ export default function MenuExperience({
   // evaluates the branch, so checking only the restaurant here meant the client
   // could invite an order the server then refused — or block one it would have
   // taken. Falls back to the restaurant whenever a branch sets no hours of its
-  // own, exactly like is_within_hours does.
-  const activeBranch =
-    (delivery && branches.find((b) => b.id === delivery.branchId)) ??
-    branches.find((b) => b.is_default) ??
-    branches[0];
+  // own, exactly like is_within_hours does. The branch is the one on screen
+  // (spec §3.5) — never the delivery zone's.
   const activeHours =
-    activeBranch && activeBranch.hours_json
-      ? { hours: activeBranch.hours_json, tz: activeBranch.timezone ?? menu.restaurant.timezone }
+    branch && branch.hours_json
+      ? { hours: branch.hours_json, tz: branch.timezone ?? menu.restaurant.timezone }
       : { hours: menu.restaurant.hours_json, tz: menu.restaurant.timezone };
 
   function openCustomizer(
@@ -242,6 +242,11 @@ export default function MenuExperience({
 
   const hasCover = !!menu.restaurant.cover_image_url;
   const isPremium = theme.menuLayout === "premium-epicurean";
+  // Branch mode (2+ active branches): address, order types and the table
+  // bill's WhatsApp come from the branch on screen. Single-branch: unchanged.
+  const branchMode = branches.length > 1;
+  const addressAr = (branchMode && branch?.address_ar) || menu.restaurant.address_ar;
+  const switcherBranches = branchMode && branch ? [branch] : branches;
   // Premium tenants get the dark/gold full-page Selections+Checkout flow; all
   // others keep the light CartDrawer. Identical prop signatures.
   const CartComponent = isPremium ? PremiumCheckoutFlow : CartDrawer;
@@ -277,7 +282,7 @@ export default function MenuExperience({
               <OrderTypeSwitcher
                 restaurantId={menu.restaurant.id}
                 restaurantName={menu.restaurant.name}
-                branches={branches}
+                branches={switcherBranches}
                 orderType={orderType}
                 tableLabel={tableLabel}
                 onOrderTypeChange={setOrderType}
@@ -348,9 +353,9 @@ export default function MenuExperience({
                     {menu.restaurant.tagline_ar}
                   </p>
                 )}
-                {menu.restaurant.address_ar && (
+                {addressAr && (
                   <p className="text-white/60 text-xs mt-1.5">
-                    📍 {menu.restaurant.address_ar}
+                    📍 {addressAr}
                   </p>
                 )}
               </div>
@@ -414,9 +419,9 @@ export default function MenuExperience({
                     {menu.restaurant.tagline_ar}
                   </p>
                 )}
-                {menu.restaurant.address_ar && (
+                {addressAr && (
                   <p className="text-xs text-neutral-500 mt-1.5">
-                    📍 {menu.restaurant.address_ar}
+                    📍 {addressAr}
                   </p>
                 )}
               </div>
@@ -426,16 +431,16 @@ export default function MenuExperience({
       </header>
 
       {/* Address strip (if cover hides it) */}
-      {hasCover && menu.restaurant.address_ar && (
+      {hasCover && addressAr && (
         <div className="px-5 py-2 bg-white/60 text-xs text-neutral-700 border-b border-black/5">
-          📍 {menu.restaurant.address_ar}
+          📍 {addressAr}
         </div>
       )}
 
       <OrderTypeSwitcher
         restaurantId={menu.restaurant.id}
         restaurantName={menu.restaurant.name}
-        branches={branches}
+        branches={switcherBranches}
         orderType={orderType}
         tableLabel={tableLabel}
         onOrderTypeChange={setOrderType}
@@ -592,6 +597,7 @@ export default function MenuExperience({
         <CartComponent
           restaurant={menu.restaurant}
           branches={branches}
+          branch={branch}
           lines={lines}
           total={total}
           tableLabel={tableLabel}
@@ -633,7 +639,7 @@ export default function MenuExperience({
         <TableSessionBar
           sessionId={tableSessionId}
           restaurantName={menu.restaurant.name}
-          whatsappPhone={menu.restaurant.whatsapp_phone}
+          whatsappPhone={(branchMode && branch?.whatsapp) || menu.restaurant.whatsapp_phone}
           tableLabel={tableLabel}
           onNewRound={() => setDrawerOpen(false)}
         />

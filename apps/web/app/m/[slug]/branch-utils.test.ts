@@ -1,7 +1,7 @@
 // Run: node --test "apps/web/app/m/[[]slug]/branch-utils.test.ts"   ([[] escapes the glob)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { branchHref, rememberedRedirectSlug, requestedBranchId } from "./branch-utils.ts";
+import { branchHref, branchSupports, rememberedRedirectSlug, requestedBranchId } from "./branch-utils.ts";
 import type { PublicBranch } from "./types";
 
 function br(id: string, slug: string, is_default = false): PublicBranch {
@@ -30,6 +30,14 @@ test("single-branch tenant always gets its default branch", () => {
 
 test("tenant without branch rows → null (shared menu, as today)", () => {
   assert.equal(requestedBranchId([], null), null);
+});
+
+test("branchSupports reads the branch's supports_* flag per order type", () => {
+  const noCar = { ...br("M", "malaz"), supports_car: false, supports_dine_in: false };
+  assert.equal(branchSupports(noCar, "delivery"), true);
+  assert.equal(branchSupports(noCar, "pickup"), true);
+  assert.equal(branchSupports(noCar, "dine_in"), false);
+  assert.equal(branchSupports(noCar, "car"), false);
 });
 
 test("branchHref sets b and keeps the other params", () => {

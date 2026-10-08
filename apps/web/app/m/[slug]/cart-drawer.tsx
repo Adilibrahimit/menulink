@@ -9,6 +9,7 @@ import LocationPicker from "./location-picker";
 import { useOrderContext } from "./order-context";
 import SarSymbol from "./sar-symbol";
 import { runCheckout, newClientRef, type OrderComposeInput } from "./checkout-core";
+import { branchSupports } from "./branch-utils";
 import type { PublicMenu, PublicBranch, CartLine, OrderType } from "./types";
 import type { TrackingState } from "./tracking-sheet";
 
@@ -31,6 +32,7 @@ const LABEL_AR: Record<string, string> = {
 export default function CartDrawer({
   restaurant,
   branches,
+  branch,
   lines,
   total,
   tableLabel,
@@ -46,6 +48,8 @@ export default function CartDrawer({
 }: {
   restaurant: PublicMenu["restaurant"];
   branches: PublicBranch[];
+  /** The branch this page shows — the order goes there (spec §3.5). */
+  branch: PublicBranch | null;
   lines: CartLine[];
   total: number;
   tableLabel: string | null;
@@ -62,8 +66,14 @@ export default function CartDrawer({
 }) {
   const { orderType: preselected, delivery: deliveryCtx } = useOrderContext();
   const lockedToTable = !!tableLabel;
+  const hasMultipleBranches = branches.length > 1;
+  // Branch mode: the order goes to the branch on screen, so only its order
+  // types are offered (spec §3.6). Single-branch tenants keep all four.
+  const typeChoices = (["delivery", "pickup", "dine_in", "car"] as OrderType[]).filter(
+    (t) => !hasMultipleBranches || !branch || branchSupports(branch, t),
+  );
   const [orderType, setOrderType] = useState<OrderType>(
-    lockedToTable ? "dine_in" : preselected ?? "delivery"
+    lockedToTable ? "dine_in" : preselected ?? typeChoices[0] ?? "delivery"
   );
   const deliveryFee = orderType === "delivery" && deliveryCtx ? deliveryCtx.deliveryFee : 0;
   const [name, setName] = useState("");
@@ -86,55 +96,13 @@ export default function CartDrawer({
   // the next order gets a fresh drawer and therefore a fresh ref.
   const [clientRef] = useState(newClientRef);
 
-  const hasMultipleBranches = branches.length > 1;
-  // find_nearest_branch already resolved a branch from the customer's location
-  // (multi-tier radius + polygon, migration 0052) and DeliveryContext has been
-  // carrying the answer all along — it just never reached checkout, which
-  // defaulted to is_default instead.
-  const defaultBranch =
-    (deliveryCtx && branches.find((b) => b.id === deliveryCtx.branchId)) ??
-    branches.find((b) => b.is_default) ??
-    branches[0];
-  const [selectedBranchId, setSelectedBranchId] = useState<string>(defaultBranch?.id ?? "");
-  const nearestBranchId = deliveryCtx?.branchId ?? null;
-
-  // Delivery is ROUTED, not chosen: deliveryFee and minOrder below come from the
-  // zone resolved for deliveryCtx.branchId, so letting the customer submit to a
-  // different branch shipped that branch's order at this branch's fee and
-  // minimum. For delivery we therefore pin the resolved branch; for every other
-  // order type the customer picks freely. (When no zone has resolved yet,
-  // deliveryCtx is null and the picker stays open, so the cart is never stuck.)
-  const branchPinnedByZone = orderType === "delivery" && !!nearestBranchId;
-
-  const supportsOrderType = (b: PublicBranch) => {
-    if (orderType === "delivery") return b.supports_delivery;
-    if (orderType === "pickup") return b.supports_pickup;
-    if (orderType === "dine_in") return b.supports_dine_in;
-    if (orderType === "car") return b.supports_car;
-    return true;
-  };
-  const selectableBranches = branches.filter(supportsOrderType);
-
-  // Follow a zone that resolves while the drawer is open, unless the customer
-  // already chose by hand. Only meaningful for delivery — the resolved branch is
-  // the nearest to the DELIVERY ADDRESS, which says nothing about where someone
-  // wants to collect an order.
-  const [branchTouched, setBranchTouched] = useState(false);
-  useEffect(() => {
-    if (branchTouched || !nearestBranchId || orderType !== "delivery") return;
-    if (!branches.some((b) => b.id === nearestBranchId)) return;
-    setSelectedBranchId(nearestBranchId);
-  }, [nearestBranchId, branchTouched, branches, orderType]);
-
-  // Changing order type can strip the selected branch out of the list (it may
-  // not support the new type). Fall back so the payload never carries a branch
-  // the customer cannot see — the server rejects those anyway (0081).
-  useEffect(() => {
-    if (branchPinnedByZone) return; // the zone's answer wins for delivery
-    if (selectableBranches.length === 0) return;
-    if (selectableBranches.some((b) => b.id === selectedBranchId)) return;
-    setSelectedBranchId(selectableBranches[0].id);
-  }, [orderType, selectableBranches, selectedBranchId, branchPinnedByZone]);
+  // The page resolved ONE branch (?b=, a table QR or the default) and its menu,
+  // prices, hours and WhatsApp are what the customer is looking at, so that is
+  // where the order goes. Changing branch means switching menus (the header
+  // switcher), never a choice inside the cart (spec §3.5). CustomerShell keeps
+  // a delivery zone of another branch out of deliveryCtx, so its fee and
+  // minimum always belong to this branch.
+  const selectedBranchId = branch?.id ?? "";
 
   // The zone's minimum was fetched into DeliveryContext and then ignored, so a
   // 12 ر.س order sailed past a 35 ر.س minimum. Server re-checks it too.
@@ -388,7 +356,7 @@ export default function CartDrawer({
                 <fieldset className="space-y-3">
                   <legend className="text-xs font-extrabold text-neutral-700 mb-2">نوع الطلب</legend>
                   <div className="grid grid-cols-2 gap-2">
-                    {(["delivery", "pickup", "dine_in", "car"] as OrderType[]).map((t) => (
+                    {typeChoices.map((t) => (
                       <button
                         key={t}
                         type="button"
@@ -407,65 +375,20 @@ export default function CartDrawer({
                 </fieldset>
               )}
 
-              {/* Branch picker — multi-branch restaurants only. For delivery the
-                  branch is decided by the customer's zone, so it is shown as a
-                  result rather than a choice. */}
-              {hasMultipleBranches && !lockedToTable && branchPinnedByZone && (
+              {/* Branch — fixed by the menu on screen (spec §3.5), shown so the
+                  customer sees where the order goes. */}
+              {hasMultipleBranches && !lockedToTable && branch && (
                 <div className="rounded-2xl bg-neutral-50 border border-neutral-200 px-3 py-3 flex items-center gap-2">
                   <span className="text-2xl">🏢</span>
                   <div className="flex-1 min-w-0 text-sm leading-snug">
                     <div className="font-extrabold text-neutral-900" style={{ fontFamily: "var(--font-display)" }}>
-                      {branches.find((b) => b.id === selectedBranchId)?.name_ar ?? deliveryCtx?.branchNameAr}
+                      {branch.name_ar}
                     </div>
-                    <div className="text-[11px] text-neutral-500">
-                      الفرع الذي يخدم عنوانك · {toArabicDigits(deliveryCtx!.distanceKm.toFixed(1))} كم
-                    </div>
+                    {branch.address_ar && (
+                      <div className="text-[11px] text-neutral-500 truncate">📍 {branch.address_ar}</div>
+                    )}
                   </div>
                 </div>
-              )}
-              {hasMultipleBranches && !lockedToTable && !branchPinnedByZone && (
-                <fieldset className="space-y-2">
-                  <legend className="text-xs font-extrabold text-neutral-700 mb-1">
-                    {orderType === "pickup" ? "اختر فرع الاستلام" : "اختر الفرع"}
-                  </legend>
-                  <div className="space-y-1.5">
-                    {selectableBranches
-                      .map((b) => (
-                        <button
-                          key={b.id}
-                          type="button"
-                          onClick={() => { setBranchTouched(true); setSelectedBranchId(b.id); }}
-                          className={
-                            "w-full text-right rounded-xl border-2 px-3 py-2.5 transition-colors " +
-                            (selectedBranchId === b.id
-                              ? "border-[var(--brand)] bg-[var(--brand)]/5"
-                              : "border-neutral-200 bg-white hover:border-neutral-300")
-                          }
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="text-base">🏢</span>
-                            <span className="text-sm font-bold text-neutral-800" style={{ fontFamily: "var(--font-display)" }}>
-                              {b.name_ar}
-                            </span>
-                            {b.id === nearestBranchId ? (
-                              <span className="text-[9px] bg-[var(--brand)]/10 text-[var(--brand)] font-bold rounded-full px-1.5 py-0.5">
-                                الأقرب لك · {toArabicDigits(deliveryCtx!.distanceKm.toFixed(1))} كم
-                              </span>
-                            ) : b.is_default ? (
-                              <span className="text-[9px] bg-neutral-100 text-neutral-500 rounded-full px-1.5 py-0.5">
-                                رئيسي
-                              </span>
-                            ) : null}
-                          </div>
-                          {b.address_ar && (
-                            <p className="text-[11px] text-neutral-500 mt-0.5 mr-6 truncate">
-                              📍 {b.address_ar}
-                            </p>
-                          )}
-                        </button>
-                      ))}
-                  </div>
-                </fieldset>
               )}
 
               <div className="space-y-3 pt-1">

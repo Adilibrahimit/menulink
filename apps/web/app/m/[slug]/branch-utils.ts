@@ -1,6 +1,6 @@
 // Branch-mode helpers for /m/[slug] (spec §3). Pure — type-only imports — so
 // `node --test` runs them without the bundler.
-import type { PublicBranch } from "./types";
+import type { OrderType, PublicBranch } from "./types";
 
 /** localStorage: slug of the branch this device viewed last (spec §3.3). */
 export function branchKey(restaurantId: string): string {
@@ -34,6 +34,16 @@ export function rememberedRedirectSlug(
 ): string | null {
   if (new URLSearchParams(search).has("b")) return null;
   return remembered && branches.some((x) => x.slug === remembered) ? remembered : null;
+}
+
+/** Does this branch take this order type? (restaurant_branches.supports_*) */
+export function branchSupports(branch: PublicBranch, type: OrderType): boolean {
+  switch (type) {
+    case "delivery": return branch.supports_delivery;
+    case "pickup": return branch.supports_pickup;
+    case "dine_in": return branch.supports_dine_in;
+    case "car": return branch.supports_car;
+  }
 }
 
 /** pathname + query with `b` set to `slug`; every other param (`table`, `qr`) kept. */
