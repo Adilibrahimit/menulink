@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 import type { CategoryWithItems } from "./page";
 import { setBranchItemActive } from "./branch-writes";
@@ -19,6 +20,8 @@ export default function CashierList({
   branchState: Record<string, boolean>;
 }) {
   const sb = createClient();
+  const router = useRouter();
+  const [, startTransition] = useTransition();
   const [state, setState] = useState(branchState);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -39,6 +42,8 @@ export default function CashierList({
       else n[itemId] = false;
       return n;
     });
+    // Drop the client Router Cache so coming back via a nav link re-fetches fresh state.
+    startTransition(() => router.refresh());
   }
 
   // Base-hidden categories/items never reach customers, so they're not listed.
