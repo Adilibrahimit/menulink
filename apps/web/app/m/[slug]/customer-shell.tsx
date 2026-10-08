@@ -8,7 +8,7 @@ import LoginGate from "./login-gate";
 import OrderTypeGate from "./order-type-gate";
 import { OrderTypeProvider, type DeliveryContext } from "./order-context";
 import BottomNav from "./bottom-nav";
-import { branchHref, branchSupports } from "./branch-utils";
+import { branchHref, branchKey, branchSupports } from "./branch-utils";
 import type { PublicMenu, PublicBranch, OrderType } from "./types";
 
 type AuthState =
@@ -72,6 +72,17 @@ export default function CustomerShell({
   // Branch mode: the branch on screen scopes order types and delivery. Null for
   // single-branch tenants, so their flow is unchanged.
   const scopeBranch = branches.length > 1 ? branch : null;
+  const scopeSlug = scopeBranch?.slug ?? null;
+
+  // "Last branch visited" (spec §3.3): record the branch on screen in EVERY
+  // shell state — the login and order-type gates replace `children`, so the
+  // switcher's own write never mounts there. Above the early returns below.
+  useEffect(() => {
+    if (!scopeSlug) return;
+    try {
+      localStorage.setItem(branchKey(menu.restaurant.id), scopeSlug);
+    } catch {}
+  }, [menu.restaurant.id, scopeSlug]);
 
   useEffect(() => {
     const sb = createClient();
