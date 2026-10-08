@@ -102,6 +102,10 @@ export default function PremiumCheckoutFlow({
   const [pointsBalance, setPointsBalance] = useState(0);
   const [usePoints, setUsePoints] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // The stale-order message must outlive the cart: the re-check after the
+  // menu refresh may drop the last line, which unmounts the footer that holds
+  // submitError. The empty state shows this instead.
+  const [staleMessage, setStaleMessage] = useState<string | null>(null);
   const [clientRef] = useState(newClientRef);
 
   // The order goes to the branch on screen — see cart-drawer (spec §3.5).
@@ -222,7 +226,10 @@ export default function PremiumCheckoutFlow({
     if (!result.ok) {
       setSubmitError(result.message);
       setSubmitting(false);
-      if (result.error === "stale") onStale?.();
+      if (result.error === "stale") {
+        setStaleMessage(result.message);
+        onStale?.();
+      }
       return;
     }
 
@@ -287,6 +294,11 @@ export default function PremiumCheckoutFlow({
       <main className="flex-1 max-w-xl w-full mx-auto px-5 pt-6 pb-40">
         {lines.length === 0 ? (
           <div className="text-center py-24">
+            {staleMessage && (
+              <div className="mb-6 rounded-xl px-3 py-2 text-xs font-bold text-center" style={{ background: "rgba(220,80,80,0.12)", border: "1px solid rgba(220,80,80,0.4)", color: "#f6b4b4" }}>
+                {staleMessage}
+              </div>
+            )}
             <div className="text-5xl mb-4" style={{ color: "var(--accent-gold)" }}>🛒</div>
             <p className="text-sm mb-6" style={{ color: "var(--text-secondary)" }}>سلتك فارغة.</p>
             <button

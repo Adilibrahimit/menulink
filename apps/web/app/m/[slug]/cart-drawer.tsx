@@ -95,6 +95,10 @@ export default function CartDrawer({
   const [pointsBalance, setPointsBalance] = useState(0);
   const [usePoints, setUsePoints] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // The stale-order message must outlive the cart: the re-check after the
+  // menu refresh may drop the last line, which unmounts the footer that holds
+  // submitError. The empty state shows this instead.
+  const [staleMessage, setStaleMessage] = useState<string | null>(null);
   // One per open drawer: retries after a failure reuse it (so they dedup), while
   // the next order gets a fresh drawer and therefore a fresh ref.
   const [clientRef] = useState(newClientRef);
@@ -234,7 +238,10 @@ export default function CartDrawer({
     if (!result.ok) {
       setSubmitError(result.message);
       setSubmitting(false);
-      if (result.error === "stale") onStale?.();
+      if (result.error === "stale") {
+        setStaleMessage(result.message);
+        onStale?.();
+      }
       return;
     }
 
@@ -265,6 +272,11 @@ export default function CartDrawer({
         </header>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          {lines.length === 0 && staleMessage && (
+            <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700 font-bold text-center">
+              {staleMessage}
+            </div>
+          )}
           {lines.length === 0 && (
             <p className="text-center text-neutral-500 text-sm py-8">السلة فارغة.</p>
           )}
