@@ -45,6 +45,7 @@ export default function CartDrawer({
   onCarOrderPlaced,
   onTableOrderPlaced,
   onOrderPlaced,
+  onStale,
 }: {
   restaurant: PublicMenu["restaurant"];
   branches: PublicBranch[];
@@ -63,6 +64,8 @@ export default function CartDrawer({
   onTableOrderPlaced: (sessionId: string) => void;
   /** Fired for EVERY successful order so the guest tracker can pick it up. */
   onOrderPlaced?: (orderId: string | null, orderNumber: string) => void;
+  /** submit_order found the cart stale (spec §3.11): reload the menu. */
+  onStale?: () => void;
 }) {
   const { orderType: preselected, delivery: deliveryCtx } = useOrderContext();
   const lockedToTable = !!tableLabel;
@@ -231,6 +234,7 @@ export default function CartDrawer({
     if (!result.ok) {
       setSubmitError(result.message);
       setSubmitting(false);
+      if (result.error === "stale") onStale?.();
       return;
     }
 

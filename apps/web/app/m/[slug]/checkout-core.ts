@@ -235,7 +235,7 @@ export function openWhatsApp(url: string, pre?: Window | null): void {
   window.location.href = url;
 }
 
-export type CheckoutErrorKind = "points" | "closed" | "min_order" | "failed";
+export type CheckoutErrorKind = "points" | "closed" | "min_order" | "stale" | "failed";
 
 export type RunCheckoutResult =
   | { ok: true; orderId: string | null; orderNumber: string }
@@ -250,6 +250,11 @@ function classifyError(err: unknown): { error: CheckoutErrorKind; message: strin
     return { error: "min_order", message: "قيمة الطلب أقل من الحد الأدنى للتوصيل." };
   if (raw.includes("insufficient points") || raw.includes("redemption"))
     return { error: "points", message: "تعذّر استخدام النقاط. حدّث الصفحة وحاول مرة أخرى." };
+  // The menu on screen is older than the server's: an item switched off, a
+  // branch price changed, a modifier repriced (submit_order) or the branch
+  // deactivated (0081 trigger). The caller reloads the menu and re-checks.
+  if (["item_unavailable", "below menu price", "modifier delta", "invalid_branch"].some((s) => raw.includes(s)))
+    return { error: "stale", message: "تغيّرت الأسعار أو التوفر — تم تحديث السلة، راجع وأعد الإرسال" };
   return { error: "failed", message: "تعذّر إرسال الطلب. تأكد من الاتصال وحاول مرة أخرى." };
 }
 

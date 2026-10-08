@@ -7,6 +7,11 @@ export function branchKey(restaurantId: string): string {
   return `menulink:branch:${restaurantId}`;
 }
 
+/** localStorage: the persisted cart — multi-branch tenants only (spec §3.4). */
+export function cartKey(restaurantId: string): string {
+  return `menulink:cart:${restaurantId}`;
+}
+
 /**
  * Which branch to ask get_public_menu for. A `?b=` naming an active branch
  * wins. Outside branch mode (0-1 active branches) it is always the default

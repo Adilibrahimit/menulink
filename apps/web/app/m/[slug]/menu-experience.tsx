@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { SLUG_TO_IMG } from "@/lib/koko-images";
 import { IMG, sizedImage } from "@/lib/image-url";
 import { trackOrder } from "@/lib/order-tracking";
@@ -34,6 +35,8 @@ import ClosedPopup, { isRestaurantOpen } from "./closed-popup";
 import OrderTypeSwitcher from "./order-type-switcher";
 import BranchSwitcher from "./branch-switcher";
 import { useOrderContext } from "./order-context";
+import { recheckCart } from "./cart-recheck";
+import { cartKey } from "./branch-utils";
 
 function trackingKey(restaurantId: string) {
   return `menulink:tracking:${restaurantId}`;
@@ -62,7 +65,27 @@ export default function MenuExperience({
   branch: PublicBranch | null;
 }) {
   const { orderType, setOrderType, delivery, setDelivery } = useOrderContext();
-  const [cart, setCart] = useState<Record<string, CartLine>>({});
+  const router = useRouter();
+  // Multi-branch tenants keep the cart across a branch switch (the shell
+  // remounts on ?b=) and re-check it against THIS branch's menu (spec §3.4).
+  // MenuExperience renders on the client only — CustomerShell shows its
+  // spinner until auth resolves — so reading localStorage here can't cause a
+  // hydration mismatch.
+  const [restored] = useState(() => {
+    if (branches.length < 2) return null;
+    try {
+      const raw = localStorage.getItem(cartKey(menu.restaurant.id));
+      return raw ? recheckCart(JSON.parse(raw) as Record<string, CartLine>, menu.categories) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [cart, setCart] = useState<Record<string, CartLine>>(restored?.cart ?? {});
+  const [cartNotice, setCartNotice] = useState<string | null>(
+    restored && restored.removed.length > 0
+      ? `تمت إزالة ${toArabicDigits(String(restored.removed.length))} صنف غير متوفر في ${branch?.name_ar ?? "هذا الفرع"}`
+      : null,
+  );
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [tracking, setTracking] = useState<TrackingState | null>(null);
   const [trackingSheetOpen, setTrackingSheetOpen] = useState(false);
@@ -89,6 +112,21 @@ export default function MenuExperience({
       } catch {}
     }
   }, [menu.restaurant.id, tableLabel]);
+
+  // Persist the cart (multi-branch only). clearCart() after a successful order
+  // stores {} — that is the "cleared on success".
+  useEffect(() => {
+    if (branches.length < 2) return;
+    try {
+      localStorage.setItem(cartKey(menu.restaurant.id), JSON.stringify(cart));
+    } catch {}
+  }, [cart, branches.length, menu.restaurant.id]);
+
+  // A fresh menu — router.refresh() after a stale-order error — re-prices the
+  // cart and drops what is gone. On mount it re-checks an already checked cart.
+  useEffect(() => {
+    setCart((c) => recheckCart(c, menu.categories).cart);
+  }, [menu.categories]);
 
   function startTracking(t: TrackingState) {
     setTracking(t);
@@ -548,6 +586,18 @@ export default function MenuExperience({
       </>
       )}
 
+      {/* CART RE-CHECK NOTICE — lines this branch doesn't have were dropped */}
+      {cartNotice && (
+        <button
+          onClick={() => setCartNotice(null)}
+          className="fixed bottom-20 inset-x-3 z-40 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold px-4 py-3 shadow-md text-center"
+          style={{ fontFamily: "var(--font-display)" }}
+          dir="rtl"
+        >
+          {cartNotice} · ✕
+        </button>
+      )}
+
       {/* STICKY BOTTOM CART BAR — only when cart has items */}
       {count > 0 && (
         <button
@@ -631,6 +681,7 @@ export default function MenuExperience({
               localStorage.setItem(`menulink:session:${menu.restaurant.id}:${tableLabel}`, sid);
             } catch {}
           }}
+          onStale={() => router.refresh()}
         />
       )}
 
