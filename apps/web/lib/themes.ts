@@ -24,7 +24,7 @@ export type ThemeConfig = {
   menuLayout: "card-grid" | "heritage-list" | "premium-epicurean" | "wadi-lounge";
   // Optional heritage-list hero overrides. When unset, the component falls back to
   // the original Mazaj literals so existing tenants render identically.
-  heroBrandMark?: "dallah" | "coffee-cup";
+  heroBrandMark?: "dallah" | "coffee-cup" | "olive-branch";
   heroTaglineEn?: string | null; // explicit null hides the Latin tagline
   heroStats?: HeroStat[];
   // When true, the menu renders bilingual (English name_en under the Arabic name
@@ -237,12 +237,63 @@ export const WADI_LOUNGE_THEME: ThemeConfig = {
   bilingual: true,
 };
 
+// Lemonada Gardens — Lebanese kitchen & garden (Al-Sulimaniyah, Riyadh). From the client's
+// own poster: deep olive green on warm white, sage leaves, classical serif wordmark.
+// Heritage-list layout (display-only, bilingual) with an olive-branch hero mark.
+// Accent sage #8E9C63: ~4:1 on the olive header, decorative-only on cream.
+export const LEMONADA_THEME: ThemeConfig = {
+  slug: "lemonada",
+  cssVars: {
+    "--brand": "#2F3C1C",
+    "--bg": "#FAF8F2",
+    "--ink": "#26301A",
+    "--accent-gold": "#8E9C63",
+    "--header-bg": "#2F3C1C",
+    "--header-text": "#F6F3EA",
+    "--price-color": "#2F3C1C",
+    "--card-bg": "#FFFFFF",
+    "--card-border": "#E2E5D6",
+    "--divider": "#DCE0CC",
+    "--text-secondary": "#5E6650",
+    "--calorie-bg": "#FAF8F2",
+    "--calorie-text": "#5F6E3A",
+    "--cta-bg": "#2F3C1C",
+    "--cta-text": "#F6F3EA",
+    "--card-fallback-to": "#222C14",
+    "--dot-color": "142,156,99",
+  },
+  fonts: {
+    display: "Amiri",
+    body: "Tajawal",
+    googleUrl:
+      "https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Tajawal:wght@300;400;500;700&display=swap",
+  },
+  categoryStyle: "pills",
+  menuCardStyle: "default",
+  headerStyle: "dark-navy",
+  bottomNavItems: 3,
+  cartBarStyle: "brand-default",
+  hasItemDetailSheet: false,
+  checkoutStyle: "drawer",
+  loginFlow: "default",
+  posterStyle: "default",
+  menuLayout: "heritage-list",
+  heroBrandMark: "olive-branch",
+  heroTaglineEn: "Lemonada Gardens · Lebanese Kitchen & Garden",
+  heroStats: [
+    { value: "__count__", label_ar: "قسم" },
+    { value: "__items__", label_ar: "صنف" },
+  ],
+  bilingual: true,
+};
+
 const THEMES: Record<string, ThemeConfig> = {
   "rzrz-bukhari": RZRZ_THEME,
   "mazaj-almosafer": MAZAJ_ALMOSAFER_THEME,
   "mazaj-almosafer-rawdah": MAZAJ_ALMOSAFER_RAWDAH_THEME,
   "coffee-secret": COFFEE_SECRET_THEME,
   "wadi-almusafir": WADI_LOUNGE_THEME,
+  lemonada: LEMONADA_THEME,
 };
 
 export function getTheme(slug: string): ThemeConfig {
