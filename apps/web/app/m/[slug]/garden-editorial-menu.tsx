@@ -223,8 +223,8 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
   const indPos = useRef({ x: 0, w: 0 });
   const moveInd = useCallback((anim: boolean) => {
     const ind = indRef.current, strip = stripRef.current, id = currentRef.current;
-    const chip = id && strip?.querySelector<HTMLElement>(`[data-chip="${id}"]`);
-    const li = chip && (chip.parentElement as HTMLElement);
+    const chip = id ? strip?.querySelector<HTMLElement>(`[data-chip="${id}"]`) : null;
+    const li = chip?.parentElement;
     if (!ind || !li) return;
     const x = li.offsetLeft - ind.offsetLeft, w = li.offsetWidth, p = indPos.current;
     ind.style.transition = "none";
@@ -244,7 +244,7 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
     const root = rootRef.current!, strip = stripRef.current!;
     const setActive = (id: string) => {
       if (id === currentRef.current) return;
-      const prev = currentRef.current && strip.querySelector(`[data-chip="${currentRef.current}"]`);
+      const prev = currentRef.current ? strip.querySelector(`[data-chip="${currentRef.current}"]`) : null;
       prev?.removeAttribute("aria-current");
       currentRef.current = id;
       const c = strip.querySelector<HTMLElement>(`[data-chip="${id}"]`);
