@@ -595,10 +595,10 @@ const CSS = `
 .qm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* top bar + chip strip */
-.qm-top{position:sticky;top:0;z-index:var(--z);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:var(--space-xs);padding-inline:var(--gutter);height:var(--bar-h);background:var(--color-bar);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
-.qm-top__word{grid-column:2;font-family:var(--font-latin);font-weight:600;font-size:var(--text-sm);letter-spacing:.32em;color:var(--color-accent-hi);white-space:nowrap;padding-inline-start:.32em}
+.qm-top{position:sticky;top:0;z-index:var(--z);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--space-sm);padding-inline:var(--gutter);height:var(--bar-h);background:var(--color-bar);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+.qm-top__word{justify-self:start;min-width:0;overflow:hidden;text-overflow:ellipsis;font-family:var(--font-latin);font-weight:600;font-size:var(--text-sm);letter-spacing:.32em;color:var(--color-accent-hi);white-space:nowrap;padding-inline-start:.32em}
 /* language switch: two halves, one thumb that slides (always laid out LTR: عربي | EN) */
-.qm-lang{grid-column:3;justify-self:end;position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:999px;border:1px solid var(--color-line-accent);background:var(--color-paper-2)}
+.qm-lang{justify-self:end;position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:999px;border:1px solid var(--color-line-accent);background:var(--color-paper-2)}
 .qm-lang button{position:relative;z-index:1;min-width:52px;min-height:36px;padding-inline:var(--space-sm);border:0;border-radius:999px;background:transparent;color:var(--color-ink-soft);font:inherit;font-size:var(--text-sm);font-weight:700;line-height:1;cursor:pointer;transition:color var(--dur-short) var(--ease-out)}
 .qm-lang button[lang="en"]{font-family:var(--font-latin);font-size:var(--text-md);letter-spacing:.06em}
 .qm-lang button[aria-pressed="true"]{color:var(--color-on-accent)}
