@@ -13,6 +13,7 @@ import MenuExperience from "./menu-experience";
 import DisplayOnlyMenu from "./display-only-menu";
 import HeritageListMenu from "./heritage-list-menu";
 import WadiLoungeMenu from "./wadi-lounge-menu";
+import GardenEditorialMenu from "./garden-editorial-menu";
 import PwaBootstrap from "./pwa-bootstrap";
 import CustomerShell from "./customer-shell";
 import { logMenuView } from "@/lib/track-visit";
@@ -146,7 +147,9 @@ export default async function CustomerMenuPage({
 
   if (menu.restaurant.display_only_mode) {
     const MenuComponent =
-      theme.menuLayout === "wadi-lounge"
+      theme.menuLayout === "garden-editorial"
+        ? GardenEditorialMenu
+        : theme.menuLayout === "wadi-lounge"
         ? WadiLoungeMenu
         : theme.menuLayout === "heritage-list"
         ? HeritageListMenu

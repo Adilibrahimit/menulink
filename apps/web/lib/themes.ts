@@ -21,7 +21,7 @@ export type ThemeConfig = {
   checkoutStyle: "stepper" | "drawer";
   loginFlow: "google-first" | "default";
   posterStyle: "default" | "heritage-emerald";
-  menuLayout: "card-grid" | "heritage-list" | "premium-epicurean" | "wadi-lounge";
+  menuLayout: "card-grid" | "heritage-list" | "premium-epicurean" | "wadi-lounge" | "garden-editorial";
   // Optional heritage-list hero overrides. When unset, the component falls back to
   // the original Mazaj literals so existing tenants render identically.
   heroBrandMark?: "dallah" | "coffee-cup" | "olive-branch";
@@ -277,7 +277,7 @@ export const LEMONADA_THEME: ThemeConfig = {
   checkoutStyle: "drawer",
   loginFlow: "default",
   posterStyle: "default",
-  menuLayout: "heritage-list",
+  menuLayout: "garden-editorial", // qr-menu port (Bona Beta / Mr Punjab look) — garden-editorial-menu.tsx
   heroBrandMark: "olive-branch",
   heroTaglineEn: "Lemonada Gardens · Lebanese Kitchen & Garden",
   heroStats: [
