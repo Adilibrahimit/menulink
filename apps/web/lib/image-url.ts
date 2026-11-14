@@ -42,9 +42,12 @@ export function sizedImage(url: string | null | undefined, width: number): strin
   const params = new URLSearchParams(query || "");
   params.set("width", String(width));
   params.set("quality", "70");
-  // Width only == proportional scale. No `resize`/`height`: the call sites all
-  // use CSS object-cover, so let the browser do the cropping and keep the
-  // transform to one variant per width (better CDN hit rate).
+  // `resize=contain` + width only == proportional scale. Without it the render
+  // endpoint defaults to `cover` and KEEPS the original height (800x800 at
+  // width=400 came back 400x800 — sides cropped, card looked zoomed in;
+  // measured 2026-11-14). No `height`: the call sites all use CSS
+  // object-cover, so the browser does the cropping.
+  params.set("resize", "contain");
 
   return base.replace(OBJECT_PATH, RENDER_PATH) + "?" + params.toString();
 }
