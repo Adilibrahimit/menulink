@@ -11,10 +11,17 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { IMG, sizedImage, fallbackToOriginal } from "@/lib/image-url";
 import SarSymbol from "./sar-symbol";
-import type { PublicMenu, PublicMenuItem } from "./types";
+import { ALLERGEN_MAP } from "@/lib/allergens";
+import type { AllergenKey, PublicMenu, PublicMenuItem } from "./types";
 import type { ThemeConfig } from "@/lib/themes";
 
-type Flat = { item: PublicMenuItem; secAr: string; secEn: string | null };
+type Flat = { item: PublicMenuItem; secAr: string; secEn: string | null; shisha: boolean };
+
+const ALG_EN: Record<AllergenKey, string> = {
+  gluten: "Gluten (wheat)", dairy: "Milk & dairy", eggs: "Eggs", fish: "Fish", shellfish: "Shellfish",
+  peanuts: "Peanuts", tree_nuts: "Tree nuts", soy: "Soy", sesame: "Sesame", celery: "Celery",
+  mustard: "Mustard", sulfites: "Sulphites", lupin: "Lupin", mollusks: "Molluscs",
+};
 type Lang = "ar" | "en";
 
 /* Two separate menus: Arabic (RTL) and English (LTR), switched by the toggle in the top bar. */
@@ -27,6 +34,7 @@ const T = {
     close: "إغلاق", prev: "الصنف السابق", next: "الصنف التالي", lang: "اللغة",
     count: (a: number, b: number) => `${a} من ${b}`,
     allergen: "اسأل الموظف عن مسببات الحساسية.",
+    allergens: "قد يحتوي على", shisha: "معسّل",
     calNote: "يحتاج البالغون إلى ٢٠٠٠ سعرة حرارية في المتوسط يومياً وقد تختلف الاحتياجات الفردية من السعرات الحرارية من شخص لشخص. تتوفر معلومات غذائية اضافية عند الطلب.",
     photoNote: "الصور للتوضيح وقد يختلف شكل الطبق عند التقديم.",
   },
@@ -38,6 +46,7 @@ const T = {
     close: "Close", prev: "Previous dish", next: "Next dish", lang: "Language",
     count: (a: number, b: number) => `${a} of ${b}`,
     allergen: "Ask staff about allergens.",
+    allergens: "May contain", shisha: "Shisha",
     calNote: "Adults need an average of 2,000 calories a day; individual needs may vary. Additional nutritional information is available on request.",
     photoNote: "Photos are for illustration; the dish may look different when served.",
   },
@@ -83,16 +92,12 @@ function Leaf({ size = 44 }: { size?: number }) {
   );
 }
 
-function OliveBranch() {
+/* rising-smoke glyph for the «معسّل» tag — the same idea as Wadi's shisha badge, so fruit photos read as hookah flavours */
+function Smoke() {
   return (
-    <svg width="40" height="26" viewBox="0 0 120 72" fill="none" aria-hidden="true">
-      <path d="M8 52Q60 34 112 20" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-      {[[26, 46, -30], [40, 42, 32], [54, 37, -34], [68, 33, 30], [82, 29, -36], [96, 25, 28]].map(([x, y, r], i) => {
-        const cy = y + (r < 0 ? -7 : 7);
-        return <ellipse key={i} cx={x} cy={cy} rx="9" ry="3.6" transform={`rotate(${r} ${x} ${cy})`} stroke="currentColor" strokeWidth="2.4" />;
-      })}
-      <ellipse cx="47" cy="49" rx="3.6" ry="4.8" fill="currentColor" />
-      <ellipse cx="75" cy="41" rx="3.6" ry="4.8" fill="currentColor" />
+    <svg viewBox="0 0 24 28" fill="none" aria-hidden="true">
+      <path d="M9 27c-2.5-3.2 2.2-4.5 0-7.6S11.2 15 9 11.8 11.2 7 9 3.8" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M16 27c-2.2-2.8 1.9-4 0-6.7s1.9-4 0-6.7" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" opacity="0.7" />
     </svg>
   );
 }
@@ -101,7 +106,7 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
   const r = menu.restaurant;
   const sections = useMemo(() => menu.categories.filter((c) => c.items.length), [menu.categories]);
   const flat: Flat[] = useMemo(
-    () => sections.flatMap((c) => c.items.map((item) => ({ item, secAr: c.name_ar, secEn: c.name_en }))),
+    () => sections.flatMap((c) => c.items.map((item) => ({ item, secAr: c.name_ar, secEn: c.name_en, shisha: c.slug.startsWith("shisha") }))),
     [sections],
   );
   const keys = useMemo(
@@ -122,7 +127,7 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
   const stripRef = useRef<HTMLUListElement>(null);
   const indRef = useRef<HTMLLIElement>(null);
   const dlgRef = useRef<HTMLDialogElement>(null);
-  const sheetImgRef = useRef<HTMLImageElement>(null);
+  const sheetImgRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const bgRef = useRef<HTMLDivElement>(null);
 
@@ -305,6 +310,19 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
   const closingRef = useRef(false);
   const swapT = useRef<number>();
 
+  /* the sharp 800px photo is a different URL from the card's 400px one, so it was fetched (and transformed) cold on tap.
+     Start that fetch as soon as a finger/pointer lands on a card, and again for the previous/next dish while one is open. */
+  const warmed = useRef(new Set<string>());
+  const warm = useCallback((i: number | undefined) => {
+    if (i === undefined) return;
+    const u = sizedImage(flat[i]?.item.image_url, IMG.detail);
+    if (!u || warmed.current.has(u)) return;
+    warmed.current.add(u);
+    const im = new Image();
+    im.decoding = "async";
+    im.src = u;
+  }, [flat]);
+
   const openSheet = (i: number, from: HTMLElement) => {
     const dlg = dlgRef.current!;
     opener.current = from;
@@ -358,6 +376,12 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
     swapT.current = window.setTimeout(() => { stepped.current = true; setCur(nx); setSwapping(false); }, reduced() ? 0 : 140);
   };
 
+  useEffect(() => {
+    if (at < 0) return;
+    warm(list[at + 1]);
+    warm(list[at - 1]);
+  }, [at, list, warm]);
+
   /* opening sequence: photo flies from its card (FLIP), paper fades in, name rises word by word, details stagger */
   useIsoLayoutEffect(() => {
     if (cur === null) return;
@@ -391,7 +415,12 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
 
   const it = cur === null ? null : flat[cur];
   const sheetImg = it ? sizedImage(it.item.image_url, IMG.detail) : null;
+  /* same URL as the card image → already in the browser cache → shows instantly while the sharp one loads over it */
+  const sheetThumb = it ? sizedImage(it.item.image_url, IMG.card) : null;
+  const [hiFor, setHiFor] = useState<string | null>(null);
   const multi = it && it.item.variants.length > 1;
+  const sheetDesc = it ? (lang === "en" ? it.item.description_en : it.item.description_ar) : null;
+  const sheetAlg = it?.item.allergens?.length ? it.item.allergens : null;
   const tagEn = theme.heroTaglineEn ?? null;
   const [brandEn, lineEn] = (tagEn ?? r.name).split("·").map((x) => x.trim());
 
@@ -429,7 +458,6 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
 
         <main>
           <section className="qm-head" aria-labelledby="qm-h">
-            <div className="qm-head__tile"><OliveBranch /></div>
             <h1 id="qm-h">{lang === "en" ? brandEn : r.name}</h1>
             {lang === "en" ? lineEn && <p className="qm-head__line">{lineEn}</p> : r.tagline_ar && <p className="qm-head__line">{r.tagline_ar}</p>}
           </section>
@@ -450,6 +478,7 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
               const start = n;
               n += c.items.length;
               const any = c.items.some((_, j) => hits[start + j]);
+              const isShisha = c.slug.startsWith("shisha");
               return (
                 <section key={c.id} id={c.id} className="qm-sec" hidden={!any}>
                   <h2 className="qm-sec__head" data-rv>
@@ -468,6 +497,7 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
                             ) : (
                               <Leaf />
                             )}
+                            {isShisha && <span className="qm-tag"><Smoke />{t.shisha}</span>}
                           </div>
                           <div className="qm-cbody">
                             <h3 className="qm-car">{nm(item.name_ar, item.name_en)}</h3>
@@ -476,7 +506,7 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
                               {item.calories_kcal ? <span className="qm-ccal"><bdi>{item.calories_kcal}</bdi> {t.kcal}</span> : null}
                             </p>
                           </div>
-                          <button type="button" className="qm-open" aria-label={`${t.view} ${nm(item.name_ar, item.name_en)}`} onClick={(e) => openSheet(i, e.currentTarget)} />
+                          <button type="button" className="qm-open" aria-label={`${t.view} ${nm(item.name_ar, item.name_en)}`} onPointerDown={() => warm(i)} onFocus={() => warm(i)} onClick={(e) => openSheet(i, e.currentTarget)} />
                         </article>
                       );
                     })}
@@ -488,7 +518,6 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
         </main>
 
         <footer className="qm-foot" data-rv>
-          <div className="qm-foot__mark"><OliveBranch /></div>
           <p className="qm-foot__name">{lang === "en" ? brandEn : r.name}</p>
           {lang === "ar" && r.address_ar && <p className="qm-foot__note">{r.address_ar}</p>}
           <p className="qm-foot__note">{t.calNote}</p>
@@ -523,20 +552,36 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
           <>
             {sheetImg ? (
               <div className="qm-sheet__media">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img ref={sheetImgRef} key={it.item.id} src={sheetImg} alt={nm(it.item.name_ar, it.item.name_en)} width={800} height={533} onError={fallbackToOriginal} />
+                <div ref={sheetImgRef} key={it.item.id} className="qm-sheet__pic">
+                  {/* eslint-disable @next/next/no-img-element */}
+                  {sheetThumb && <img className="qm-sheet__lo" src={sheetThumb} alt="" aria-hidden="true" width={400} height={267} />}
+                  <img
+                    className={`qm-sheet__hi${hiFor === it.item.id ? " is-in" : ""}`}
+                    ref={(el) => { if (el?.complete && el.naturalWidth) setHiFor(it.item.id); }}
+                    src={sheetImg}
+                    alt={nm(it.item.name_ar, it.item.name_en)}
+                    width={800}
+                    height={533}
+                    onLoad={() => setHiFor(it.item.id)}
+                    onError={fallbackToOriginal}
+                  />
+                  {/* eslint-enable @next/next/no-img-element */}
+                </div>
               </div>
             ) : (
               <div className="qm-sheet__nomedia"><Leaf size={56} /></div>
             )}
             <div className={`qm-sheet__body${sheetImg ? "" : " is-plain"}`}>
-              <p className="qm-sheet__sec" data-dv>{nm(it.secAr, it.secEn)}</p>
+              <p className="qm-sheet__sec" data-dv>
+                {nm(it.secAr, it.secEn)}
+                {it.shisha && <span className="qm-tag qm-tag--in"><Smoke />{t.shisha}</span>}
+              </p>
               <h2 className="qm-sheet__ar" id="qm-sh-ar" ref={titleRef} key={`${it.item.id}-${lang}`}>
                 {nm(it.item.name_ar, it.item.name_en).split(/\s+/).map((w, k) => (
                   <span key={k}>{k > 0 && " "}<span className="qm-w"><span>{w}</span></span></span>
                 ))}
               </h2>
-              {lang === "ar" && it.item.description_ar && <p className="qm-sheet__desc" data-dv>{it.item.description_ar}</p>}
+              {sheetDesc && <p className="qm-sheet__desc" data-dv>{sheetDesc}</p>}
               <div className="qm-sheet__meta" data-dv>
                 {multi ? (
                   <ul className="qm-sheet__variants">
@@ -554,6 +599,16 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
                   </span>
                 ) : null}
               </div>
+              {sheetAlg && (
+                <div className="qm-sheet__alg" data-dv>
+                  <p className="qm-sheet__algh">{t.allergens}</p>
+                  <ul>
+                    {sheetAlg.map((k) => (
+                      <li key={k}>{lang === "en" ? ALG_EN[k] ?? k : ALLERGEN_MAP.get(k)?.label_ar ?? k}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <p className="qm-sheet__note" data-dv>{t.allergen}</p>
             </div>
           </>
@@ -621,7 +676,6 @@ const CSS = `
 
 /* head */
 .qm-head{padding:var(--space-xl) var(--gutter) var(--space-sm);text-align:center}
-.qm-head__tile{width:64px;height:64px;margin:0 auto var(--space-sm);display:grid;place-items:center;border-radius:var(--radius-md);background:var(--color-paper-2);border:1px solid var(--color-line-accent);color:var(--color-accent)}
 .qm-head h1{font-family:var(--font-display);font-weight:700;font-size:clamp(2.2rem,9vw,2.8rem);line-height:1.2;overflow-wrap:anywhere;min-width:0}
 .qm-head__line{margin-top:var(--space-2xs);font-size:var(--text-sm);color:var(--color-ink-mute)}
 
@@ -674,7 +728,6 @@ const CSS = `
 
 /* footer */
 .qm-foot{margin-top:var(--space-2xl);padding:var(--space-xl) var(--gutter) var(--space-lg);border-top:1px solid var(--color-line-soft);text-align:center}
-.qm-foot__mark{display:grid;place-items:center;color:var(--color-accent)}
 .qm-foot__name{margin-top:var(--space-xs);font-family:var(--font-display);font-weight:700;font-size:var(--text-xl)}
 .qm-foot__note{max-width:34rem;margin:var(--space-sm) auto 0;font-size:var(--text-sm);line-height:1.7;color:var(--color-ink-mute)}
 .qm-foot__by{margin-top:var(--space-lg);font-size:var(--text-xs);letter-spacing:.08em;color:var(--color-ink-mute);opacity:.7}
@@ -704,13 +757,16 @@ const CSS = `
 .qm-ibtn:active{transform:scale(.97)}
 .qm-ibtn:disabled{opacity:.4;cursor:default}
 .qm-sheet__media{position:relative}
-.qm-sheet__media img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;transform-origin:0 0}
+.qm-sheet__pic{position:relative;aspect-ratio:3/2;overflow:hidden;background:var(--color-paper-3);transform-origin:0 0}
+.qm-sheet__pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.qm-sheet__hi{opacity:0;transition:opacity 320ms var(--ease-reveal)}
+.qm-sheet__hi.is-in{opacity:1}
 .qm-sheet__media::after{content:"";position:absolute;inset:auto 0 0 0;height:42%;background:linear-gradient(to top,var(--color-paper),transparent);pointer-events:none}
 .qm-sheet__nomedia{display:grid;place-items:center;height:160px;color:var(--color-accent);opacity:.6}
 .qm-sheet__body{position:relative;margin-top:calc(var(--space-xl) * -1);padding:0 var(--gutter) calc(var(--space-2xl) + env(safe-area-inset-bottom))}
 .qm-sheet__body.is-plain{margin-top:0}
-.qm-sheet__media img,.qm-sheet__body{transition:opacity 140ms linear}
-.qm-sheet.is-swap .qm-sheet__media img,.qm-sheet.is-swap .qm-sheet__body{opacity:0}
+.qm-sheet__pic,.qm-sheet__body{transition:opacity 140ms linear}
+.qm-sheet.is-swap .qm-sheet__pic,.qm-sheet.is-swap .qm-sheet__body{opacity:0}
 .qm-sheet__sec{display:flex;align-items:center;gap:var(--space-xs);font-size:var(--text-sm);font-weight:700;color:var(--color-accent)}
 .qm-sheet__sec::before{content:"";flex:none;width:28px;height:2px;border-radius:2px;background:var(--color-accent)}
 .qm-sheet__ar{margin-top:var(--space-2xs);font-family:var(--font-display);font-size:clamp(2rem,8.4vw,2.75rem);font-weight:700;line-height:1.25;overflow-wrap:anywhere}
@@ -725,6 +781,14 @@ const CSS = `
 .qm-sheet__cal{display:inline-flex;align-items:center;gap:var(--space-2xs);font-size:var(--text-sm);color:var(--color-ink-soft);white-space:nowrap}
 .qm-sheet__cal svg{width:16px;height:16px;color:var(--color-accent)}
 .qm-sheet__note{margin-top:var(--space-sm);font-size:var(--text-xs);line-height:1.7;color:var(--color-ink-mute)}
+.qm-sheet__alg{margin-top:var(--space-md)}
+.qm-sheet__algh{font-size:var(--text-sm);font-weight:700;color:var(--color-ink-soft)}
+.qm-sheet__alg ul{display:flex;flex-wrap:wrap;gap:var(--space-xs);margin-top:var(--space-xs)}
+.qm-sheet__alg li{padding:var(--space-2xs) var(--space-sm);border-radius:999px;border:1px solid var(--color-line-accent);background:var(--color-paper-2);font-size:var(--text-sm);line-height:1.5;color:var(--color-ink)}
+/* «معسّل» tag: shisha cards use fruit/herb photos, so each one says it is a hookah flavour */
+.qm-tag{position:absolute;z-index:2;top:var(--space-xs);inset-inline-end:var(--space-xs);display:inline-flex;align-items:center;gap:var(--space-2xs);padding:var(--space-3xs) var(--space-sm);border-radius:999px;background:var(--color-accent);color:var(--color-on-accent);font-size:var(--text-xs);font-weight:800;line-height:1.5;box-shadow:0 2px 8px var(--color-shadow);pointer-events:none}
+.qm-tag svg{width:10px;height:12px;flex:none}
+.qm-tag--in{position:static;margin-inline-start:auto;box-shadow:none}
 /* English menu (LTR) */
 .qm[lang="en"] :is(.qm-head h1,.qm-sec__head,.qm-car,.qm-sheet__ar,.qm-foot__name){font-family:var(--font-latin);letter-spacing:.01em}
 .qm[lang="en"] .qm-car{font-size:1.15rem;line-height:1.25}
@@ -737,7 +801,7 @@ const CSS = `
 @keyframes qm-out{to{opacity:0;transform:translateY(28px) scale(.985)}}
 
 @media (prefers-reduced-motion:reduce){
-  .qm-lang__thumb,.qm-lang button,.qm-chip,.qm-card,.qm-ibtn,.qm-chips li.qm-chips__ind,.qm-cmedia img,.qm-sec__head::after{transition:none}
+  .qm-lang__thumb,.qm-lang button,.qm-chip,.qm-card,.qm-ibtn,.qm-chips li.qm-chips__ind,.qm-cmedia img,.qm-sec__head::after,.qm-sheet__hi{transition:none}
   .qm-chip:active,.qm-ibtn:active,.qm-card:has(.qm-open:active){transform:none}
   .qm-sec__head::after{transform:scaleX(1)}
   .qm-sheet.is-closing,.qm-sheet.is-closing::backdrop{animation:qm-fade-out 150ms linear forwards}

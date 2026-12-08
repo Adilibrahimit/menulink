@@ -69,6 +69,8 @@ export type PublicMenuItem = {
   name_ar: string;
   name_en: string | null;
   description_ar: string | null;
+  // Not in get_public_menu until migration 0089 — optional so older payloads still type-check.
+  description_en?: string | null;
   image_url: string | null;
   sort: number;
   is_chicken: boolean;

@@ -26,6 +26,9 @@ export type ThemeConfig = {
   // the original Mazaj literals so existing tenants render identically.
   heroBrandMark?: "dallah" | "coffee-cup" | "olive-branch";
   heroTaglineEn?: string | null; // explicit null hides the Latin tagline
+  // Shown to customers instead of the restaurant's name (tagline hidden) — for a menu shared by
+  // two brands (Lemonada + Nai Lounge use one QR). Admin/ops keep the real name.
+  publicName?: string;
   heroStats?: HeroStat[];
   // When true, the menu renders bilingual (English name_en under the Arabic name
   // on item cards + section headers). Defaults to false so existing tenants stay Arabic-only.
@@ -279,7 +282,8 @@ export const LEMONADA_THEME: ThemeConfig = {
   posterStyle: "default",
   menuLayout: "garden-editorial", // qr-menu port (Bona Beta / Mr Punjab look) — garden-editorial-menu.tsx
   heroBrandMark: "olive-branch",
-  heroTaglineEn: "Lemonada Gardens · Lebanese Kitchen & Garden",
+  heroTaglineEn: "Menu", // one menu for Lemonada + Nai Lounge → no brand on the customer page
+  publicName: "المنيو",
   heroStats: [
     { value: "__count__", label_ar: "قسم" },
     { value: "__items__", label_ar: "صنف" },
@@ -298,6 +302,11 @@ const THEMES: Record<string, ThemeConfig> = {
 
 export function getTheme(slug: string): ThemeConfig {
   return THEMES[slug] ?? DEFAULT_THEME;
+}
+
+export function publicRestaurant<R extends { name: string; tagline_ar: string | null }>(slug: string, r: R): R {
+  const name = getTheme(slug).publicName;
+  return name ? { ...r, name, tagline_ar: null } : r;
 }
 
 export function isDefault(theme: ThemeConfig): boolean {

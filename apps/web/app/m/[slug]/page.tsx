@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase-server";
 import { hasAddon } from "@/lib/addons";
-import { getTheme, buildCssVars } from "@/lib/themes";
+import { getTheme, buildCssVars, publicRestaurant } from "@/lib/themes";
 import { resolveDesignTokens } from "@/lib/design/resolver";
 import type { ResolveDesignTokensInput } from "@/lib/design/resolver";
 import { tokensToCssVars, googleFontsUrl } from "@/lib/design/css-vars";
@@ -29,6 +29,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const { data } = await sb.rpc("get_public_menu", { p_slug: params.slug });
   const menu = data as PublicMenu | null;
   if (!menu) return { title: "MenuLink" };
+  menu.restaurant = publicRestaurant(params.slug, menu.restaurant);
   return {
     title: `${menu.restaurant.name} · قائمة الطعام`,
     description: menu.restaurant.tagline_ar ?? `اطلب من ${menu.restaurant.name} عبر واتساب`,
@@ -53,6 +54,7 @@ export default async function CustomerMenuPage({
   const { data, error } = await sb.rpc("get_public_menu", { p_slug: params.slug });
   if (error || !data) notFound();
   const menu = data as PublicMenu;
+  menu.restaurant = publicRestaurant(params.slug, menu.restaurant);
 
   // `?table=5` from the table-QR scan. Take the first value if an array
   // sneaks through (`?table=5&table=6` → "5"). Trim whitespace.
