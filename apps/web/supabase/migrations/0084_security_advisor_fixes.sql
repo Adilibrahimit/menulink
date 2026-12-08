@@ -1,34 +1,30 @@
--- 0084 — close the two Supabase security-advisor criticals (2026-08-19)
+-- 0084 — Supabase security-advisor follow-up (written 2026-08-19, applied/decided 2026-12-08/09)
 --
--- A) The 08-17 wipe-day backups landed in `public` via CREATE TABLE AS SELECT,
---    which inherits the default anon/authenticated grants and has RLS off.
---    customers_backup holds phone/email/address → this is the PII alert.
---    Lock, don't drop: keep the safety net until the wipe is settled.
--- B) Six analytics views are SECURITY DEFINER (no security_invoker), so they
---    bypass RLS. Every reader is a server component using the caller's JWT and
---    already filters .eq(restaurant_id), but PostgREST is directly reachable:
---    any signed-in customer could GET /rest/v1/v_customer_rfm cross-tenant.
---    Base-table RLS (owns_restaurant / is_platform_admin) covers the app's
---    real access, so flipping the flag is a drop-in.
-
--- A) backups: no role but service_role touches them
+-- A) APPLIED 2026-12-08 (also recorded in 0090): the 08-17 wipe-day backup tables
+--    were created with CREATE TABLE AS, kept the default anon/authenticated grants
+--    and had RLS off. Lock, don't drop: RLS on + zero policies = service_role only.
 revoke all on public.customers_backup_20260817   from anon, authenticated;
 revoke all on public.orders_backup_20260817      from anon, authenticated;
 revoke all on public.order_items_backup_20260817 from anon, authenticated;
-
 alter table public.customers_backup_20260817   enable row level security;
 alter table public.orders_backup_20260817      enable row level security;
 alter table public.order_items_backup_20260817 enable row level security;
--- ponytail: no policies on purpose — RLS on + zero policies = service_role only
 
--- B) views obey the caller's RLS
-alter view public.v_customer_rfm            set (security_invoker = on);
-alter view public.v_customer_ltv            set (security_invoker = on);
-alter view public.v_dormant_customers       set (security_invoker = on);
-alter view public.v_top_items_per_customer  set (security_invoker = on);
-alter view public.v_top_items_per_restaurant set (security_invoker = on);
-alter view public.v_revenue_daily           set (security_invoker = on);
+-- B) DECIDED NOT TO APPLY (2026-12-09). The advisor flags six analytics views as
+--    SECURITY DEFINER, but every one ends in
+--      WHERE has_restaurant_access(restaurant_id) OR is_platform_admin()
+--    and auth.uid() inside them is the caller's, so they are not a cross-tenant leak.
+--    Measured on prod in a rolled-back transaction: a signed-in stranger reads 0
+--    rows; owner = own restaurant only; ops = all. Turning security_invoker on would
+--    change one thing only: base-table RLS on orders/customers is owner-only, so
+--    team members (cashier, branch_manager) would lose their analytics. Keep as is.
+--    alter view public.v_customer_rfm             set (security_invoker = on);
+--    alter view public.v_customer_ltv             set (security_invoker = on);
+--    alter view public.v_dormant_customers        set (security_invoker = on);
+--    alter view public.v_top_items_per_customer   set (security_invoker = on);
+--    alter view public.v_top_items_per_restaurant set (security_invoker = on);
+--    alter view public.v_revenue_daily            set (security_invoker = on);
 
--- v_tenant_engagement already has security_invoker=true; only /ops reads it
--- server-side with a staff JWT, so anon has no business holding SELECT.
+-- C) APPLIED 2026-12-09: v_tenant_engagement is read only by /ops with a staff
+--    JWT; anon saw names + zero counts. No reason to hold SELECT.
 revoke select on public.v_tenant_engagement from anon;
