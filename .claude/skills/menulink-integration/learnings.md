@@ -914,6 +914,11 @@ The cashier UI also has Family/Section types (likely 2, but untested today). Eac
 - **Friction:** wrangler v4 has no `subdomain` command and auto-answers prompts in non-interactive shells — subdomain registration must be done by the user (interactive `wrangler deploy` or dashboard).
 - **Next:** register subdomain + redeploy → Meta dev app + business verification (2–5d, start immediately) → Coexistence-onboard testbed number in dev mode → seed D1 rows → BG-7 matrix.
 
+### 2026-12-08 · LRN-2026-12-08-stale-outbox-before-bridge (confidence: high)
+- **Pattern:** a tenant with POS mapping keeps enqueueing `pos_outbox` rows long before its Bridge runs. `pos_outbox_claim` has **no age filter** and claims oldest first, so the first Bridge start would push months-old orders into the POS.
+- **Do:** at every Bridge go-live, first set that tenant's old `pending` rows to `status='skipped'` with a `last_error` note (rzrz-bukhari: 22 rows from 2026-08-17 → 2026-11-23 skipped on 2026-12-08; newer rows will need the same).
+- **Triggers:** bridge go-live, pos_outbox, pending orders, first sync, RzRz.
+
 ---
 
 ## 📝 How To Update This File
