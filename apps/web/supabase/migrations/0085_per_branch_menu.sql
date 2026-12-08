@@ -515,6 +515,7 @@ begin
             'name_ar',        mi.name_ar,
             'name_en',        mi.name_en,
             'description_ar', mi.description_ar,
+            'description_en', mi.description_en,   -- 0089 (live); keep when replacing the RPC
             'image_url',      mi.image_url,
             'sort',           mi.sort,
             'is_chicken',     mi.is_chicken,
