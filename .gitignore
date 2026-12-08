@@ -110,3 +110,6 @@ appsettings.Local.json
 # --- Local-only working trees / agent scratch ---
 /worktrees/
 /.agents/
+
+# --- Client invoices (financial docs, never push to the public repo) ---
+/invoices/
