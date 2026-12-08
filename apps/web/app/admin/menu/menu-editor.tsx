@@ -28,6 +28,7 @@ export default function MenuEditor({
   const [addItemFor, setAddItemFor] = useState<string | null>(null);
   const [nutritionOpen, setNutritionOpen] = useState<string | null>(null);
   const [modifiersOpen, setModifiersOpen] = useState<string | null>(null);
+  const [textOpen, setTextOpen] = useState<string | null>(null);
   const [unsplashItemId, setUnsplashItemId] = useState<string | null>(null);
 
   function notify(kind: "ok" | "err", text: string) {
@@ -185,6 +186,14 @@ export default function MenuEditor({
     const { error } = await sb.from("menu_items").update({ [field]: value }).eq("id", itemId);
     if (error) notify("err", error.message);
     else notify("ok", "محدّث");
+  }
+
+  // Description / English name: saved on blur, only when the text actually changed.
+  async function saveText(itemId: string, field: "description_ar" | "description_en" | "name_en", value: string, prev: string | null) {
+    const v = value.trim();
+    if (v === (prev ?? "").trim()) return;
+    await updateNutrition(itemId, field, v || null);
+    refresh();
   }
 
   async function toggleAllergen(itemId: string, current: string[] | null, key: string) {
@@ -425,6 +434,15 @@ export default function MenuEditor({
                   <button onClick={() => renameItem(it.id, it.name_ar)} className="px-2 py-1 rounded bg-neutral-100 hover:bg-neutral-200">
                     اسم
                   </button>
+                  <button
+                    onClick={() => setTextOpen(textOpen === it.id ? null : it.id)}
+                    className={
+                      "px-2 py-1 rounded " +
+                      (textOpen === it.id ? "bg-sky-100 text-sky-800" : "bg-neutral-100 hover:bg-neutral-200")
+                    }
+                  >
+                    📝 الوصف
+                  </button>
                   {it.image_url && (
                     <button onClick={() => removeImage(it.id)} className="px-2 py-1 rounded bg-neutral-100 hover:bg-neutral-200" title="إزالة الصورة">
                       صورة ✕
@@ -470,6 +488,47 @@ export default function MenuEditor({
                     onSaved={() => { notify("ok", "إضافات محدّثة"); refresh(); }}
                     onError={(msg) => notify("err", msg)}
                   />
+                )}
+
+                {/* Description / English name panel (expanded) */}
+                {textOpen === it.id && (
+                  <div className="w-full mt-2 bg-sky-50 border border-sky-200 rounded-xl p-3 space-y-2">
+                    <div>
+                      <label className="block text-[10px] text-sky-800 mb-0.5">الوصف بالعربية</label>
+                      <textarea
+                        dir="rtl"
+                        rows={2}
+                        defaultValue={it.description_ar ?? ""}
+                        onBlur={(e) => saveText(it.id, "description_ar", e.target.value, it.description_ar)}
+                        className="w-full rounded-lg border border-sky-300 bg-white px-2 py-1 text-sm outline-none focus:border-brand-primary"
+                        placeholder="مثال: قطعة دجاج مقلية مع خس وطماطم وصوص خاص"
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[10px] text-sky-800 mb-0.5">الاسم بالإنجليزية</label>
+                        <input
+                          dir="ltr"
+                          defaultValue={it.name_en ?? ""}
+                          onBlur={(e) => saveText(it.id, "name_en", e.target.value, it.name_en)}
+                          className="w-full h-8 rounded-lg border border-sky-300 bg-white px-2 text-sm outline-none focus:border-brand-primary"
+                          placeholder="e.g., Chicken Burger"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-sky-800 mb-0.5">الوصف بالإنجليزية</label>
+                        <textarea
+                          dir="ltr"
+                          rows={2}
+                          defaultValue={it.description_en ?? ""}
+                          onBlur={(e) => saveText(it.id, "description_en", e.target.value, it.description_en)}
+                          className="w-full rounded-lg border border-sky-300 bg-white px-2 py-1 text-sm outline-none focus:border-brand-primary"
+                          placeholder="e.g., Crispy fried chicken with lettuce and tomato"
+                        />
+                      </div>
+                    </div>
+                    <p className="text-[10px] text-sky-700">يُحفظ تلقائياً عند الخروج من الخانة.</p>
+                  </div>
                 )}
 
                 {/* Nutrition panel (expanded) */}

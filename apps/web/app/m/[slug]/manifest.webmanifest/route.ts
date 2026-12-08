@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase-server";
 import type { PublicMenu } from "../types";
+import { publicRestaurant } from "@/lib/themes";
 
 // Per-tenant PWA manifest. Lets each restaurant install as its own app
 // (own name, own theme color, own start_url scope). Customer "Add to Home
@@ -10,7 +11,7 @@ export async function GET(_req: Request, { params }: { params: { slug: string } 
   if (!data) return new Response(null, { status: 404 });
 
   const menu = data as PublicMenu;
-  const r = menu.restaurant;
+  const r = publicRestaurant(params.slug, menu.restaurant);
 
   // Best effort: derive a short-name (12 char cap is browser convention).
   const shortName = r.name.length > 12 ? r.name.slice(0, 12) : r.name;

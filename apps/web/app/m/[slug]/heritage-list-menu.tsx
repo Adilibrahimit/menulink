@@ -308,7 +308,28 @@ export default function HeritageListMenu({
   );
 }
 
-function BrandMark({ kind }: { kind: "dallah" | "coffee-cup" }) {
+function BrandMark({ kind }: { kind: "dallah" | "coffee-cup" | "olive-branch" }) {
+  if (kind === "olive-branch") {
+    return (
+      <svg className="mx-auto mb-3.5" width="72" height="44" viewBox="0 0 120 72" fill="none">
+        {/* stem */}
+        <path d="M 8 52 Q 60 34 112 20" stroke="var(--accent-gold)" strokeWidth="2.2" strokeLinecap="round" />
+        {/* leaves: alternating above/below the stem */}
+        {[
+          [26, 46, -30], [40, 42, 32], [54, 37, -34], [68, 33, 30], [82, 29, -36], [96, 25, 28],
+        ].map(([x, y, r], i) => (
+          <ellipse
+            key={i} cx={x} cy={y + (r < 0 ? -7 : 7)} rx="9" ry="3.6"
+            transform={`rotate(${r} ${x} ${y + (r < 0 ? -7 : 7)})`}
+            stroke="var(--accent-gold)" strokeWidth="1.8" fill="none"
+          />
+        ))}
+        {/* olives */}
+        <ellipse cx="47" cy="49" rx="3.4" ry="4.6" fill="var(--accent-gold)" opacity="0.9" />
+        <ellipse cx="75" cy="41" rx="3.4" ry="4.6" fill="var(--accent-gold)" opacity="0.9" />
+      </svg>
+    );
+  }
   if (kind === "coffee-cup") {
     return (
       <svg className="mx-auto mb-3.5" width="56" height="56" viewBox="0 0 100 100" fill="none">
