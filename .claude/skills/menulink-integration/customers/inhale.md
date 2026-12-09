@@ -1,7 +1,7 @@
 # Customer · Inhale (إنهيل)
 
 > **Slug:** `inhale`
-> **Status:** live (display-only / menu-QR), published 2026-12-10 — link sent to Samer for the client's review
+> **Status:** live (display-only / menu-QR), published 2026-12-10 — link sent to Samer for the client's review; owner login working
 > **Onboarded:** 2026-12-09 → 2026-12-10, via Samer
 > **Plan:** premium, yearly — **price not agreed yet** (no `subscriptions` row; add it when the owner names the price)
 
@@ -19,7 +19,7 @@
 
 - **Menu:** https://menulink-admin-five.vercel.app/m/inhale
 - **Restaurant id:** `c536e14e-f73e-423c-b52f-b2404f4c4194` (Supabase `dhmjrrsynfvomlzhggvu`)
-- **Owner login:** NOT created yet. The MenuLink owner runs the local `tenant/create_owner.py` and types the password himself (it creates `inhale@menulink.app` and links it). The client then sees only: اللوحة · القائمة · رمز QR · المعلومات.
+- **Owner login:** `inhale@menulink.app` — created by the MenuLink owner in the Supabase dashboard (his password) and linked to Inhale on 2026-12-10 (`restaurant_owners`, role owner). He signed in and edited a description from `/admin/menu`: it showed on the live menu. The client sees only: اللوحة · القائمة · رمز QR · المعلومات.
 
 ## 🎨 Design
 
@@ -49,6 +49,5 @@
 ## ⏭️ Open
 
 - Yearly price → insert the `subscriptions` row, then log the payment in ops.
-- Owner login (see above), then repeat the description-edit test through `/admin`.
 - Client: confirm the 158 descriptions and the 72 estimated calories; send original video files (current clips are 576 px TikTok sources) and a vector logo.
 - Not yet tested on a real iPhone or a slow connection (first visit downloads about 9 MB of video).
