@@ -14,6 +14,7 @@ import SarSymbol from "./sar-symbol";
 import { ALLERGEN_MAP } from "@/lib/allergens";
 import type { AllergenKey, PublicMenu, PublicMenuItem } from "./types";
 import type { ThemeConfig } from "@/lib/themes";
+import { QM_EXTRAS_CSS, QmHero, QmMore, QmReel, type QmClip } from "./qm-extras";
 
 type Flat = { item: PublicMenuItem; secAr: string; secEn: string | null; shisha: boolean };
 
@@ -33,7 +34,7 @@ const T = {
     view: "عرض", kcal: "سعرة", kcalLong: "سعرة حرارية", from: "من", ask: "اسأل",
     close: "إغلاق", prev: "الصنف السابق", next: "الصنف التالي", lang: "اللغة",
     count: (a: number, b: number) => `${a} من ${b}`,
-    allergen: "اسأل الموظف عن مسببات الحساسية.",
+    allergen: "اسأل الموظف عن مسببات الحساسية.", general: "الوصف عام وقد تختلف المكونات.",
     allergens: "قد يحتوي على", shisha: "معسّل",
     calNote: "يحتاج البالغون إلى ٢٠٠٠ سعرة حرارية في المتوسط يومياً وقد تختلف الاحتياجات الفردية من السعرات الحرارية من شخص لشخص. تتوفر معلومات غذائية اضافية عند الطلب.",
     photoNote: "الصور للتوضيح وقد يختلف شكل الطبق عند التقديم.",
@@ -45,7 +46,7 @@ const T = {
     view: "View", kcal: "kcal", kcalLong: "kcal", from: "from", ask: "Ask",
     close: "Close", prev: "Previous dish", next: "Next dish", lang: "Language",
     count: (a: number, b: number) => `${a} of ${b}`,
-    allergen: "Ask staff about allergens.",
+    allergen: "Ask staff about allergens.", general: "General description; ingredients may vary.",
     allergens: "May contain", shisha: "Shisha",
     calNote: "Adults need an average of 2,000 calories a day; individual needs may vary. Additional nutritional information is available on request.",
     photoNote: "Photos are for illustration; the dish may look different when served.",
@@ -82,6 +83,9 @@ function Price({ item, size, lang }: { item: PublicMenuItem; size: number; lang:
     </span>
   );
 }
+
+/* total calories: the integer when set (an admin edit wins), else the range the menu prints */
+const kcalOf = (item: PublicMenuItem) => item.calories_kcal || item.nutrition?.kcal || null;
 
 function Leaf({ size = 44 }: { size?: number }) {
   return (
@@ -423,9 +427,28 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
   const sheetAlg = it?.item.allergens?.length ? it.item.allergens : null;
   const tagEn = theme.heroTaglineEn ?? null;
   const [brandEn, lineEn] = (tagEn ?? r.name).split("·").map((x) => x.trim());
+  const sheetKcal = it ? kcalOf(it.item) : null;
+
+  /* optional extras (theme.qm): skin, video hero, clip reel — see qm-extras.tsx */
+  const qm = theme.qm;
+  const clips = (qm?.reel ?? []).flatMap((c): QmClip[] => {
+    if (c.item) {
+      const i = flat.findIndex((f) => f.item.slug === c.item);
+      if (i < 0) return [];
+      const vs = flat[i].item.variants;
+      return [{ clip: c.clip, name: nm(flat[i].item.name_ar, flat[i].item.name_en), price: vs.length === 1 ? vs[0].price : null, dish: true, go: (from: HTMLElement) => openSheet(i, from) }];
+    }
+    const sec = sections.find((s) => s.slug === c.section);
+    if (!sec) return [];
+    return [{ clip: c.clip, name: (lang === "en" ? c.en : c.ar) ?? nm(sec.name_ar, sec.name_en), price: null, dish: false, go: () => goSection(sec.id) }];
+  });
+  const mark = qm ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img className="qm-mark" src={`${qm.assets}/logo-mark.png`} width={256} height={256} alt="" />
+  ) : null;
 
   return (
-    <div ref={rootRef} className="qm" lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}>
+    <div ref={rootRef} className="qm" data-skin={qm?.skin} lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}>
       {/* only hide-for-reveal once JS is confirmed running; un-hide if the app never hydrates */}
       <script
         dangerouslySetInnerHTML={{
@@ -434,6 +457,7 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
         }}
       />
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      {qm && <style dangerouslySetInnerHTML={{ __html: QM_EXTRAS_CSS }} />}
 
       <div className="qm-col">
         <header className="qm-top">
@@ -457,10 +481,15 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
         </nav>
 
         <main>
-          <section className="qm-head" aria-labelledby="qm-h">
-            <h1 id="qm-h">{lang === "en" ? brandEn : r.name}</h1>
-            {lang === "en" ? lineEn && <p className="qm-head__line">{lineEn}</p> : r.tagline_ar && <p className="qm-head__line">{r.tagline_ar}</p>}
-          </section>
+          {qm?.heroTagline ? (
+            <QmHero assets={qm.assets} tagline={qm.heroTagline} lang={lang} />
+          ) : (
+            <section className="qm-head" aria-labelledby="qm-h">
+              <h1 id="qm-h">{lang === "en" ? brandEn : r.name}</h1>
+              {lang === "en" ? lineEn && <p className="qm-head__line">{lineEn}</p> : r.tagline_ar && <p className="qm-head__line">{r.tagline_ar}</p>}
+            </section>
+          )}
+          {qm && clips.length > 0 && <QmReel assets={qm.assets} clips={clips} lang={lang} blocked={cur !== null} />}
 
           <div className="qm-find" role="search" data-rv>
             <label className="qm-find__box">
@@ -495,7 +524,7 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src={img} alt={nm(item.name_ar, item.name_en)} loading="lazy" decoding="async" width={400} height={267} onError={fallbackToOriginal} />
                             ) : (
-                              <Leaf />
+                              mark ?? <Leaf />
                             )}
                             {isShisha && <span className="qm-tag"><Smoke />{t.shisha}</span>}
                           </div>
@@ -503,7 +532,7 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
                             <h3 className="qm-car">{nm(item.name_ar, item.name_en)}</h3>
                             <p className="qm-cmeta">
                               <span className="qm-cprice"><Price item={item} size={13} lang={lang} /></span>
-                              {item.calories_kcal ? <span className="qm-ccal"><bdi>{item.calories_kcal}</bdi> {t.kcal}</span> : null}
+                              {kcalOf(item) ? <span className="qm-ccal"><bdi>{kcalOf(item)}</bdi> {t.kcal}</span> : null}
                             </p>
                           </div>
                           <button type="button" className="qm-open" aria-label={`${t.view} ${nm(item.name_ar, item.name_en)}`} onPointerDown={() => warm(i)} onFocus={() => warm(i)} onClick={(e) => openSheet(i, e.currentTarget)} />
@@ -569,7 +598,7 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
                 </div>
               </div>
             ) : (
-              <div className="qm-sheet__nomedia"><Leaf size={56} /></div>
+              <div className="qm-sheet__nomedia">{mark ?? <Leaf size={56} />}</div>
             )}
             <div className={`qm-sheet__body${sheetImg ? "" : " is-plain"}`}>
               <p className="qm-sheet__sec" data-dv>
@@ -592,13 +621,14 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
                 ) : (
                   <span className="qm-sheet__price"><Price item={it.item} size={18} lang={lang} /></span>
                 )}
-                {it.item.calories_kcal ? (
+                {sheetKcal ? (
                   <span className="qm-sheet__cal">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.4-5.4 3.6-8.3.4 1.9 1.4 3 2.6 3.6C11.6 7 13 4.6 15.2 3c-.3 2.6.7 4.6 1.9 6.4 1.2 1.7 1.9 3.3 1.9 5.3C19 18.4 16 21 12 21z" /></svg>
-                    <span><bdi>{it.item.calories_kcal}</bdi> {t.kcalLong}</span>
+                    <span><bdi>{sheetKcal}</bdi> {t.kcalLong}</span>
                   </span>
                 ) : null}
               </div>
+              <QmMore key={it.item.id} nutrition={it.item.nutrition} lang={lang} />
               {sheetAlg && (
                 <div className="qm-sheet__alg" data-dv>
                   <p className="qm-sheet__algh">{t.allergens}</p>
@@ -609,7 +639,7 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
                   </ul>
                 </div>
               )}
-              <p className="qm-sheet__note" data-dv>{t.allergen}</p>
+              <p className="qm-sheet__note" data-dv>{qm && sheetDesc ? `${t.general} ` : ""}{t.allergen}</p>
             </div>
           </>
         )}
