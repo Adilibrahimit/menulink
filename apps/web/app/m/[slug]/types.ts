@@ -63,6 +63,13 @@ export type PublicModifierConfig = {
   notesPlaceholder: string;
 };
 
+// menu_items.nutrition_json (0091): figures a menu prints as text — a calorie RANGE ("200–240") that the integer
+// calories_kcal cannot hold, plus facts as [key, value, unit?] e.g. ["carbs","28–32","g"], ["burn","2 h 25 min"].
+export type PublicNutrition = {
+  kcal?: string | null;
+  facts?: Array<[string, string, string?]>;
+};
+
 export type PublicMenuItem = {
   id: string;
   slug: string;
@@ -76,6 +83,8 @@ export type PublicMenuItem = {
   is_chicken: boolean;
   badges: Array<{ type: string; label: string; emoji?: string }> | null;
   calories_kcal: number | null;
+  // Not in get_public_menu until migration 0091 — optional so older payloads still type-check.
+  nutrition?: PublicNutrition | null;
   sodium_mg: number | null;
   caffeine_mg: number | null;
   allergens: AllergenKey[] | null;

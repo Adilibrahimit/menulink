@@ -33,6 +33,15 @@ export type ThemeConfig = {
   // When true, the menu renders bilingual (English name_en under the Arabic name
   // on item cards + section headers). Defaults to false so existing tenants stay Arabic-only.
   bilingual?: boolean;
+  // garden-editorial extras (app/m/[slug]/qm-extras.tsx). Unset = the plain layout, as Lemonada uses it.
+  qm?: {
+    skin: string; // colour + font skin on the layout root
+    assets: string; // public folder holding hero.mp4, hero-poster.jpg, logo-word.png, logo-mark.png, reel/
+    heroTagline?: string; // set → video hero instead of the text head
+    // kitchen clips, in order. `item` = a menu item slug (opens that dish, shows its price);
+    // otherwise `section` = a category slug (scrolls there) with its own caption.
+    reel?: Array<{ clip: string; item?: string; section?: string; ar?: string; en?: string }>;
+  };
 };
 
 const DEFAULT_THEME: ThemeConfig = {
@@ -291,6 +300,60 @@ export const LEMONADA_THEME: ThemeConfig = {
   bilingual: true,
 };
 
+// Inhale — shisha lounge + specialty café, Olaya St, Riyadh. Night-green room (the wordmark's green hue)
+// with a bulb-amber accent; the layout's own tokens come from the "inhale" skin in qm-extras.tsx.
+// Clips are the lounge's own TikTok videos. A clip names a dish only when it is exactly that dish.
+export const INHALE_THEME: ThemeConfig = {
+  slug: "inhale",
+  cssVars: {
+    "--brand": "#D3B465",
+    "--bg": "#040D07",
+    "--ink": "#F3EFE2",
+    "--accent-gold": "#D3B465",
+    "--header-bg": "#040D07",
+    "--header-text": "#F3EFE2",
+    "--price-color": "#E3C98A",
+    "--card-bg": "#0C1811",
+    "--card-border": "#1D2B22",
+    "--divider": "#1D2B22",
+    "--text-secondary": "#B9B6A6",
+    "--calorie-bg": "#0C1811",
+    "--calorie-text": "#D3B465",
+    "--cta-bg": "#D3B465",
+    "--cta-text": "#0B1A10",
+  },
+  fonts: {
+    display: "Readex Pro",
+    body: "Readex Pro",
+    googleUrl: "https://fonts.googleapis.com/css2?family=Jost:wght@400;500&family=Readex+Pro:wght@400;500;700&display=swap",
+  },
+  categoryStyle: "pills",
+  menuCardStyle: "default",
+  headerStyle: "dark-navy",
+  bottomNavItems: 3,
+  cartBarStyle: "brand-default",
+  hasItemDetailSheet: false,
+  checkoutStyle: "drawer",
+  loginFlow: "default",
+  posterStyle: "default",
+  menuLayout: "garden-editorial",
+  heroTaglineEn: "Inhale",
+  bilingual: true,
+  qm: {
+    skin: "inhale",
+    assets: "/menu/inhale",
+    heroTagline: "Where Coffee Meets Calm",
+    reel: [
+      { clip: "reel-rose-matcha", item: "rose-matcha" },
+      { clip: "reel-oven", section: "manakeesh", ar: "من الفرن", en: "From the oven" },
+      { clip: "reel-mojito", section: "mojito", ar: "موهيتو", en: "Mojito" },
+      { clip: "reel-crepe", section: "crepes", ar: "كريب", en: "Crepe" },
+      { clip: "reel-v60", section: "iced-coffee", ar: "V60", en: "V60" },
+      { clip: "reel-sunset-fizz", item: "sunset-fiz" },
+    ],
+  },
+};
+
 const THEMES: Record<string, ThemeConfig> = {
   "rzrz-bukhari": RZRZ_THEME,
   "mazaj-almosafer": MAZAJ_ALMOSAFER_THEME,
@@ -298,6 +361,7 @@ const THEMES: Record<string, ThemeConfig> = {
   "coffee-secret": COFFEE_SECRET_THEME,
   "wadi-almusafir": WADI_LOUNGE_THEME,
   lemonada: LEMONADA_THEME,
+  inhale: INHALE_THEME,
 };
 
 export function getTheme(slug: string): ThemeConfig {

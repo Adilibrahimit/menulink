@@ -926,3 +926,43 @@ When you have a new learning to capture, follow these rules:
 6. **Always add a log entry** under "Reflection Log" with the date.
 
 When the file gets too long (~50 entries), consolidate: merge similar entries, archive resolved open questions to a `learnings-archive.md`, keep only active patterns here.
+
+---
+
+### 2026-12-09 · LRN-2026-12-09-hminds-public-extract (confidence: high)
+
+- **Higher Minds QR menus (menu.h-mindsqr.com) export without a login.** The public page `/restaurant/<slug>` inlines every item as `items[<id>]={json}` (name "EN-عربي" in one field, price, image, description EN + AR on separate lines, extras); category order comes from `<h1 id='subsection-N'>` + `setCurrentItemInGlow(id)` in DOM order. Photos are `/uploads/restorants/<uuid>_large.jpg` (1538x1023).
+- Plain `curl` gets 406; send a full browser User-Agent + Accept headers. `?lang=ar` returns the same data (bilingual is one field, not two locales), so missing Arabic is really missing.
+- **Calories live inside the description field** ("120-150 CALORIES 12 G CARBS … TO BURN CALORIES" in English, «السعرات الحرارية 312 سعرة حرارية» in Arabic). Parse them out before counting descriptions: on Inhale only 38 of 196 items had real description prose (85 were nutrition text, 73 empty). Owner wants the dish view to show description + total calories, the other figures folded under «المزيد».
+- Sizes are separate items ("X (SMALL)" / "X (LARGE)"), "." is used as an empty description, and one stock image can be uploaded N times under different filenames (hash the files, don't trust the count).
+- Triggers: hminds, Higher Minds, h-mindsqr, menu migration, Samer QR client, Inhale.
+
+## 📝 How To Update This File
+
+When you have a new learning to capture, follow these rules:
+
+1. **Pick the right section** (worked / failed / customer / open question / log)
+2. **Generate an ID:** `LRN-YYYY-MM-DD-<3-word-slug>` (or `OPN-` for open questions)
+3. **Assign confidence:** 
+   - `high` = directly observed multiple times, or a user correction
+   - `medium` = inferred from one observation, plausible
+   - `low` = hypothesis worth testing
+4. **Keep it short:** 2-4 lines max. Long explanations go in references/.
+5. **Add triggers:** keywords that should make this learning surface later.
+6. **Always add a log entry** under "Reflection Log" with the date.
+
+When the file gets too long (~50 entries), consolidate: merge similar entries, archive resolved open questions to a `learnings-archive.md`, keep only active patterns here.
+
+---
+
+### 2026-12-10 · LRN-2026-12-10-garden-editorial-extras (confidence: high)
+
+- **A premium menu with video = `garden-editorial` + `theme.qm`** (`app/m/[slug]/qm-extras.tsx`): skin, video hero, clip reel, folded nutrition list. Tenants without `theme.qm` render byte-identical markup — verify with a preview-vs-prod markup diff of `/m/lemonada` before any prod deploy.
+- **An unpublished tenant cannot be previewed**: `get_public_menu` returns null unless `is_published`, on every deployment. Order that worked: apply additive migration → create tenant (unpublished) → upload photos → publish → QA on the protected preview build → prod deploy.
+- **`menu-images` accepts only jpeg/png/webp (5 MB)** — videos go in `apps/web/public/menu/<slug>/`. `sw.js` now skips Range/video requests (a cached full response breaks playback on iOS).
+- **Calories printed as a range do not fit `calories_kcal` (int)** → `menu_items.nutrition_json` (0091): `{kcal: "200–240", facts: [[key, value, unit?]]}`. The layout shows the integer when set (so an admin edit wins), else the range.
+- **Check photo sizes before assuming a ratio**: Inhale's source was a mix of portrait, square and 3:2. Its skin uses a square frame with fit_photo's 800×800 files.
+- **Reel advance must follow the clip's real position** (`duration - currentTime < 0.35`), with a timer only as a fallback — a pure timer drifts and shows the first instant of the loop again.
+- Before changing `get_public_menu`, snapshot every tenant's output and compare after (script pattern: md5 of the JSON with the new key stripped).
+- **Vercel serves `public/` files with `max-age=0, must-revalidate`** — tenant video was re-validated (usually re-downloaded) on every visit. `next.config.js` `headers()` now makes `/menu/inhale/*` immutable for a year (new file name to change a file; the new header took ~30 s to reach the mp4s on the prod alias). Photos: upload with `Cache-Control: max-age=31536000` so the render endpoint answers with it, then pre-warm every photo at 400 and 800 px. Measured on Inhale: first visit 12.7 MB, second visit 0 MB of photos and video.
+- Triggers: video hero, reel, premium menu, nutrition range, garden-editorial, qm-extras, unpublished preview.

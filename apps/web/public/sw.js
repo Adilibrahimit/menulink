@@ -75,6 +75,10 @@ self.addEventListener("fetch", (event) => {
   // Only handle our own origin
   if (url.origin !== self.location.origin) return;
 
+  // Video (the menu clips under /menu/<slug>/) is fetched in byte ranges. A 206 cannot be cached, and a
+  // cached full response answered to a Range request breaks playback on iOS — let the browser handle it.
+  if (req.headers.has("range") || req.destination === "video") return;
+
   const isHtml =
     req.mode === "navigate" ||
     (req.headers.get("accept") || "").includes("text/html");
