@@ -1156,3 +1156,15 @@ Full menu pass on **Mazaj Almosafer** (`/m/mazaj-almosafer`, rid `9f19fe0d-e1fd-
 - **كيك انجليزي ماريل** — owner-described new item (English marble cake, 10 SAR, ~500 kcal, photo at `ITEMS_PHOTO/كيك انجليزي ماريل.jpeg`) — NOT added yet, awaiting go-ahead.
 - **Mazaj branch-2 menu** — still pending client's original menu + second-branch info (billing already settled, see session 9).
 - `rzrz-signature-steam` still holds the DS-13 signature-menu WIP (koko-delivery + rzrz-signature + design-library, uncommitted) — design tests ONLY on `rzrz-bukhari-test`.
+
+
+---
+
+## 📍 2026-12-10 — Inhale (10th tenant) live + video menu extras
+
+- **`/m/inhale` is live** (display-only, AR/EN): shisha lounge + café on Olaya, moved from the Higher Minds QR menu via Samer. 22 sections / 196 items, restaurant id `c536e14e-f73e-423c-b52f-b2404f4c4194`. Full record: `.claude/skills/menulink-integration/customers/inhale.md`.
+- **New optional layer on the `garden-editorial` layout — `theme.qm`** (`apps/web/app/m/[slug]/qm-extras.tsx`): colour/font skin, video hero, kitchen-clip reel, folded nutrition list. Tenants without `theme.qm` (Lemonada) render exactly as before.
+- **Migrations applied to prod:** `0091` (`menu_items.nutrition_json` + additive `nutrition` key in `get_public_menu`) and `0092` (the Inhale tenant). ⚠️ `feat/per-branch-menu`'s unapplied `0085` also redefines `get_public_menu` — it must carry `nutrition` and `description_en`.
+- **Tenant media:** videos live in `apps/web/public/menu/<slug>/` (the `menu-images` bucket takes images only) and `/menu/inhale/*` is cached immutable for a year → new file name for every changed file. `sw.js` skips Range/video requests.
+- **Merged:** PR #35 (tenant + extras + caching) and PR #36 (clips at real speed, no pause buttons). Production deploys from `main` again.
+- **Open for Inhale:** yearly price → subscription row; owner login; client confirms 158 descriptions + 72 estimated calories; original videos + vector logo; real-iPhone test.
