@@ -303,6 +303,7 @@ export const LEMONADA_THEME: ThemeConfig = {
 // Inhale — shisha lounge + specialty café, Olaya St, Riyadh. Night-green room (the wordmark's green hue)
 // with a bulb-amber accent; the layout's own tokens come from the "inhale" skin in qm-extras.tsx.
 // Clips are the lounge's own TikTok videos. A clip names a dish only when it is exactly that dish.
+// /menu/inhale/* is cached as immutable for a year: a changed clip needs a NEW file name (hence "-2").
 export const INHALE_THEME: ThemeConfig = {
   slug: "inhale",
   cssVars: {
@@ -344,12 +345,12 @@ export const INHALE_THEME: ThemeConfig = {
     assets: "/menu/inhale",
     heroTagline: "Where Coffee Meets Calm",
     reel: [
-      { clip: "reel-rose-matcha", item: "rose-matcha" },
-      { clip: "reel-oven", section: "manakeesh", ar: "من الفرن", en: "From the oven" },
+      { clip: "reel-rose-matcha-2", item: "rose-matcha" },
+      { clip: "reel-oven-2", section: "manakeesh", ar: "من الفرن", en: "From the oven" },
       { clip: "reel-mojito", section: "mojito", ar: "موهيتو", en: "Mojito" },
       { clip: "reel-crepe", section: "crepes", ar: "كريب", en: "Crepe" },
-      { clip: "reel-v60", section: "iced-coffee", ar: "V60", en: "V60" },
-      { clip: "reel-sunset-fizz", item: "sunset-fiz" },
+      { clip: "reel-v60-2", section: "iced-coffee", ar: "V60", en: "V60" },
+      { clip: "reel-sunset-fizz-2", item: "sunset-fiz" },
     ],
   },
 };
