@@ -73,6 +73,8 @@ export function QmHero({ assets, tagline, lang }: { assets: string; tagline: str
 
   return (
     <section className="qm-head qm-hero" aria-labelledby="qm-h">
+      {/* the dish photos come from the storage host: open that connection while the hero paints */}
+      {process.env.NEXT_PUBLIC_SUPABASE_URL && <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="" />}
       <div className="qm-hero__film">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="qm-hero__poster" src={`${assets}/hero-poster.jpg`} width={720} height={1280} alt="" fetchPriority="high" decoding="async" />
@@ -121,6 +123,9 @@ export function QmReel({ assets, clips, lang, blocked }: { assets: string; clips
     const vids = cards.map((c) => c.querySelector("video") as HTMLVideoElement);
     const rm = window.matchMedia("(prefers-reduced-motion: reduce)");
     let act = 0, inView = false, userPaused = rm.matches, holdUntil = 0, nextAt = 0, armed = -1, touching = 0, retryAt = 0;
+    /* first visit: six clips starting together share the connection and the one on screen waits. Start the visible
+       clip and its neighbour first; the rest start once the visible one can play through (or after 5 s). */
+    let warm = false, firstOn = 0;
     setPaused(userPaused);
 
     const isRtl = () => getComputedStyle(track).direction === "rtl";
@@ -162,9 +167,11 @@ export function QmReel({ assets, clips, lang, blocked }: { assets: string; clips
     };
     const sync = () => {
       const on = canPlay(), now = Date.now();
+      if (on && !firstOn) firstOn = now;
+      if (!warm && on && (vids[act].readyState >= 4 || now - firstOn > 5000)) warm = true;
       vids.forEach((v, i) => {
         cards[i].classList.toggle("is-on", on);
-        if (on) { if (v.paused && now >= retryAt) v.play().catch(() => { retryAt = Date.now() + 3000; }); }
+        if (on) { if ((warm || i === act || i === (act + 1) % cards.length) && v.paused && now >= retryAt) v.play().catch(() => { retryAt = Date.now() + 3000; }); }
         else if (!v.paused) v.pause();
       });
       if (touching && now - touching > 15000) touching = 0; /* a lost touchend never stalls the advance */
