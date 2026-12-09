@@ -5,8 +5,9 @@
 // First used by Inhale (shisha lounge + café, Olaya). Tenants without `theme.qm` render none of this.
 //
 // The reel is the qr-menu skill's reel (MKT-052) as React: every clip plays and loops together, a touch or
-// swipe only delays the next advance, clips pause only off-screen / hidden tab / pause button / reduced
-// motion, and a 250 ms watchdog restarts clips the browser paused. One change from the template, from the
+// swipe only delays the next advance, clips pause only off-screen / hidden tab / reduced motion, and a
+// 250 ms watchdog restarts clips the browser paused. There is no pause button, on the hero or the reel: the
+// Inhale owner wants the film always running (2026-12-10). Reduced motion still gets posters only. One change from the template, from the
 // Inhale owner's review: the strip stays on a clip until that clip ends (the template moves on every 4 s),
 // and a clip restarts when its slide comes up.
 
@@ -18,16 +19,16 @@ type Lang = "ar" | "en";
 
 const X = {
   ar: {
-    menu: "المنيو", prices: "الأسعار بالريال السعودي", pauseFilm: "إيقاف الفيديو", playFilm: "تشغيل الفيديو",
-    kitchen: "من مطبخنا", pause: "إيقاف", play: "تشغيل", slide: "شريحة", carousel: "عرض متتابع",
+    menu: "المنيو", prices: "الأسعار بالريال السعودي",
+    kitchen: "من مطبخنا", slide: "شريحة", carousel: "عرض متتابع",
     of: (a: number, b: number) => `${a} من ${b}`, details: "تفاصيل", goto: "انتقل إلى القسم",
     more: "المزيد من المعلومات",
     facts: { carbs: "كربوهيدرات", fat: "دهون", sodium: "صوديوم", caffeine: "كافيين", burn: "مدة حرق السعرات" } as Record<string, string>,
     units: { g: "غ", mg: "ملغ", h: "ساعة", min: "دقيقة", none: "بدون" } as Record<string, string>,
   },
   en: {
-    menu: "Menu", prices: "Prices in Saudi riyals", pauseFilm: "Pause the video", playFilm: "Play the video",
-    kitchen: "From our kitchen", pause: "Pause", play: "Play", slide: "slide", carousel: "carousel",
+    menu: "Menu", prices: "Prices in Saudi riyals",
+    kitchen: "From our kitchen", slide: "slide", carousel: "carousel",
     of: (a: number, b: number) => `${a} of ${b}`, details: "Details:", goto: "go to the section",
     more: "More information",
     facts: { carbs: "Carbs", fat: "Fat", sodium: "Sodium", caffeine: "Caffeine", burn: "Time to burn" } as Record<string, string>,
@@ -41,9 +42,7 @@ const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefe
 export function QmHero({ assets, tagline, lang }: { assets: string; tagline: string; lang: Lang }) {
   const t = X[lang];
   const vRef = useRef<HTMLVideoElement>(null);
-  const [state, setState] = useState<"poster" | "playing" | "paused">("poster");
-  const userPaused = useRef(false);
-  const playRef = useRef<() => void>(() => {});
+  const [on, setOn] = useState(false);
 
   useEffect(() => {
     const v = vRef.current;
@@ -51,12 +50,11 @@ export function QmHero({ assets, tagline, lang }: { assets: string; tagline: str
     if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
     let loaded = false, inView = false;
     const play = () => {
-      if (userPaused.current || !inView || document.hidden) return;
+      if (!inView || document.hidden) return;
       if (!loaded) { v.src = `${assets}/hero.mp4`; loaded = true; }
       v.play().catch(() => { /* autoplay refused (e.g. Low Power Mode): the poster stays */ });
     };
-    playRef.current = play;
-    const onPlaying = () => setState((s) => (s === "paused" ? s : "playing"));
+    const onPlaying = () => setOn(true);
     v.addEventListener("playing", onPlaying);
     const io = new IntersectionObserver((es) => { inView = es[0].isIntersecting; if (inView) play(); else v.pause(); }, { threshold: 0.05 });
     io.observe(v);
@@ -65,12 +63,6 @@ export function QmHero({ assets, tagline, lang }: { assets: string; tagline: str
     return () => { io.disconnect(); v.removeEventListener("playing", onPlaying); document.removeEventListener("visibilitychange", onVis); };
   }, [assets]);
 
-  const toggle = () => {
-    userPaused.current = !userPaused.current;
-    setState(userPaused.current ? "paused" : "playing");
-    if (userPaused.current) vRef.current?.pause(); else playRef.current();
-  };
-
   return (
     <section className="qm-head qm-hero" aria-labelledby="qm-h">
       {/* the dish photos come from the storage host: open that connection while the hero paints */}
@@ -78,14 +70,7 @@ export function QmHero({ assets, tagline, lang }: { assets: string; tagline: str
       <div className="qm-hero__film">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="qm-hero__poster" src={`${assets}/hero-poster.jpg`} width={720} height={1280} alt="" fetchPriority="high" decoding="async" />
-        <video ref={vRef} className={`qm-hero__video${state === "poster" ? "" : " is-on"}`} muted loop playsInline preload="none" width={720} height={1280} aria-hidden="true" tabIndex={-1} />
-        {state !== "poster" && (
-          <button type="button" className="qm-ibtn qm-hero__toggle" aria-pressed={state === "paused"} aria-label={state === "paused" ? t.playFilm : t.pauseFilm} onClick={toggle}>
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              {state === "paused" ? <path d="M8 5.5v13l10.5-6.5z" /> : <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />}
-            </svg>
-          </button>
-        )}
+        <video ref={vRef} className={`qm-hero__video${on ? " is-on" : ""}`} muted loop playsInline preload="none" width={720} height={1280} aria-hidden="true" tabIndex={-1} />
       </div>
       <div className="qm-hero__lock">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -111,10 +96,9 @@ export function QmReel({ assets, clips, lang, blocked }: { assets: string; clips
   const t = X[lang];
   const trackRef = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
   const blockedRef = useRef(blocked);
   blockedRef.current = blocked;
-  const ctl = useRef<{ toggle: () => void; realign: () => void }>({ toggle: () => {}, realign: () => {} });
+  const ctl = useRef<{ realign: () => void }>({ realign: () => {} });
 
   useEffect(() => {
     const track = trackRef.current;
@@ -122,11 +106,10 @@ export function QmReel({ assets, clips, lang, blocked }: { assets: string; clips
     const cards = Array.from(track.children) as HTMLElement[];
     const vids = cards.map((c) => c.querySelector("video") as HTMLVideoElement);
     const rm = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let act = 0, inView = false, userPaused = rm.matches, holdUntil = 0, nextAt = 0, armed = -1, touching = 0, retryAt = 0;
+    let act = 0, inView = false, still = rm.matches, holdUntil = 0, nextAt = 0, armed = -1, touching = 0, retryAt = 0;
     /* first visit: six clips starting together share the connection and the one on screen waits. Start the visible
        clip and its neighbour first; the rest start once the visible one can play through (or after 5 s). */
     let warm = false, firstOn = 0;
-    setPaused(userPaused);
 
     const isRtl = () => getComputedStyle(track).direction === "rtl";
     const startEdge = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return isRtl() ? r.right : r.left; };
@@ -140,7 +123,7 @@ export function QmReel({ assets, clips, lang, blocked }: { assets: string; clips
       cards.forEach((c, i) => { const d = Math.abs(startEdge(c) - o); if (d < bd) { bd = d; best = i; } });
       return best;
     };
-    const canPlay = () => inView && !userPaused && !document.hidden;
+    const canPlay = () => inView && !still && !document.hidden;   /* still = reduced motion: posters only */
     const arm = (i: number) => {
       if (i === armed) return;
       cards.forEach((c) => c.classList.remove("is-timing"));
@@ -209,13 +192,10 @@ export function QmReel({ assets, clips, lang, blocked }: { assets: string; clips
       io.observe(track);
     } else inView = true;
     document.addEventListener("visibilitychange", sync);
-    const onRm = () => { userPaused = rm.matches; setPaused(userPaused); sync(); };
+    const onRm = () => { still = rm.matches; sync(); };
     rm.addEventListener?.("change", onRm);
     const timer = window.setInterval(sync, 250);
-    ctl.current = {
-      toggle: () => { userPaused = !userPaused; setPaused(userPaused); holdUntil = Date.now() + 2000; sync(); },
-      realign: () => goTo(act, false),
-    };
+    ctl.current = { realign: () => goTo(act, false) };
     return () => {
       window.clearInterval(timer);
       window.clearTimeout(rt);
@@ -236,12 +216,6 @@ export function QmReel({ assets, clips, lang, blocked }: { assets: string; clips
     <section className="qm-reel" aria-labelledby="qm-reel-h" aria-roledescription={t.carousel}>
       <div className="qm-reel__head" data-rv>
         <h2 className="qm-reel__title" id="qm-reel-h">{t.kitchen}</h2>
-        <button type="button" className="qm-reel__toggle" onClick={() => ctl.current.toggle()}>
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            {paused ? <path d="M8 5.5v13l10.5-6.5z" /> : <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />}
-          </svg>
-          <span>{paused ? t.play : t.pause}</span>
-        </button>
       </div>
       <ul className="qm-reel__track" ref={trackRef}>
         {clips.map((c, i) => (
@@ -290,7 +264,7 @@ export function QmMore({ nutrition, lang }: { nutrition: PublicNutrition | null 
 
 /* Hallmark · component set: video hero · clip reel · "more" disclosure · genre: atmospheric
  * theme: custom "inhale" skin (night-green room from the wordmark's green, bulb-amber accent, Readex Pro + Jost)
- * pre-emit critique: P4 H4 E4 S5 R4 V3 · states: hero poster/playing/paused · reel playing/paused/held · more closed/open/absent
+ * pre-emit critique: P4 H4 E4 S5 R4 V3 · states: hero poster/playing · reel playing/held · more closed/open/absent
  * Motion: transform + opacity only; reduced motion = posters only, no advance. */
 export const QM_EXTRAS_CSS = `
 .qm[data-skin="inhale"]{
@@ -317,7 +291,6 @@ export const QM_EXTRAS_CSS = `
 .qm-hero__video.is-on{opacity:1}
 .qm-hero__film::after{content:"";position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(var(--color-shade) 0%,var(--color-shade-0) 22%,var(--color-shade-0) 44%,var(--color-shade) 78%,var(--color-paper) 96%)}
-.qm-hero__toggle{position:absolute;z-index:1;inset-block-start:var(--space-sm);inset-inline-end:var(--space-sm);background:var(--color-bar)}
 .qm-hero__lock{position:relative;margin-top:calc(-1 * var(--space-2xl));padding-inline:var(--gutter)}
 .qm-hero .qm-head__tile{width:min(58%,250px);margin:0 auto var(--space-md)}
 .qm-hero .qm-head__tile img{display:block;width:100%;height:auto}
@@ -329,9 +302,6 @@ export const QM_EXTRAS_CSS = `
 .qm-reel{padding-top:var(--space-md)}
 .qm-reel__head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);padding-inline:var(--gutter);margin-bottom:var(--space-sm)}
 .qm-reel__title{font-family:var(--font-display);font-weight:700;font-size:var(--text-xl);line-height:1.3}
-.qm-reel__toggle{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2xs);min-width:44px;min-height:44px;padding-inline:var(--space-sm);border-radius:999px;border:1px solid var(--color-line-soft);background:transparent;color:var(--color-ink-soft);font:inherit;font-size:var(--text-sm);font-weight:500;cursor:pointer;white-space:nowrap;transition:transform var(--dur-micro) var(--ease-out),border-color var(--dur-short) var(--ease-out)}
-.qm-reel__toggle svg{width:16px;height:16px;flex:none}
-.qm-reel__toggle:active{transform:scale(.97)}
 .qm-reel__track{display:flex;gap:var(--space-sm);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding-inline:var(--gutter);scroll-padding-inline:var(--gutter);scrollbar-width:none}
 .qm-reel__track::-webkit-scrollbar{display:none}
 .qm-rcard{position:relative;flex:0 0 min(74%,300px);aspect-ratio:4/5;scroll-snap-align:start;border-radius:var(--radius-md);overflow:hidden;background:var(--color-paper-3);border:1px solid var(--color-line-soft);transition:transform var(--dur-micro) var(--ease-out)}
@@ -351,7 +321,6 @@ export const QM_EXTRAS_CSS = `
 .qm-reel__dots{display:flex;justify-content:center;gap:6px;margin-top:var(--space-sm)}
 .qm-reel__dots i{width:6px;height:6px;border-radius:999px;background:var(--color-rule);transition:background-color var(--dur-short) var(--ease-out)}
 .qm-reel__dots i[data-on]{background:var(--color-accent)}
-@media (hover:hover) and (pointer:fine){.qm-reel__toggle:hover{border-color:var(--color-line-accent)}}
 
 /* "more" disclosure in the dish view */
 .qm-more{border-bottom:1px solid var(--color-line-soft)}
@@ -369,9 +338,9 @@ export const QM_EXTRAS_CSS = `
 .qm-more__tree li bdi{color:var(--color-ink);white-space:nowrap}
 
 @media (prefers-reduced-motion:reduce){
-  .qm-hero__video,.qm-hero__toggle{display:none}
-  .qm-reel__toggle,.qm-rcard,.qm-reel__dots i,.qm-more summary svg{transition:none}
-  .qm-reel__toggle:active,.qm-rcard:has(.qm-rcard__hit:active){transform:none}
+  .qm-hero__video{display:none}
+  .qm-rcard,.qm-reel__dots i,.qm-more summary svg{transition:none}
+  .qm-rcard:has(.qm-rcard__hit:active){transform:none}
   .qm-reel__track{scroll-behavior:auto}
 }
 `;
