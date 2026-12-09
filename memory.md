@@ -1167,4 +1167,14 @@ Full menu pass on **Mazaj Almosafer** (`/m/mazaj-almosafer`, rid `9f19fe0d-e1fd-
 - **Migrations applied to prod:** `0091` (`menu_items.nutrition_json` + additive `nutrition` key in `get_public_menu`) and `0092` (the Inhale tenant). ⚠️ `feat/per-branch-menu`'s unapplied `0085` also redefines `get_public_menu` — it must carry `nutrition` and `description_en`.
 - **Tenant media:** videos live in `apps/web/public/menu/<slug>/` (the `menu-images` bucket takes images only) and `/menu/inhale/*` is cached immutable for a year → new file name for every changed file. `sw.js` skips Range/video requests.
 - **Merged:** PR #35 (tenant + extras + caching) and PR #36 (clips at real speed, no pause buttons). Production deploys from `main` again.
-- **Open for Inhale:** yearly price → subscription row; owner login; client confirms 158 descriptions + 72 estimated calories; original videos + vector logo; real-iPhone test.
+- **Owner login:** `inhale@menulink.app`, linked and tested by the owner (description edit shows on the live menu).
+- **Open for Inhale:** yearly price → subscription row; client confirms 158 descriptions + 72 estimated calories; original videos + vector logo; real-iPhone test; Samer's answer on colour/template switching as a separate feature.
+
+### Working without the laptop (state on 2026-12-10)
+
+`main` on GitHub is complete for the app: every merged tenant, migration file and skill doc, and Vercel deploys production from it on every merge. What exists **only on the owner's laptop** (this repo is public, so these were kept out on purpose):
+
+- Client working folders `docs/clients/*` (source menus, photos, videos, build scripts, QR print files).
+- Local skills and tooling: `.claude/skills/qr-menu/`, `.claude/skills/menulink-photo-catalog/`.
+- Credentials: `apps/web/.env.local`, the Supabase PAT and the Vercel token. A cloud session has none of them unless the owner adds them as secrets, so it can change code and open PRs but cannot run SQL or CLI deploys.
+- Local branches never pushed: `feat/background-whatsapp-invoice-2`, `feat/digital-invoice-customer-sync`, `feat/customer-source-crm`, `feat/phase4-bridge-seam-hardening`, `chore/*`, `worktree-qr-reseller-kit`, `team-auth-wiring`, `rzrz-signature-steam` (11 commits ahead of its remote), `feat/photo-catalog-skill`, `backup/*`.
