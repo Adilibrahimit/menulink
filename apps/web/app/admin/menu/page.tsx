@@ -31,7 +31,7 @@ export default async function MenuPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="القائمة" description="أي تعديل يظهر للعملاء فوراً. الأسعار بالريال السعودي." />
+      <PageHeader title="المنيو" description="أي تعديل يظهر للعملاء فوراً. الأسعار بالريال السعودي." />
       <MenuEditor restaurantId={me.restaurant_id} initial={byCategory} />
     </div>
   );

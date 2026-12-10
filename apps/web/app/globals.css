@@ -1,3 +1,50 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Tenant admin colour roles (Material Design 3). Generated with Google's
+   material-color-utilities from MenuLink red #D32027 (SchemeFidelity primary,
+   hand-picked near-neutral surfaces); status families from tonal palettes.
+   Space-separated RGB so Tailwind opacity modifiers work (bg-primary/10).
+   Only /admin uses these (tailwind.config.ts colors); the customer menu and
+   /ops keep their own styles. DESIGN.md "Tenant admin" is the record. */
+:root {
+  --md-primary: 172 0 21;               /* #ac0015 text, switches, focus */
+  --md-on-primary: 255 255 255;
+  --md-primary-container: 211 32 39;    /* #d32027 MenuLink red: filled buttons, FAB */
+  --md-on-primary-container: 255 255 255;
+  --md-secondary-container: 255 226 222; /* #ffe2de active nav pill, selected chip */
+  --md-on-secondary-container: 126 43 39;
+
+  --md-surface: 247 244 243;            /* #f7f4f3 page */
+  --md-surface-lowest: 255 255 255;     /* cards, lists, inputs */
+  --md-surface-low: 251 249 248;
+  --md-surface-container: 240 235 234;  /* bars, tonal fills */
+  --md-surface-high: 233 227 226;       /* search field, hover */
+  --md-on-surface: 31 26 26;            /* #1f1a1a text */
+  --md-on-surface-variant: 83 74 73;    /* #534a49 secondary text */
+  --md-outline: 133 122 121;            /* #857a79 field borders, quiet icons */
+  --md-outline-variant: 220 211 209;    /* #dcd3d1 dividers */
+  --md-scrim: 18 13 13;
+
+  --md-error: 186 26 26;
+  --md-error-container: 255 218 214;
+  --md-on-error-container: 147 0 10;
+  --md-error-line: 255 180 171;
+  --md-warn: 120 90 0;
+  --md-warn-container: 255 229 178;
+  --md-on-warn-container: 90 67 0;
+  --md-warn-line: 235 193 97;
+  --md-success: 19 109 51;
+  --md-success-container: 200 243 202;
+  --md-on-success-container: 0 83 35;
+  --md-success-line: 167 209 170;
+  --md-info: 0 99 153;
+  --md-info-container: 216 234 255;
+  --md-on-info-container: 0 75 116;
+  --md-info-line: 168 202 237;
+  --md-accent: 116 75 157;
+  --md-accent-container: 244 226 255;
+  --md-on-accent-container: 91 51 131;
+  --md-accent-line: 214 189 236;
+}

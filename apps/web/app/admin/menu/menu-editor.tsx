@@ -1,5 +1,9 @@
 "use client";
 
+// Menu editor (DESIGN.md "Tenant admin"). One selected category drives both
+// layouts: chips + a list on phones, a category pane + a table at lg. A row
+// keeps the quick edits (visible switch; price inline at lg when the item has
+// one size); everything else lives in the item sheet.
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
@@ -10,20 +14,22 @@ import AddCategoryModal from "./add-category-modal";
 import ModifiersPanel from "./modifiers-panel";
 import UnsplashPicker from "./unsplash-picker";
 import { optimizeImage, fetchAndOptimize } from "./optimize-image";
-import { EmptyState, btn, inputCls, labelCls } from "../_ui/kit";
-import { useAsk } from "../_ui/dialog";
+import { EmptyState, Switch, btn, iconBtn, inputCls, labelCls } from "../_ui/kit";
+import { Modal, useAsk } from "../_ui/dialog";
+import { sar } from "../_lib/format";
+import type { Icon } from "@phosphor-icons/react";
+import { ArrowsDownUpIcon } from "@phosphor-icons/react/dist/ssr/ArrowsDownUp";
 import { CameraIcon } from "@phosphor-icons/react/dist/ssr/Camera";
 import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { CaretUpIcon } from "@phosphor-icons/react/dist/ssr/CaretUp";
+import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
+import { DotsThreeVerticalIcon } from "@phosphor-icons/react/dist/ssr/DotsThreeVertical";
 import { EyeIcon } from "@phosphor-icons/react/dist/ssr/Eye";
 import { EyeSlashIcon } from "@phosphor-icons/react/dist/ssr/EyeSlash";
-import { FireIcon } from "@phosphor-icons/react/dist/ssr/Fire";
-import { ImageSquareIcon } from "@phosphor-icons/react/dist/ssr/ImageSquare";
-import { ListPlusIcon } from "@phosphor-icons/react/dist/ssr/ListPlus";
+import { ImageIcon } from "@phosphor-icons/react/dist/ssr/Image";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr/MagnifyingGlass";
 import { PencilSimpleIcon } from "@phosphor-icons/react/dist/ssr/PencilSimple";
 import { PlusIcon } from "@phosphor-icons/react/dist/ssr/Plus";
-import { TextAlignRightIcon } from "@phosphor-icons/react/dist/ssr/TextAlignRight";
 import { TrashIcon } from "@phosphor-icons/react/dist/ssr/Trash";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 
@@ -42,15 +48,16 @@ const norm = (s: string | null | undefined) =>
     .replace(/ى/g, "ي")
     .trim();
 
-// Small toolbar button. Toggles pass `pressed`; the destructive one passes tone="danger".
-function tool(pressed?: boolean, tone?: "danger") {
-  const base = "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm font-semibold transition active:translate-y-px";
-  if (tone === "danger") return `${base} bg-red-50 text-red-700 hover:bg-red-100`;
-  return `${base} ${pressed ? "bg-brand-ink text-white" : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"}`;
-}
+// Same columns for the table head and every row at lg.
+const COLS = "lg:grid-cols-[minmax(0,1fr)_8.5rem_5rem_6rem]";
+const smallIconBtn =
+  "inline-flex h-10 w-10 items-center justify-center rounded-full text-on-surface-variant hover:bg-on-surface/[0.08] disabled:opacity-30";
 
-const iconBtn =
-  "inline-flex h-8 w-8 items-center justify-center rounded-md bg-neutral-100 text-neutral-600 hover:bg-neutral-200 disabled:opacity-30 disabled:hover:bg-neutral-100";
+function priceText(it: Item) {
+  if (it.variants.length === 0) return "بدون سعر";
+  if (it.variants.length === 1) return sar(it.variants[0].price);
+  return `من ${sar(Math.min(...it.variants.map((v) => Number(v.price))))}`;
+}
 
 export default function MenuEditor({
   restaurantId,
@@ -67,15 +74,14 @@ export default function MenuEditor({
   const [, startTransition] = useTransition();
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [addItemFor, setAddItemFor] = useState<string | null>(null);
-  const [nutritionOpen, setNutritionOpen] = useState<string | null>(null);
-  const [modifiersOpen, setModifiersOpen] = useState<string | null>(null);
-  const [textOpen, setTextOpen] = useState<string | null>(null);
   const [unsplashItemId, setUnsplashItemId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  // Long menus start collapsed so the owner sees every category at a glance.
-  const [openCats, setOpenCats] = useState<Set<string>>(
-    () => new Set(initial.length <= 2 ? initial.map((c) => c.id) : [])
-  );
+  const [selId, setSelId] = useState<string | null>(initial[0]?.id ?? null);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [catMenu, setCatMenu] = useState<string | null>(null);
+  const [sorting, setSorting] = useState(false);
+  // Switch flips at once; the server value takes over after the refresh.
+  const [shown, setShown] = useState<Record<string, boolean>>({});
 
   function notify(kind: "ok" | "err", text: string) {
     clearTimeout(toastTimer.current);
@@ -152,35 +158,26 @@ export default function MenuEditor({
   }
 
   // ---- Item mutations -----------------------------------------------------
-  async function renameItem(itemId: string, current: string) {
-    const v = await ask.form({
-      title: "تعديل اسم الصنف",
-      fields: [{ name: "name", label: "اسم الصنف", defaultValue: current }],
-      submitLabel: "حفظ",
-    });
-    if (!v || v.name === current) return;
-    const { error } = await sb.from("menu_items").update({ name_ar: v.name }).eq("id", itemId);
-    if (error) fail(error);
-    else { notify("ok", "تم حفظ الاسم"); refresh(); }
-  }
-
   async function toggleItemActive(itemId: string, current: boolean) {
+    setShown((s) => ({ ...s, [itemId]: !current }));
     const { error } = await sb.from("menu_items").update({ is_active: !current }).eq("id", itemId);
-    if (error) fail(error);
-    else { notify("ok", current ? "الصنف مخفي عن العملاء" : "الصنف ظاهر للعملاء"); refresh(); }
+    if (error) {
+      setShown((s) => ({ ...s, [itemId]: current }));
+      fail(error);
+    } else { notify("ok", current ? "الصنف مخفي عن العملاء" : "الصنف ظاهر للعملاء"); refresh(); }
   }
 
   async function deleteItem(itemId: string, name: string) {
     const ok = await ask.confirm({
       title: `حذف «${name}»؟`,
-      body: "لا يمكن التراجع. لإيقاف الصنف مؤقتاً استخدم «إخفاء».",
+      body: "لا يمكن التراجع. لإيقاف الصنف مؤقتاً أطفئ «ظاهر للعملاء».",
       confirmLabel: "احذف الصنف",
       danger: true,
     });
     if (!ok) return;
     const { error } = await sb.from("menu_items").delete().eq("id", itemId);
     if (error) fail(error, "تعذّر حذف الصنف. حاول مرة ثانية.");
-    else { notify("ok", "حُذف الصنف"); refresh(); }
+    else { setDetailId(null); notify("ok", "حُذف الصنف"); refresh(); }
   }
 
   async function uploadImage(itemId: string, file: File) {
@@ -257,12 +254,25 @@ export default function MenuEditor({
     return !error;
   }
 
-  // Description / English name: saved on blur, only when the text actually changed.
-  async function saveText(itemId: string, field: "description_ar" | "description_en" | "name_en", value: string, prev: string | null) {
-    const v = value.trim();
-    if (v === (prev ?? "").trim()) return;
-    await updateNutrition(itemId, field, v || null);
-    refresh();
+  // Text fields: saved on blur, only when the text actually changed.
+  async function saveText(
+    itemId: string,
+    field: "name_ar" | "description_ar" | "description_en" | "name_en",
+    input: HTMLInputElement | HTMLTextAreaElement,
+    prev: string | null
+  ) {
+    const saved = input.dataset.saved ?? prev ?? "";
+    const v = input.value.trim();
+    if (v === saved.trim()) return;
+    if (field === "name_ar" && !v) {
+      input.value = saved;
+      notify("err", "اسم الصنف مطلوب، رجّعنا الاسم السابق");
+      return;
+    }
+    if (await updateNutrition(itemId, field, v || null)) {
+      input.dataset.saved = v;
+      refresh();
+    }
   }
 
   async function toggleAllergen(itemId: string, current: string[] | null, key: string) {
@@ -344,79 +354,78 @@ export default function MenuEditor({
     else { notify("ok", "أُضيف الحجم"); refresh(); }
   }
 
-  // ---- Search + collapse ---------------------------------------------------
+  // ---- Selection + search ---------------------------------------------------
+  const sel = initial.find((c) => c.id === selId) ?? initial[0];
+  const selIdx = sel ? initial.indexOf(sel) : -1;
   const q = norm(query);
   const searching = q.length > 0;
-  const matches = (it: Item) => norm(it.name_ar).includes(q) || norm(it.name_en).includes(q);
-  const visible = useMemo(
+  const results = useMemo(
     () =>
       searching
-        ? initial.map((c) => ({ ...c, items: c.items.filter(matches) })).filter((c) => c.items.length > 0)
-        : initial,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [initial, q]
+        ? initial
+            .map((c) => ({ ...c, items: c.items.filter((it) => norm(it.name_ar).includes(q) || norm(it.name_en).includes(q)) }))
+            .filter((c) => c.items.length > 0)
+        : [],
+    [initial, q, searching]
   );
-  const matchCount = visible.reduce((n, c) => n + c.items.length, 0);
-  const allOpen = openCats.size === initial.length;
+  const matchCount = results.reduce((n, c) => n + c.items.length, 0);
+  const allItems = initial.flatMap((c) => c.items);
+  const detail = detailId ? allItems.find((it) => it.id === detailId) : undefined;
+  const menuCat = catMenu ? initial.find((c) => c.id === catMenu) : undefined;
+  const isShown = (it: Item) => shown[it.id] ?? it.is_active;
 
-  function toggleCat(id: string) {
-    setOpenCats((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  function pick(id: string) {
+    setSelId(id);
+    setQuery("");
+    setSorting(false);
   }
 
+  const toastEl = (
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(10rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 md:bottom-24 lg:bottom-6">
+      {toast && (
+        <p
+          role={toast.kind === "err" ? "alert" : "status"}
+          className={`pointer-events-auto flex max-w-md items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold shadow-lg ${
+            toast.kind === "ok" ? "bg-on-surface text-surface" : "bg-error text-on-primary"
+          }`}
+        >
+          {toast.text}
+          <button type="button" onClick={() => setToast(null)} aria-label="إغلاق التنبيه" className="-me-1 rounded-full p-1.5 hover:bg-surface/10">
+            <XIcon size={16} aria-hidden />
+          </button>
+        </p>
+      )}
+    </div>
+  );
+
   return (
-    <div className="space-y-4">
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2">
-        {initial.length > 0 && (
-          <div className="relative min-w-0 flex-1 basis-64">
+    // Bottom padding keeps the last row clear of the floating button on phones.
+    <div className="space-y-4 pb-16 lg:pb-0">
+      {initial.length > 0 && (
+        <div className="flex items-center gap-3">
+          <div className="relative min-w-0 flex-1">
             <MagnifyingGlassIcon
-              size={18}
+              size={22}
               aria-hidden
-              className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-neutral-400"
+              className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-on-surface-variant"
             />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="ابحث عن صنف"
-              placeholder="ابحث عن صنف بالاسم"
-              className={`${inputCls} ps-10`}
+              placeholder="ابحث عن صنف في كل المنيو"
+              className="h-14 w-full rounded-full bg-surface-high pe-5 ps-12 text-base text-on-surface outline-none transition placeholder:text-on-surface-variant focus:bg-surface-lowest focus:shadow-[inset_0_0_0_2px_rgb(var(--md-primary))]"
             />
           </div>
-        )}
-        {initial.length > 0 && (
-          <button type="button" onClick={() => setAddItemFor("*")} className={btn("primary")}>
-            <PlusIcon size={18} aria-hidden />
-            إضافة صنف
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => setShowAddCategory(true)}
-          className={btn(initial.length > 0 ? "secondary" : "primary")}
-        >
-          <ListPlusIcon size={18} aria-hidden />
-          إضافة فئة
-        </button>
-        {initial.length > 2 && !searching && (
-          <button
-            type="button"
-            onClick={() => setOpenCats(new Set(allOpen ? [] : initial.map((c) => c.id)))}
-            className={btn("ghost")}
-          >
-            {allOpen ? "اطوِ كل الفئات" : "افتح كل الفئات"}
-          </button>
-        )}
-      </div>
-
-      <p role="status" className={searching ? "text-sm text-brand-muted" : "sr-only"}>
-        {searching ? `${matchCount} صنف يطابق البحث` : ""}
-      </p>
+          <div className="hidden lg:block">
+            <button type="button" onClick={() => setAddItemFor(sel?.id ?? "*")} className={btn("primary")}>
+              <PlusIcon size={20} weight="bold" aria-hidden />
+              أضف صنف
+            </button>
+          </div>
+        </div>
+      )}
 
       {initial.length === 0 && (
         <EmptyState
@@ -429,131 +438,163 @@ export default function MenuEditor({
           }
         />
       )}
-      {searching && visible.length === 0 && (
-        <EmptyState title="ما لقينا صنف بهذا الاسم" body="جرّب جزءاً من الاسم، أو اكتبه بالإنجليزي." />
-      )}
 
-      {visible.map((c) => {
-        const ci = initial.findIndex((x) => x.id === c.id);
-        const full = initial[ci];
-        const isOpen = searching || openCats.has(c.id);
-        return (
-          <section key={c.id} className="rounded-xl border border-brand-line bg-white">
-            <header className="flex flex-wrap items-center gap-2 p-3 sm:px-4">
-              {!searching && (
-                <div className="flex gap-1">
-                  <button
-                    type="button"
-                    onClick={() => reorderCategories(ci, ci - 1)}
-                    disabled={ci === 0}
-                    aria-label={`رفع فئة ${c.name_ar}`}
-                    className={iconBtn}
-                  >
-                    <CaretUpIcon size={16} aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => reorderCategories(ci, ci + 1)}
-                    disabled={ci === initial.length - 1}
-                    aria-label={`خفض فئة ${c.name_ar}`}
-                    className={iconBtn}
-                  >
-                    <CaretDownIcon size={16} aria-hidden />
-                  </button>
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() => toggleCat(c.id)}
-                disabled={searching}
-                aria-expanded={isOpen}
-                aria-controls={`cat-${c.id}`}
-                className="flex min-h-11 min-w-0 flex-1 basis-48 items-center gap-2 rounded-md text-start"
-              >
-                <CaretDownIcon
-                  size={18}
-                  aria-hidden
-                  className={`shrink-0 text-neutral-500 transition-transform ${isOpen ? "" : "rotate-90"}`}
-                />
-                {c.emoji && <span aria-hidden className="text-lg">{c.emoji}</span>}
-                <span className={`truncate font-display font-bold ${c.is_active ? "" : "text-neutral-400 line-through"}`}>
-                  {c.name_ar}
-                </span>
-                <span className="shrink-0 text-sm text-brand-muted tabular-nums">{full.items.length} صنف</span>
-                {!c.is_active && (
-                  <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600">
-                    مخفية
-                  </span>
-                )}
+      {initial.length > 0 && (
+        <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+          {/* Category pane (lg) */}
+          <aside aria-label="الفئات" className="sticky top-20 hidden max-h-[calc(100dvh-6rem)] overflow-y-auto [scrollbar-width:thin] lg:block">
+            <div className="flex items-center justify-between ps-4">
+              <h2 className="font-display text-lg font-bold">الفئات</h2>
+              <button type="button" onClick={() => setShowAddCategory(true)} aria-label="إضافة فئة" className={iconBtn}>
+                <PlusIcon size={22} aria-hidden />
               </button>
-              <div className="flex flex-wrap gap-1.5">
-                <button type="button" onClick={() => setAddItemFor(c.id)} className={tool()}>
-                  <PlusIcon size={16} aria-hidden />
-                  صنف
-                </button>
-                <button type="button" onClick={() => renameCategory(c.id, c.name_ar)} className={tool()}>
-                  <PencilSimpleIcon size={16} aria-hidden />
-                  الاسم
-                </button>
-                <button type="button" onClick={() => toggleCategoryActive(c.id, c.is_active)} className={tool()}>
-                  {c.is_active ? <EyeSlashIcon size={16} aria-hidden /> : <EyeIcon size={16} aria-hidden />}
-                  {c.is_active ? "إخفاء" : "إظهار"}
-                </button>
+            </div>
+            <ul className="mt-1 space-y-1 pb-2">
+              {initial.map((c) => {
+                const on = !searching && c.id === sel?.id;
+                return (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      onClick={() => pick(c.id)}
+                      aria-current={on ? "true" : undefined}
+                      className={`flex h-12 w-full items-center gap-2 rounded-full px-4 text-start text-sm transition ${
+                        on
+                          ? "bg-secondary-container font-bold text-on-secondary-container"
+                          : "text-on-surface-variant hover:bg-on-surface/[0.08] hover:text-on-surface"
+                      }`}
+                    >
+                      {!c.is_active && <EyeSlashIcon size={16} aria-label="مخفية" className="shrink-0" />}
+                      <span className="min-w-0 flex-1 truncate">{c.name_ar}</span>
+                      <span className="tabular-nums">{c.items.length}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </aside>
+
+          <div className="min-w-0 space-y-4">
+            {/* Category chips (below lg) */}
+            {!searching && (
+              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:-mx-8 md:px-8 lg:hidden">
+                {initial.map((c) => {
+                  const on = c.id === sel?.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => pick(c.id)}
+                      aria-pressed={on}
+                      className={`inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition ${
+                        on
+                          ? "bg-secondary-container text-on-secondary-container"
+                          : "border border-outline-variant text-on-surface-variant hover:bg-on-surface/[0.08]"
+                      }`}
+                    >
+                      {on && <CheckIcon size={16} weight="bold" aria-hidden />}
+                      {!c.is_active && <EyeSlashIcon size={16} aria-label="مخفية" />}
+                      {c.name_ar}
+                    </button>
+                  );
+                })}
                 <button
                   type="button"
-                  onClick={() => deleteCategory(c.id, c.name_ar)}
-                  className={tool(false, "danger")}
-                  aria-label={`حذف فئة ${c.name_ar}`}
+                  onClick={() => setShowAddCategory(true)}
+                  className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-dashed border-outline px-3 text-sm font-semibold text-on-surface-variant hover:bg-on-surface/[0.08]"
                 >
-                  <TrashIcon size={16} aria-hidden />
+                  <PlusIcon size={16} aria-hidden />
+                  فئة
                 </button>
               </div>
-            </header>
-
-            {isOpen && (
-              <div id={`cat-${c.id}`} className="border-t border-brand-line px-3 sm:px-4">
-                {c.items.length === 0 ? (
-                  <p className="py-4 text-sm text-brand-muted">لا توجد أصناف في هذه الفئة بعد.</p>
-                ) : (
-                  <ul className="divide-y divide-brand-line">
-                    {c.items.map((it) => {
-                      const ii = full.items.findIndex((x) => x.id === it.id);
-                      return (
-                        itemRow(it, {
-                          canReorder: !searching,
-                          isFirst: ii === 0,
-                          isLast: ii === full.items.length - 1,
-                          onUp: () => reorderItems(full.items, ii, ii - 1),
-                          onDown: () => reorderItems(full.items, ii, ii + 1),
-                        })
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
             )}
-          </section>
-        );
-      })}
 
-      {/* Toast: fixed at the bottom so it is visible wherever the owner is editing. */}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
-        {toast && (
-          <p
-            role={toast.kind === "err" ? "alert" : "status"}
-            className={`pointer-events-auto flex max-w-md items-center gap-3 rounded-lg px-4 py-3 text-sm font-semibold text-white shadow-lg ${
-              toast.kind === "ok" ? "bg-brand-ink" : "bg-red-700"
-            }`}
-          >
-            {toast.text}
-            <button type="button" onClick={() => setToast(null)} aria-label="إغلاق التنبيه" className="-me-1 rounded p-1 hover:bg-white/10">
-              <XIcon size={16} aria-hidden />
-            </button>
-          </p>
-        )}
-      </div>
+            <p role="status" className={searching ? "text-sm text-on-surface-variant" : "sr-only"}>
+              {searching ? `${matchCount} صنف يطابق البحث` : ""}
+            </p>
+
+            {searching ? (
+              results.length === 0 ? (
+                <EmptyState title="ما لقينا صنف بهذا الاسم" body="جرّب جزءاً من الاسم، أو اكتبه بالإنجليزي." />
+              ) : (
+                results.map((c) => (
+                  <section key={c.id}>
+                    <h2 className="px-1 pb-2 text-sm font-bold text-primary">
+                      {c.name_ar} <span className="font-normal text-on-surface-variant">· {c.items.length}</span>
+                    </h2>
+                    {itemList(c.items, false)}
+                  </section>
+                ))
+              )
+            ) : (
+              sel && (
+                <section>
+                  <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1">
+                      <h2 className="truncate font-display text-xl font-bold lg:text-[28px] lg:leading-tight">{sel.name_ar}</h2>
+                      <p className="text-sm text-on-surface-variant">
+                        <span className="tabular-nums">{sel.items.length}</span> صنف
+                        {!sel.is_active && " · مخفية عن العملاء"}
+                      </p>
+                    </div>
+                    {sorting ? (
+                      <button type="button" onClick={() => setSorting(false)} className={btn("tonal", "sm")}>
+                        <CheckIcon size={18} weight="bold" aria-hidden />
+                        تم الترتيب
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setCatMenu(sel.id)}
+                        aria-label={`خيارات فئة ${sel.name_ar}`}
+                        aria-haspopup="dialog"
+                        className={iconBtn}
+                      >
+                        <DotsThreeVerticalIcon size={24} weight="bold" aria-hidden />
+                      </button>
+                    )}
+                  </div>
+                  <div className="mt-3">
+                    {sel.items.length === 0 ? (
+                      <EmptyState
+                        title="ما فيه أصناف في هذه الفئة"
+                        action={
+                          <button type="button" onClick={() => setAddItemFor(sel.id)} className={btn("primary")}>
+                            <PlusIcon size={20} weight="bold" aria-hidden />
+                            أضف صنف
+                          </button>
+                        }
+                      />
+                    ) : (
+                      itemList(sel.items, sorting)
+                    )}
+                  </div>
+                </section>
+              )
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Floating add button (phones and tablets; lg has it next to the search). */}
+      {initial.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setAddItemFor(sel?.id ?? "*")}
+          className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] end-4 z-20 inline-flex h-14 items-center gap-2 rounded-2xl bg-primary-container px-5 font-bold text-on-primary-container shadow-lg transition hover:bg-primary active:scale-[0.98] md:bottom-6 lg:hidden"
+        >
+          <PlusIcon size={22} weight="bold" aria-hidden />
+          أضف صنف
+        </button>
+      )}
+
+      {/* An open sheet sits in the top layer, so the toast goes inside it. */}
+      {!detail && !menuCat && toastEl}
 
       {ask.ui}
+
+      {menuCat && categoryMenu(menuCat)}
+      {detail && itemSheet(detail)}
 
       {showAddCategory && (
         <AddCategoryModal
@@ -591,192 +632,251 @@ export default function MenuEditor({
     </div>
   );
 
-  // One menu item. A plain render function, not a component: a component
-  // declared in here would be a new type on every render and remount each row,
-  // losing focus and half-typed prices.
-  function itemRow(
-    it: Item,
-    { canReorder, isFirst, isLast, onUp, onDown }:
-      { canReorder: boolean; isFirst: boolean; isLast: boolean; onUp: () => void; onDown: () => void }
-  ) {
-    return (
-      <li key={it.id} className="py-4">
-        <div className="flex gap-3">
-          {canReorder && (
-            <div className="flex shrink-0 flex-col gap-1">
-              <button type="button" onClick={onUp} disabled={isFirst} aria-label={`رفع ${it.name_ar}`} className={iconBtn}>
-                <CaretUpIcon size={16} aria-hidden />
-              </button>
-              <button type="button" onClick={onDown} disabled={isLast} aria-label={`خفض ${it.name_ar}`} className={iconBtn}>
-                <CaretDownIcon size={16} aria-hidden />
-              </button>
-            </div>
-          )}
+  // Plain render functions, not components: a component declared in here
+  // would be a new type on every render and remount, losing focus and
+  // half-typed prices.
 
-          {/* Photo: tap to upload, or search a stock photo */}
-          <div className="shrink-0">
-            <label className="relative flex h-16 w-16 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-brand-line bg-neutral-100 hover:border-brand-primary focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-primary">
+  function itemList(items: Item[], reorder: boolean) {
+    return (
+      <div className="overflow-hidden rounded-3xl bg-surface-lowest">
+        <div aria-hidden className={`hidden items-center gap-4 border-b border-outline-variant px-4 py-3 text-xs font-bold text-on-surface-variant lg:grid ${COLS}`}>
+          <span className="ps-16">الصنف</span>
+          <span>السعر</span>
+          <span>السعرات</span>
+          <span>{reorder ? "الترتيب" : "ظاهر"}</span>
+        </div>
+        <ul className="divide-y divide-outline-variant">
+          {items.map((it, i) => itemRow(it, reorder, i, items))}
+        </ul>
+      </div>
+    );
+  }
+
+  function itemRow(it: Item, reorder: boolean, i: number, items: Item[]) {
+    const on = isShown(it);
+    const one = it.variants.length === 1 ? it.variants[0] : null;
+    return (
+      <li key={it.id} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-1.5 pe-1 ps-2 lg:gap-4 lg:px-4 ${COLS}`}>
+        <button
+          type="button"
+          onClick={() => setDetailId(it.id)}
+          className="group flex min-w-0 items-center gap-3 rounded-2xl p-1 text-start transition hover:bg-on-surface/[0.04]"
+        >
+          {it.image_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={it.image_url} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover lg:h-12 lg:w-12" />
+          ) : (
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-surface-high text-on-surface-variant lg:h-12 lg:w-12">
+              <ImageIcon size={22} aria-hidden />
+            </span>
+          )}
+          <span className="min-w-0 flex-1">
+            <span className={`block truncate font-bold ${on ? "text-on-surface" : "text-on-surface-variant"}`}>{it.name_ar}</span>
+            <span className="block truncate text-sm text-on-surface-variant lg:hidden">
+              <span className={`tabular-nums ${it.variants.length === 0 ? "text-error" : ""}`}>{priceText(it)}</span>
+              {it.calories_kcal != null && <span className="tabular-nums"> · {it.calories_kcal} سعرة</span>}
+              {!on && " · مخفي"}
+            </span>
+          </span>
+          <PencilSimpleIcon size={18} aria-hidden className="hidden shrink-0 text-outline group-hover:text-on-surface-variant lg:block" />
+          <span className="sr-only">تعديل {it.name_ar}</span>
+        </button>
+
+        <div className="hidden lg:block">
+          {one ? (
+            <div className="flex items-center gap-2">
               <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="sr-only"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) uploadImage(it.id, f);
-                  e.target.value = "";
-                }}
+                type="number"
+                step="0.5"
+                min={0}
+                inputMode="decimal"
+                dir="ltr"
+                defaultValue={Number(one.price)}
+                aria-label={`سعر ${it.name_ar} بالريال`}
+                onBlur={(e) => updatePrice(one.id, e.currentTarget, Number(one.price))}
+                className="h-10 w-20 rounded-lg border border-outline-variant bg-surface-lowest px-3 text-base tabular-nums outline-none transition focus:border-primary focus:shadow-[inset_0_0_0_1px_rgb(var(--md-primary))]"
               />
-              <span className="sr-only">{it.image_url ? `تغيير صورة ${it.name_ar}` : `إضافة صورة ${it.name_ar}`}</span>
+              <span className="text-sm text-on-surface-variant">ر.س</span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setDetailId(it.id)}
+              className={`text-sm font-semibold underline decoration-outline-variant underline-offset-4 hover:decoration-current ${it.variants.length === 0 ? "text-error" : "text-on-surface"}`}
+            >
+              {it.variants.length === 0 ? "أضف سعراً" : `${it.variants.length} أحجام`}
+            </button>
+          )}
+        </div>
+        <div className="hidden text-sm tabular-nums text-on-surface-variant lg:block">{it.calories_kcal ?? "—"}</div>
+
+        {reorder ? (
+          <div className="flex">
+            <button type="button" onClick={() => reorderItems(items, i, i - 1)} disabled={i === 0} aria-label={`رفع ${it.name_ar}`} className={smallIconBtn}>
+              <CaretUpIcon size={20} aria-hidden />
+            </button>
+            <button type="button" onClick={() => reorderItems(items, i, i + 1)} disabled={i === items.length - 1} aria-label={`خفض ${it.name_ar}`} className={smallIconBtn}>
+              <CaretDownIcon size={20} aria-hidden />
+            </button>
+          </div>
+        ) : (
+          <Switch checked={on} onChange={() => toggleItemActive(it.id, on)} label={`ظاهر للعملاء: ${it.name_ar}`} />
+        )}
+      </li>
+    );
+  }
+
+  function categoryMenu(c: CategoryWithItems) {
+    const ci = initial.indexOf(c);
+    const close = () => setCatMenu(null);
+    const action = (I: Icon, label: string, run: () => void, opts: { disabled?: boolean; danger?: boolean } = {}) => (
+      <button
+        type="button"
+        disabled={opts.disabled}
+        onClick={() => {
+          close();
+          run();
+        }}
+        className={`flex h-14 w-full items-center gap-4 rounded-full px-4 text-start text-sm font-semibold transition hover:bg-on-surface/[0.08] disabled:pointer-events-none disabled:opacity-40 ${
+          opts.danger ? "text-error" : "text-on-surface"
+        }`}
+      >
+        <I size={22} aria-hidden />
+        {label}
+      </button>
+    );
+    return (
+      <Modal title={c.name_ar} onClose={close} width="24rem">
+        <div className="px-3 pb-4">
+          {action(PlusIcon, "أضف صنفاً لهذه الفئة", () => setAddItemFor(c.id))}
+          {action(PencilSimpleIcon, "تعديل الاسم", () => renameCategory(c.id, c.name_ar))}
+          {action(c.is_active ? EyeSlashIcon : EyeIcon, c.is_active ? "إخفاء عن العملاء" : "إظهار للعملاء", () =>
+            toggleCategoryActive(c.id, c.is_active)
+          )}
+          {action(ArrowsDownUpIcon, "ترتيب الأصناف", () => setSorting(true), { disabled: c.items.length < 2 })}
+          {action(CaretUpIcon, "نقل الفئة للأعلى", () => reorderCategories(ci, ci - 1), { disabled: ci === 0 })}
+          {action(CaretDownIcon, "نقل الفئة للأسفل", () => reorderCategories(ci, ci + 1), { disabled: ci === initial.length - 1 })}
+          {action(TrashIcon, "حذف الفئة", () => deleteCategory(c.id, c.name_ar), { danger: true })}
+        </div>
+        {toastEl}
+      </Modal>
+    );
+  }
+
+  function itemSheet(it: Item) {
+    const on = isShown(it);
+    const section = "space-y-3";
+    const heading = "font-display text-base font-bold";
+    return (
+      <Modal key={it.id} sheet title={it.name_ar} onClose={() => setDetailId(null)}>
+        <div className="space-y-7 px-5 pb-10 pt-2">
+          {/* Photo */}
+          <div>
+            <div className="aspect-[4/3] overflow-hidden rounded-3xl bg-surface-high">
               {it.image_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={it.image_url} alt="" className="h-full w-full object-cover" />
               ) : (
-                <CameraIcon size={24} aria-hidden className="text-neutral-400" />
-              )}
-            </label>
-            <button
-              type="button"
-              onClick={() => setUnsplashItemId(it.id)}
-              className="mt-1 flex h-8 w-16 items-center justify-center gap-1 rounded-md text-xs font-semibold text-brand-primary hover:bg-red-50"
-            >
-              <MagnifyingGlassIcon size={14} aria-hidden />
-              صورة
-            </button>
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`font-semibold [overflow-wrap:anywhere] ${it.is_active ? "" : "text-neutral-400 line-through"}`}>
-                {it.name_ar}
-              </span>
-              {!it.is_active && (
-                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600">مخفي</span>
-              )}
-            </div>
-            {it.description_ar && (
-              <p className="mt-0.5 line-clamp-2 text-sm leading-relaxed text-brand-muted">{it.description_ar}</p>
-            )}
-
-            {/* Sizes and prices: price saves when the field loses focus */}
-            <div className="mt-2 flex flex-wrap gap-2">
-              {it.variants.map((v) => {
-                const label = v.variant_label_ar || "السعر";
-                return (
-                  <div key={v.id} className="flex h-10 items-center gap-1.5 rounded-md border border-brand-line bg-neutral-50 ps-2.5 pe-1">
-                    <button
-                      type="button"
-                      onClick={() => renameVariant(v.id, v.variant_label_ar || "")}
-                      className="text-sm font-semibold text-neutral-700 hover:text-brand-primary"
-                      aria-label={`تعديل اسم ${label}`}
-                    >
-                      {label}
-                    </button>
-                    <input
-                      type="number"
-                      step="0.5"
-                      min={0}
-                      inputMode="decimal"
-                      dir="ltr"
-                      defaultValue={Number(v.price)}
-                      aria-label={`سعر ${label} بالريال`}
-                      onBlur={(e) => updatePrice(v.id, e.currentTarget, Number(v.price))}
-                      className="h-8 w-20 rounded border border-neutral-300 bg-white px-2 text-base tabular-nums outline-none focus:border-brand-primary"
-                    />
-                    <span className="text-sm text-brand-muted">ر.س</span>
-                    <button
-                      type="button"
-                      onClick={() => deleteVariant(v.id, label)}
-                      aria-label={`حذف ${label}`}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded text-neutral-500 hover:bg-red-50 hover:text-red-700"
-                    >
-                      <XIcon size={14} aria-hidden />
-                    </button>
+                <div className="grid h-full place-items-center text-on-surface-variant">
+                  <div className="text-center text-sm">
+                    <ImageIcon size={40} aria-hidden className="mx-auto" />
+                    <p className="mt-2">ما فيه صورة لهذا الصنف</p>
                   </div>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => addVariant(it.id, it.variants.length)}
-                className="inline-flex h-10 items-center gap-1 rounded-md border border-dashed border-neutral-300 px-3 text-sm font-semibold text-neutral-700 hover:border-brand-primary hover:text-brand-primary"
-              >
-                <PlusIcon size={14} aria-hidden />
-                حجم أو نوع
+                </div>
+              )}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <label className={`${btn("tonal", "sm")} cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary`}>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) uploadImage(it.id, f);
+                    e.target.value = "";
+                  }}
+                />
+                <CameraIcon size={18} aria-hidden />
+                {it.image_url ? "تغيير الصورة" : "رفع صورة"}
+              </label>
+              <button type="button" onClick={() => setUnsplashItemId(it.id)} className={btn("secondary", "sm")}>
+                <MagnifyingGlassIcon size={18} aria-hidden />
+                ابحث عن صورة
               </button>
+              {it.image_url && (
+                <button type="button" onClick={() => removeImage(it.id)} className={btn("ghost", "sm")}>
+                  إزالة
+                </button>
+              )}
             </div>
           </div>
-        </div>
 
-        {/* Item actions */}
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          <button type="button" onClick={() => renameItem(it.id, it.name_ar)} className={tool()}>
-            <PencilSimpleIcon size={16} aria-hidden />
-            الاسم
-          </button>
-          <button
-            type="button"
-            aria-pressed={textOpen === it.id}
-            onClick={() => setTextOpen(textOpen === it.id ? null : it.id)}
-            className={tool(textOpen === it.id)}
-          >
-            <TextAlignRightIcon size={16} aria-hidden />
-            الوصف
-          </button>
-          <button
-            type="button"
-            aria-pressed={nutritionOpen === it.id}
-            onClick={() => setNutritionOpen(nutritionOpen === it.id ? null : it.id)}
-            className={tool(nutritionOpen === it.id)}
-          >
-            <FireIcon size={16} aria-hidden />
-            السعرات{it.calories_kcal != null && <span className="font-normal tabular-nums">{` ${it.calories_kcal}`}</span>}
-          </button>
-          <button
-            type="button"
-            aria-pressed={modifiersOpen === it.id}
-            onClick={() => setModifiersOpen(modifiersOpen === it.id ? null : it.id)}
-            className={tool(modifiersOpen === it.id)}
-          >
-            <ListPlusIcon size={16} aria-hidden />
-            الإضافات
-            {it.modifiers_json && (
-              <>
-                <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-brand-primary" />
-                <span className="sr-only">(مفعّلة)</span>
-              </>
-            )}
-          </button>
-          <button type="button" onClick={() => toggleItemActive(it.id, it.is_active)} className={tool()}>
-            {it.is_active ? <EyeSlashIcon size={16} aria-hidden /> : <EyeIcon size={16} aria-hidden />}
-            {it.is_active ? "إخفاء" : "إظهار"}
-          </button>
-          {it.image_url && (
-            <button type="button" onClick={() => removeImage(it.id)} className={tool()}>
-              <ImageSquareIcon size={16} aria-hidden />
-              إزالة الصورة
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => deleteItem(it.id, it.name_ar)}
-            className={tool(false, "danger")}
-            aria-label={`حذف ${it.name_ar}`}
-          >
-            <TrashIcon size={16} aria-hidden />
-          </button>
-        </div>
+          {/* Visible */}
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-lowest py-1 pe-1 ps-4">
+            <div>
+              <div className="font-semibold">ظاهر للعملاء</div>
+              <div className="text-sm text-on-surface-variant">{on ? "يظهر في المنيو" : "مخفي عن المنيو"}</div>
+            </div>
+            <Switch checked={on} onChange={() => toggleItemActive(it.id, on)} label="ظاهر للعملاء" />
+          </div>
 
-        {modifiersOpen === it.id && (
-          <ModifiersPanel
-            itemId={it.id}
-            initial={it.modifiers_json}
-            onSaved={() => { notify("ok", "تم حفظ الإضافات"); refresh(); }}
-            onError={(msg) => fail(msg)}
-          />
-        )}
+          {/* Name + prices */}
+          <div className={section}>
+            <div>
+              <label htmlFor={`name-ar-${it.id}`} className={labelCls}>اسم الصنف</label>
+              <input
+                id={`name-ar-${it.id}`}
+                dir="rtl"
+                defaultValue={it.name_ar}
+                onBlur={(e) => saveText(it.id, "name_ar", e.currentTarget, it.name_ar)}
+                className={inputCls}
+              />
+            </div>
+            <fieldset>
+              <legend className={labelCls}>الأسعار</legend>
+              <div className="space-y-2">
+                {it.variants.map((v) => {
+                  const label = v.variant_label_ar || "السعر";
+                  return (
+                    <div key={v.id} className="flex items-center gap-2 rounded-2xl bg-surface-lowest py-1.5 pe-1.5 ps-4">
+                      <button
+                        type="button"
+                        onClick={() => renameVariant(v.id, v.variant_label_ar || "")}
+                        aria-label={`تعديل اسم ${label}`}
+                        className="min-w-0 flex-1 truncate text-start text-sm font-semibold hover:text-primary"
+                      >
+                        {label}
+                      </button>
+                      <input
+                        type="number"
+                        step="0.5"
+                        min={0}
+                        inputMode="decimal"
+                        dir="ltr"
+                        defaultValue={Number(v.price)}
+                        aria-label={`سعر ${label} بالريال`}
+                        onBlur={(e) => updatePrice(v.id, e.currentTarget, Number(v.price))}
+                        className="h-11 w-24 rounded-xl border border-outline-variant bg-surface-lowest px-3 text-base tabular-nums outline-none transition focus:border-primary focus:shadow-[inset_0_0_0_1px_rgb(var(--md-primary))]"
+                      />
+                      <span className="text-sm text-on-surface-variant">ر.س</span>
+                      <button type="button" onClick={() => deleteVariant(v.id, label)} aria-label={`حذف ${label}`} className={smallIconBtn}>
+                        <XIcon size={18} aria-hidden />
+                      </button>
+                    </div>
+                  );
+                })}
+                <button type="button" onClick={() => addVariant(it.id, it.variants.length)} className={btn("secondary", "sm")}>
+                  <PlusIcon size={18} aria-hidden />
+                  حجم أو نوع
+                </button>
+              </div>
+            </fieldset>
+          </div>
 
-        {/* Description / English name */}
-        {textOpen === it.id && (
-          <div className="mt-3 space-y-3 rounded-xl border border-brand-line bg-neutral-50 p-4">
+          {/* Description / English */}
+          <div className={section}>
+            <h2 className={heading}>الوصف</h2>
             <div>
               <label htmlFor={`desc-ar-${it.id}`} className={labelCls}>الوصف بالعربية</label>
               <textarea
@@ -784,47 +884,44 @@ export default function MenuEditor({
                 dir="rtl"
                 rows={2}
                 defaultValue={it.description_ar ?? ""}
-                onBlur={(e) => saveText(it.id, "description_ar", e.target.value, it.description_ar)}
-                className={`${inputCls} h-auto py-2`}
+                onBlur={(e) => saveText(it.id, "description_ar", e.currentTarget, it.description_ar)}
+                className={`${inputCls} h-auto py-3`}
                 placeholder="مثال: قطعة دجاج مقلية مع خس وطماطم وصوص خاص"
               />
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor={`name-en-${it.id}`} className={labelCls}>الاسم بالإنجليزية</label>
-                <input
-                  id={`name-en-${it.id}`}
-                  dir="ltr"
-                  defaultValue={it.name_en ?? ""}
-                  onBlur={(e) => saveText(it.id, "name_en", e.target.value, it.name_en)}
-                  className={inputCls}
-                  placeholder="e.g., Chicken Burger"
-                />
-              </div>
-              <div>
-                <label htmlFor={`desc-en-${it.id}`} className={labelCls}>الوصف بالإنجليزية</label>
-                <textarea
-                  id={`desc-en-${it.id}`}
-                  dir="ltr"
-                  rows={2}
-                  defaultValue={it.description_en ?? ""}
-                  onBlur={(e) => saveText(it.id, "description_en", e.target.value, it.description_en)}
-                  className={`${inputCls} h-auto py-2`}
-                  placeholder="e.g., Crispy fried chicken with lettuce and tomato"
-                />
-              </div>
+            <div>
+              <label htmlFor={`name-en-${it.id}`} className={labelCls}>الاسم بالإنجليزية</label>
+              <input
+                id={`name-en-${it.id}`}
+                dir="ltr"
+                defaultValue={it.name_en ?? ""}
+                onBlur={(e) => saveText(it.id, "name_en", e.currentTarget, it.name_en)}
+                className={inputCls}
+                placeholder="e.g., Chicken Burger"
+              />
             </div>
-            <p className="text-sm text-brand-muted">يُحفظ تلقائياً عند الخروج من الخانة.</p>
+            <div>
+              <label htmlFor={`desc-en-${it.id}`} className={labelCls}>الوصف بالإنجليزية</label>
+              <textarea
+                id={`desc-en-${it.id}`}
+                dir="ltr"
+                rows={2}
+                defaultValue={it.description_en ?? ""}
+                onBlur={(e) => saveText(it.id, "description_en", e.currentTarget, it.description_en)}
+                className={`${inputCls} h-auto py-3`}
+                placeholder="e.g., Crispy fried chicken with lettuce and tomato"
+              />
+            </div>
+            <p className="text-sm text-on-surface-variant">يُحفظ تلقائياً عند الخروج من الخانة.</p>
           </div>
-        )}
 
-        {/* Nutrition (SFDA) */}
-        {nutritionOpen === it.id && (
-          <div className="mt-3 space-y-4 rounded-xl border border-brand-line bg-neutral-50 p-4">
+          {/* Nutrition (SFDA) */}
+          <div className={section}>
+            <h2 className={heading}>القيم الغذائية</h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {(
                 [
-                  ["calories_kcal", "السعرات الحرارية", it.calories_kcal, "مثال: 350"],
+                  ["calories_kcal", "السعرات", it.calories_kcal, "مثال: 350"],
                   ["sodium_mg", "الصوديوم (ملغ)", it.sodium_mg, "مثال: 1500"],
                   ["caffeine_mg", "الكافيين (ملغ)", it.caffeine_mg, "للمشروبات"],
                 ] as const
@@ -853,10 +950,9 @@ export default function MenuEditor({
                 </div>
               ))}
             </div>
-
             <fieldset>
               <legend className={labelCls}>مسببات الحساسية (هيئة الغذاء والدواء)</legend>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {ALLERGENS.map((a) => {
                   const active = (it.allergens_json ?? []).includes(a.key);
                   return (
@@ -865,12 +961,13 @@ export default function MenuEditor({
                       type="button"
                       aria-pressed={active}
                       onClick={() => toggleAllergen(it.id, it.allergens_json, a.key)}
-                      className={`inline-flex h-9 items-center rounded-full border px-3 text-sm font-semibold transition ${
+                      className={`inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition ${
                         active
-                          ? "border-brand-ink bg-brand-ink text-white"
-                          : "border-neutral-300 bg-white text-neutral-700 hover:border-neutral-400"
+                          ? "bg-secondary-container text-on-secondary-container"
+                          : "border border-outline-variant text-on-surface-variant hover:bg-on-surface/[0.08]"
                       }`}
                     >
+                      {active && <CheckIcon size={16} weight="bold" aria-hidden />}
                       {a.label_ar}
                     </button>
                   );
@@ -878,8 +975,35 @@ export default function MenuEditor({
               </div>
             </fieldset>
           </div>
-        )}
-      </li>
+
+          {/* Modifiers */}
+          <details className="group rounded-2xl bg-surface-lowest" open={!!it.modifiers_json}>
+            <summary className="flex h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 font-display text-base font-bold [&::-webkit-details-marker]:hidden">
+              <span>
+                الإضافات
+                <span className="ms-2 font-sans text-sm font-normal text-on-surface-variant">
+                  {it.modifiers_json ? "مفعّلة" : "اختيارية: جبن إضافي، بدون بصل…"}
+                </span>
+              </span>
+              <CaretDownIcon size={20} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="px-4 pb-4">
+              <ModifiersPanel
+                itemId={it.id}
+                initial={it.modifiers_json}
+                onSaved={() => { notify("ok", "تم حفظ الإضافات"); refresh(); }}
+                onError={(msg) => fail(msg)}
+              />
+            </div>
+          </details>
+
+          <button type="button" onClick={() => deleteItem(it.id, it.name_ar)} className={btn("danger")}>
+            <TrashIcon size={18} aria-hidden />
+            حذف الصنف
+          </button>
+        </div>
+        {toastEl}
+      </Modal>
     );
   }
 }
