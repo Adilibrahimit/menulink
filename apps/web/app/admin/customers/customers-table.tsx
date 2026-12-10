@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { segmentLabel } from "../_lib/segments";
+import { BellIcon } from "@phosphor-icons/react/dist/ssr/Bell";
+import { CheckCircleIcon } from "@phosphor-icons/react/dist/ssr/CheckCircle";
 
 type Row = {
   customer_id: string;
@@ -30,12 +32,12 @@ const SORT_LABEL: Record<SortKey, string> = {
 };
 
 const SEG_STYLE: Record<string, string> = {
-  Champion: "bg-amber-100 text-amber-900 border-amber-300",
-  Loyal:    "bg-green-100 text-green-900 border-green-300",
-  New:      "bg-sky-100 text-sky-900 border-sky-300",
-  "At-Risk":"bg-orange-100 text-orange-900 border-orange-300",
-  Lost:     "bg-rose-100 text-rose-900 border-rose-300",
-  Prospect: "bg-neutral-100 text-neutral-700 border-neutral-300",
+  Champion: "bg-accent-container text-on-accent-container border-accent-line",
+  Loyal:    "bg-success-container text-on-success-container border-success-line",
+  New:      "bg-info-container text-on-info-container border-info-line",
+  "At-Risk":"bg-warn-container text-on-warn-container border-warn-line",
+  Lost:     "bg-error-container text-on-error-container border-error-line",
+  Prospect: "bg-surface-container text-on-surface-variant border-outline-variant",
 };
 
 function digitsOnly(s: string): string {
@@ -89,17 +91,17 @@ export default function CustomersTable({
   return (
     <div className="space-y-3">
       {/* Toolbar */}
-      <div className="bg-white border border-neutral-200 rounded-xl p-3 flex flex-wrap items-center gap-3">
+      <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-3 flex flex-wrap items-center gap-3">
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="ابحث بالاسم أو الجوال…"
-          className="flex-1 min-w-[180px] h-9 px-3 rounded-lg border border-neutral-200 outline-none focus:border-brand-primary text-sm"
+          className="flex-1 min-w-[180px] h-9 px-3 rounded-lg border border-outline-variant outline-none focus:border-primary text-sm"
         />
         <select
           value={sort}
           onChange={(e) => setSort(e.target.value as SortKey)}
-          className="h-9 px-2 rounded-lg border border-neutral-200 outline-none focus:border-brand-primary text-sm bg-white"
+          className="h-9 px-2 rounded-lg border border-outline-variant outline-none focus:border-primary text-sm bg-surface-lowest"
         >
           {Object.entries(SORT_LABEL).map(([k, v]) => (
             <option key={k} value={k}>{v}</option>
@@ -108,39 +110,39 @@ export default function CustomersTable({
         <select
           value={segFilter}
           onChange={(e) => setSegFilter(e.target.value)}
-          className="h-9 px-2 rounded-lg border border-neutral-200 outline-none focus:border-brand-primary text-sm bg-white"
+          className="h-9 px-2 rounded-lg border border-outline-variant outline-none focus:border-primary text-sm bg-surface-lowest"
         >
           <option value="">كل الشرائح</option>
           {Object.keys(SEG_STYLE).map((s) => (
             <option key={s} value={s}>{segmentLabel(s)}</option>
           ))}
         </select>
-        <span className="text-xs text-neutral-500">
+        <span className="text-xs text-on-surface-variant">
           {visible.length} من {rows.length}
         </span>
         <div className="flex-1" />
         {pushEnabled && (
           <button
             onClick={() => setBroadcastOpen(true)}
-            className="px-3 h-9 inline-flex items-center rounded-lg bg-blue-600 text-white text-sm font-semibold hover:opacity-90"
+            className="px-3 h-9 inline-flex items-center gap-1.5 rounded-lg bg-info text-white text-sm font-semibold hover:opacity-90"
           >
-            🔔 إرسال إشعار {segFilter ? `(${segFilter})` : ""}
+            <BellIcon size={16} aria-hidden /> إرسال إشعار {segFilter ? `(${segFilter})` : ""}
           </button>
         )}
         {excelEnabled && (
           <a
             href="/api/admin/export/customers"
-            className="px-3 h-9 inline-flex items-center rounded-lg bg-[#1B4332] text-white text-sm font-semibold hover:opacity-90"
+            className="px-4 h-10 inline-flex items-center rounded-full bg-secondary-container text-on-secondary-container text-sm font-semibold hover:opacity-90"
           >
-            📊 تنزيل Excel
+            تنزيل Excel
           </a>
         )}
       </div>
 
       {/* Table */}
-      <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden">
+      <div className="bg-surface-lowest border border-outline-variant rounded-2xl overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="bg-neutral-50 text-neutral-600">
+          <thead className="bg-surface-low text-on-surface-variant">
             <tr>
               <Th>العميل</Th>
               <Th>الجوال</Th>
@@ -151,13 +153,13 @@ export default function CustomersTable({
               <Th>آخر طلب</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-100">
+          <tbody className="divide-y divide-outline-variant">
             {visible.map((r) => (
-              <tr key={r.customer_id} className="hover:bg-neutral-50">
+              <tr key={r.customer_id} className="hover:bg-surface-low">
                 <Td>{r.name ?? "—"}</Td>
                 <Td>
                   <a
-                    className="text-brand-primary hover:underline"
+                    className="text-primary hover:underline"
                     href={`https://wa.me/${r.phone.replace(/\D/g, "")}`}
                     target="_blank"
                     rel="noreferrer"
@@ -168,7 +170,7 @@ export default function CustomersTable({
                 <Td>
                   {r.segment && (
                     <span
-                      className={`text-xs px-2 py-0.5 rounded-full border ${SEG_STYLE[r.segment] ?? "bg-neutral-100 border-neutral-200"}`}
+                      className={`text-xs px-2 py-0.5 rounded-full border ${SEG_STYLE[r.segment] ?? "bg-surface-container border-outline-variant"}`}
                     >
                       {segmentLabel(r.segment)}
                     </span>
@@ -182,7 +184,7 @@ export default function CustomersTable({
             ))}
             {visible.length === 0 && (
               <tr>
-                <td colSpan={7} className="py-6 text-center text-neutral-500">
+                <td colSpan={7} className="py-6 text-center text-on-surface-variant">
                   {rows.length === 0 ? "لا يوجد عملاء بعد." : "لا توجد نتائج مطابقة."}
                 </td>
               </tr>
@@ -239,25 +241,25 @@ function BroadcastModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" dir="rtl">
-      <div onClick={onClose} className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-      <div className="relative bg-white rounded-2xl shadow-xl p-6 w-full max-w-md space-y-4">
-        <h2 className="text-lg font-extrabold text-neutral-900" style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}>
-          🔔 إرسال إشعار Push
+      <div onClick={onClose} className="absolute inset-0 bg-scrim/50 backdrop-blur-sm" />
+      <div className="relative bg-surface-lowest rounded-3xl shadow-xl p-6 w-full max-w-md space-y-4">
+        <h2 className="text-lg font-extrabold text-on-surface" style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}>
+          إرسال إشعار Push
         </h2>
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-on-surface-variant">
           {segment ? `الشريحة: ${segmentLabel(segment)} · ` : "كل العملاء · "}
           {customerCount} عميل
         </p>
 
         {result ? (
           <div className="text-center space-y-3 py-4">
-            <div className="text-4xl">✅</div>
-            <p className="text-sm font-bold text-green-800">
+            <CheckCircleIcon size={40} className="mx-auto text-success" aria-hidden />
+            <p className="text-sm font-bold text-on-success-container">
               تم الإرسال: {result.sent} · فشل: {result.failed}
             </p>
             <button
               onClick={onClose}
-              className="h-10 px-6 rounded-xl bg-neutral-100 text-neutral-700 text-sm font-bold hover:bg-neutral-200"
+              className="h-10 px-6 rounded-2xl bg-surface-container text-on-surface-variant text-sm font-bold hover:bg-surface-high"
             >
               إغلاق
             </button>
@@ -270,7 +272,7 @@ function BroadcastModal({
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="عنوان الإشعار"
                 maxLength={60}
-                className="w-full h-10 px-3 rounded-lg border border-neutral-200 outline-none focus:border-blue-400 text-sm"
+                className="w-full h-10 px-3 rounded-lg border border-outline-variant outline-none focus:border-info-line text-sm"
               />
               <textarea
                 value={body}
@@ -278,21 +280,21 @@ function BroadcastModal({
                 placeholder="نص الرسالة…"
                 maxLength={200}
                 rows={3}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-200 outline-none focus:border-blue-400 text-sm resize-none"
+                className="w-full px-3 py-2 rounded-lg border border-outline-variant outline-none focus:border-info-line text-sm resize-none"
               />
             </div>
             {title.trim() && body.trim() && (
-              <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-3">
-                <p className="text-[11px] text-neutral-400 mb-1">معاينة</p>
-                <p className="text-sm font-bold text-neutral-900">{title}</p>
-                <p className="text-xs text-neutral-600 mt-0.5">{body}</p>
+              <div className="bg-surface-low border border-outline-variant rounded-2xl p-3">
+                <p className="text-[11px] text-outline mb-1">معاينة</p>
+                <p className="text-sm font-bold text-on-surface">{title}</p>
+                <p className="text-xs text-on-surface-variant mt-0.5">{body}</p>
               </div>
             )}
             <div className="flex gap-2">
               <button
                 onClick={send}
                 disabled={sending || !title.trim() || !body.trim()}
-                className="flex-1 h-11 rounded-xl bg-blue-600 text-white font-extrabold disabled:opacity-50 active:translate-y-px"
+                className="flex-1 h-11 rounded-2xl bg-info text-white font-extrabold disabled:opacity-50 active:translate-y-px"
                 style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}
               >
                 {sending ? "جاري الإرسال..." : "إرسال"}
@@ -300,7 +302,7 @@ function BroadcastModal({
               <button
                 onClick={onClose}
                 disabled={sending}
-                className="h-11 px-4 rounded-xl bg-neutral-100 text-neutral-700 text-sm font-bold hover:bg-neutral-200"
+                className="h-11 px-4 rounded-2xl bg-surface-container text-on-surface-variant text-sm font-bold hover:bg-surface-high"
               >
                 إلغاء
               </button>

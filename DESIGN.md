@@ -11,7 +11,7 @@ MenuLink ships **three distinct surfaces**, each with its own atmosphere. When p
 | Surface | URL pattern | Atmosphere |
 |---|---|---|
 | **Customer PWA** | `menulink-eight.vercel.app/`, future `koko.menulink.app` | Warm, food-app, brand-driven, Arabic-first. **Per-tenant brand colors** override the defaults at runtime. |
-| **Tenant Admin** | `menulink-admin-five.vercel.app/admin/*` | Clean editorial software. Light theme. The owner's operations cockpit. |
+| **Tenant Admin** | `menulink-admin-five.vercel.app/admin/*` | Material 3 app, light, seeded from MenuLink red. Phone app on mobile (bottom bar, sheets), workbench on desktop (rail, panes). See §2 "Tenant Admin". |
 | **Platform Ops** | `menulink-admin-five.vercel.app/ops/*` | Dark professional cockpit. Distinct on purpose — visually communicates "you are now in the platform layer, not the tenant layer." |
 | **Marketing** | `menulink-admin-five.vercel.app/` (root) | Editorial landing. Same palette family as the Customer PWA. |
 
@@ -43,10 +43,27 @@ Phrase to keep in mind when designing: *"A relaxed Riyadh evening — confident,
 - **Hot Chili** (`#EF4444`) — "حار" badge (heat indicator). Static — independent of tenant brand.
 - **Saudi Green** (`#22C55E`) — "متاح الآن" / live status pill. Used sparingly.
 
-### Tenant Admin (Light surface)
-Same base as Customer PWA. The admin reuses **Cream Canvas** as its bg-brand-bg, white cards, brand-primary CTAs, but adds:
-- **Banner Amber** (`#FEF3C7` bg, `#92400E` text) — `pending_payment` subscription state.
-- **Banner Red** (`#FEE2E2` bg, `#991B1B` text) — `overdue` / `cancelled` subscription state.
+### Tenant Admin (Material 3, light surface)
+Rebuilt 2026-12 on **Material Design 3**, seeded from MenuLink red `#D32027` with `@material/material-color-utilities`. The roles are CSS variables (`--md-*`, space-separated RGB) in `apps/web/app/globals.css` `:root`, exposed as Tailwind colours in `tailwind.config.ts`. The admin uses **only role classes**; `brand.*` stays for `/m` and `/ops`. `node apps/web/scripts/check-admin-palette.mjs` fails on raw palette classes (`red-500`, `neutral-200`, `white`…), `brand-*` or arbitrary hex in `app/admin`.
+
+| Role | Class | Value | Use |
+|---|---|---|---|
+| primary-container | `bg-primary-container` + `text-on-primary` | `#D32027` | Filled buttons, FAB, the home summary card, chart line |
+| primary | `text-primary`, `border-primary` | `#AC0015` | Focus border, links, hover of filled buttons |
+| secondary-container | `bg-secondary-container` + `text-on-secondary-container` | `#FFE2DE` | Active nav item, selected chip, tonal buttons |
+| surface | `bg-surface` | `#F7F4F3` | Page |
+| surface-lowest / low / container / high | `bg-surface-*` | `#FFF` → `#E9E3E2` | Cards / sheets / quiet buttons / search pill |
+| on-surface / on-surface-variant | `text-on-surface*` | `#1F1A1A` / `#534A49` | Text / secondary text |
+| outline / outline-variant | `border-outline*` | `#857A79` / `#DCD3D1` | Input borders / dividers |
+
+Status families, each with `X`, `bg-X-container`, `text-on-X-container`, `border-X-line`: **error** (cancelled, overdue, destructive), **warn** (pending payment, rates to watch), **success** (live, synced, paid), **info** (neutral notices), **accent** (violet, only where a category needs a hue no status owns, e.g. the Champion segment).
+
+- **Colour means something or it isn't there.** KPI tiles are neutral (`bg-surface-lowest`); only a number that is a problem (cancelled, rejected, failed sync) takes a status colour.
+- **Shapes:** cards `rounded-3xl` without border, sheets/dialogs `rounded-[28px]`, inputs `rounded-xl` 48px tall, every button `rounded-full` (48px, 40px small), chips `rounded-full`.
+- **Navigation:** phones get a bottom bar (first three everyday destinations + «المزيد» sheet) and a FAB on the menu page; from `md` a 88px rail on the start side. Add-ons the tenant lacks show **locked** with a "contact MenuLink team" sheet (owners only, staff never see locks).
+- **Menu editor:** list rows with a switch on phones (open a bottom sheet to edit); from `lg` a category pane + table with inline price. Edits live in sheets (`Modal sheet`), never full pages.
+- **No emoji in admin chrome.** Icons are Phosphor (`@phosphor-icons/react/dist/ssr/*`). Emoji the owner types as data (category, reward) stay.
+- Subscription banners: warn family for `pending_payment`, error family for `overdue` / `cancelled`.
 
 ### Platform Ops (Dark surface)
 - **Charcoal Floor** (`#0A0A0A`) — Page background.
@@ -102,7 +119,7 @@ Same base as Customer PWA. The admin reuses **Cream Canvas** as its bg-brand-bg,
 
 ### Cards
 - **Customer PWA menu item:** `bg-white border border-neutral-200 rounded-xl p-4`, soft elevation. Image left, content right (RTL). Variant pills inline.
-- **Admin cards:** Same shape. `rounded-xl` not `rounded-2xl` — these are utility containers, not marketing hero blocks.
+- **Admin cards:** M3 tonal cards: `rounded-3xl bg-surface-lowest`, no border (see §2 "Tenant Admin").
 - **Marketing pricing cards:** `rounded-2xl border-2 border-brand-primary` on the highlighted plan, `border border-neutral-200` on the standard. The highlight uses **border + small "الأكثر طلباً" pill**, never a glow.
 
 ### Inputs
@@ -113,7 +130,7 @@ Same base as Customer PWA. The admin reuses **Cream Canvas** as its bg-brand-bg,
 ### Badges
 - **Hot (`حار`):** `bg-red-100 text-red-700` + 🌶️ emoji. The chili emoji is the ONE allowed emoji in UI chrome because it's category-meaningful, not decorative.
 - **Premium (`مميز`):** `bg-amber-100 text-amber-800` + ✨ emoji. Same rule — meaningful, not decorative.
-- **RFM segments:** Champion = amber, Loyal = green, At-Risk = orange, Lost = red, New = blue, Prospect = neutral. Color-coded for scanability in the customers table.
+- **RFM segments (admin):** Champion = accent (violet), Loyal = success, New = info, At-Risk = warn, Lost = error, Prospect = neutral. Colour-coded for scanability in the customers table; each segment owns a different family so none collide.
 
 ### Loaders
 - **Skeletal loaders** matching layout dimensions. Use Tailwind's `animate-pulse` on a `bg-neutral-200 rounded-md` block of the same size as the content.

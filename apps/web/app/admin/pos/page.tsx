@@ -73,7 +73,7 @@ export default async function AdminPosPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">مراقبة نقاط البيع</h1>
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-on-surface-variant">
         حالة المزامنة مع نظام نقاط البيع — الطلبات المرسلة، الأخطاء، ربط الأصناف.
       </p>
       <PosDashboard

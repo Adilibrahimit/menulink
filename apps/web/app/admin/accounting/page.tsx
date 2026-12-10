@@ -27,7 +27,7 @@ export default async function AdminAccountingPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">حسابات الفروع</h1>
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-on-surface-variant">
         إيرادات وطلبات كل فرع — مقارنة أداء الفروع ونظرة مجمّعة للمالك.
       </p>
       <BranchAccounting

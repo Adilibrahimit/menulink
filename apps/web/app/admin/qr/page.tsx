@@ -15,7 +15,7 @@ export default async function AdminQrPage() {
 
   if (!r) {
     return (
-      <p className="text-sm text-neutral-500 bg-white border border-neutral-200 rounded-xl p-6">
+      <p className="text-sm text-on-surface-variant bg-surface-lowest border border-outline-variant rounded-2xl p-6">
         تعذر تحميل بيانات المطعم.
       </p>
     );
@@ -24,7 +24,7 @@ export default async function AdminQrPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">رمز QR للقائمة</h1>
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-on-surface-variant">
         كل مطعم له رمزه الخاص. حمّل البطاقة الجاهزة للطباعة وضعها على الطاولات أو على
         واجهة المحل، أو حمّل رمز QR وحده لتدمجه في تصميمك.
       </p>

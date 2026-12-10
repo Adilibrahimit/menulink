@@ -4,6 +4,9 @@ import { requireOwner } from "@/lib/auth";
 import { createClient } from "@/lib/supabase-server";
 import { hasAddon } from "@/lib/addons";
 import LoyaltySettingsForm from "./settings-form";
+import { GiftIcon } from "@phosphor-icons/react/dist/ssr/Gift";
+import { CallBellIcon } from "@phosphor-icons/react/dist/ssr/CallBell";
+import { UsersIcon } from "@phosphor-icons/react/dist/ssr/Users";
 
 export default async function AdminLoyaltyPage() {
   const me = await requireOwner();
@@ -70,7 +73,7 @@ export default async function AdminLoyaltyPage() {
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
           <h1 className="text-xl font-bold">برنامج الولاء</h1>
-          <p className="text-sm text-neutral-500 mt-1">
+          <p className="text-sm text-on-surface-variant mt-1">
             اضبط معدّل الكسب، المستويات، ومكافأة الترحيب. يبدأ الكسب فور التفعيل.
           </p>
         </div>
@@ -84,7 +87,7 @@ export default async function AdminLoyaltyPage() {
         <KpiCard
           label="استبدالات بانتظار التسليم"
           value={String(pendingCount ?? 0)}
-          tone={(pendingCount ?? 0) > 0 ? "bg-amber-50 border-amber-300 text-amber-900" : undefined}
+          tone={(pendingCount ?? 0) > 0 ? "bg-warn-container border-warn-line text-on-warn-container" : undefined}
         />
         <KpiCard label="مكافآت نشطة" value={String(activeRewardsCount ?? 0)} />
       </div>
@@ -93,48 +96,48 @@ export default async function AdminLoyaltyPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Link
           href="/admin/loyalty/rewards"
-          className="bg-white border border-neutral-200 rounded-xl px-4 py-3 flex items-center gap-3 hover:border-neutral-300 active:translate-y-px"
+          className="bg-surface-lowest border border-outline-variant rounded-2xl px-4 py-3 flex items-center gap-3 hover:border-outline-variant active:translate-y-px"
         >
-          <span className="text-3xl">🎁</span>
+          <GiftIcon size={28} className="shrink-0 text-primary" aria-hidden />
           <span className="flex-1 min-w-0">
-            <span className="block text-sm font-extrabold text-neutral-900" style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}>
+            <span className="block text-sm font-extrabold text-on-surface" style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}>
               المكافآت
             </span>
-            <span className="block text-[11px] text-neutral-500 mt-0.5">
+            <span className="block text-[11px] text-on-surface-variant mt-0.5">
               ما يستطيع العميل استبداله بنقاطه
             </span>
           </span>
-          <span className="text-neutral-400">←</span>
+          <span className="text-outline">←</span>
         </Link>
         <Link
           href="/admin/loyalty/redemptions"
-          className="bg-white border border-neutral-200 rounded-xl px-4 py-3 flex items-center gap-3 hover:border-neutral-300 active:translate-y-px"
+          className="bg-surface-lowest border border-outline-variant rounded-2xl px-4 py-3 flex items-center gap-3 hover:border-outline-variant active:translate-y-px"
         >
-          <span className="text-3xl">🛎️</span>
+          <CallBellIcon size={28} className="shrink-0 text-primary" aria-hidden />
           <span className="flex-1 min-w-0">
-            <span className="block text-sm font-extrabold text-neutral-900" style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}>
+            <span className="block text-sm font-extrabold text-on-surface" style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}>
               طلبات الاستبدال
             </span>
-            <span className="block text-[11px] text-neutral-500 mt-0.5">
+            <span className="block text-[11px] text-on-surface-variant mt-0.5">
               العملاء طلبوا مكافأة وانتظروا التسليم
             </span>
           </span>
-          <span className="text-neutral-400">←</span>
+          <span className="text-outline">←</span>
         </Link>
         <Link
           href="/admin/loyalty/customers"
-          className="bg-white border border-neutral-200 rounded-xl px-4 py-3 flex items-center gap-3 hover:border-neutral-300 active:translate-y-px"
+          className="bg-surface-lowest border border-outline-variant rounded-2xl px-4 py-3 flex items-center gap-3 hover:border-outline-variant active:translate-y-px"
         >
-          <span className="text-3xl">👥</span>
+          <UsersIcon size={28} className="shrink-0 text-primary" aria-hidden />
           <span className="flex-1 min-w-0">
-            <span className="block text-sm font-extrabold text-neutral-900" style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}>
+            <span className="block text-sm font-extrabold text-on-surface" style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}>
               عملاء الولاء
             </span>
-            <span className="block text-[11px] text-neutral-500 mt-0.5">
+            <span className="block text-[11px] text-on-surface-variant mt-0.5">
               ترتيب حسب النقاط · تعديل يدوي
             </span>
           </span>
-          <span className="text-neutral-400">←</span>
+          <span className="text-outline">←</span>
         </Link>
       </div>
 
@@ -148,7 +151,7 @@ export default async function AdminLoyaltyPage() {
 
 function KpiCard({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
-    <div className={`rounded-xl border px-4 py-3 ${tone ?? "bg-white border-neutral-200"}`}>
+    <div className={`rounded-2xl border px-4 py-3 ${tone ?? "bg-surface-lowest border-outline-variant"}`}>
       <div className="text-xs opacity-80">{label}</div>
       <div className="text-2xl font-extrabold mt-1">{value}</div>
     </div>

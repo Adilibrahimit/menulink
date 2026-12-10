@@ -23,7 +23,7 @@ export default async function AdminTeamPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">إدارة الفريق</h1>
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-on-surface-variant">
         أضف موظفين وحدد صلاحياتهم وربطهم بالفروع. حالياً البيانات فقط — تسجيل
         الدخول للموظفين سيُفعّل في تحديث قادم.
       </p>

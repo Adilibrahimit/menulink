@@ -237,9 +237,9 @@ export default function ZoneMap({
     <div className="space-y-1">
       <div
         ref={containerRef}
-        className="h-64 rounded-xl border border-neutral-200 overflow-hidden"
+        className="h-64 rounded-2xl border border-outline-variant overflow-hidden"
       />
-      <p className="text-[10px] text-neutral-400">
+      <p className="text-[10px] text-outline">
         {areaType === "radius"
           ? "انقر على الخريطة لتحديد موقع الفرع. الدائرة تمثل نطاق التوصيل."
           : "انقر على الخريطة لتحديد موقع الفرع، ثم استخدم أداة الرسم لرسم حدود منطقة التوصيل."}

@@ -3,6 +3,10 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { createClient } from "@/lib/supabase-browser";
+import { PencilSimpleIcon } from "@phosphor-icons/react/dist/ssr/PencilSimple";
+import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
+import { CircleDashedIcon } from "@phosphor-icons/react/dist/ssr/CircleDashed";
+import { PolygonIcon } from "@phosphor-icons/react/dist/ssr/Polygon";
 
 const ZoneMap = dynamic(() => import("./zone-map"), { ssr: false });
 
@@ -186,17 +190,16 @@ export default function ZonesEditor({ branches, initialZones }: Props) {
     <div className="space-y-4">
       <button
         onClick={openAdd}
-        className="h-11 px-5 rounded-xl bg-brand-primary text-white font-extrabold hover:opacity-90 active:translate-y-px"
+        className="h-11 px-5 rounded-2xl bg-primary-container text-white font-extrabold hover:opacity-90 active:translate-y-px"
       >
         + إضافة نطاق توصيل
       </button>
 
       {/* Zones per branch */}
       {zones.length === 0 ? (
-        <div className="bg-white border border-neutral-200 rounded-xl p-6 text-center">
-          <div className="text-3xl mb-2">📍</div>
-          <p className="text-sm text-neutral-600">لم تحدد أي نطاق توصيل بعد.</p>
-          <p className="text-xs text-neutral-400 mt-1">
+        <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-6 text-center">
+          <p className="text-sm text-on-surface-variant">لم تحدد أي نطاق توصيل بعد.</p>
+          <p className="text-xs text-outline mt-1">
             أضف نطاق لكل فرع لتفعيل التوصيل حسب الموقع.
           </p>
         </div>
@@ -206,8 +209,8 @@ export default function ZonesEditor({ branches, initialZones }: Props) {
             <li
               key={z.id}
               className={
-                "bg-white border rounded-xl p-4 space-y-3 " +
-                (z.is_active ? "border-neutral-200" : "border-neutral-200 opacity-60")
+                "bg-surface-lowest border rounded-2xl p-4 space-y-3 " +
+                (z.is_active ? "border-outline-variant" : "border-outline-variant opacity-60")
               }
             >
               <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -216,11 +219,11 @@ export default function ZonesEditor({ branches, initialZones }: Props) {
                     <span className="text-lg font-bold">
                       {z.restaurant_branches?.name_ar ?? "—"}
                     </span>
-                    <span className="text-[10px] bg-blue-50 text-blue-600 border border-blue-200 rounded-full px-2 py-0.5">
-                      {z.area_type === "polygon" ? "🗺️ مضلع" : "⭕ نطاق دائري"}
+                    <span className="text-[10px] bg-info-container text-info border border-info-line rounded-full px-2 py-0.5">
+                      {z.area_type === "polygon" ? "مضلع" : "نطاق دائري"}
                     </span>
                     {!z.is_active && (
-                      <span className="text-[10px] bg-neutral-100 text-neutral-500 border border-neutral-200 rounded-full px-2 py-0.5">
+                      <span className="text-[10px] bg-surface-container text-on-surface-variant border border-outline-variant rounded-full px-2 py-0.5">
                         معطّل
                       </span>
                     )}
@@ -228,26 +231,26 @@ export default function ZonesEditor({ branches, initialZones }: Props) {
 
                   {/* Stats grid */}
                   <div className="flex gap-4 mt-3 flex-wrap">
-                    <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-2.5 text-center min-w-[100px]">
-                      <div className="text-xl font-bold text-blue-700">{z.radius_km}</div>
-                      <div className="text-[10px] text-blue-500 font-semibold">كم نطاق</div>
+                    <div className="bg-info-container border border-info-line rounded-2xl px-4 py-2.5 text-center min-w-[100px]">
+                      <div className="text-xl font-bold text-info">{z.radius_km}</div>
+                      <div className="text-[10px] text-info font-semibold">كم نطاق</div>
                     </div>
-                    <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-2.5 text-center min-w-[100px]">
-                      <div className="text-xl font-bold text-green-700">
+                    <div className="bg-success-container border border-success-line rounded-2xl px-4 py-2.5 text-center min-w-[100px]">
+                      <div className="text-xl font-bold text-success">
                         {z.delivery_fee > 0 ? `${z.delivery_fee} ر.س` : "مجاني"}
                       </div>
-                      <div className="text-[10px] text-green-500 font-semibold">رسوم التوصيل</div>
+                      <div className="text-[10px] text-success font-semibold">رسوم التوصيل</div>
                     </div>
                     {z.min_order > 0 && (
-                      <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 text-center min-w-[100px]">
-                        <div className="text-xl font-bold text-amber-700">{z.min_order} ر.س</div>
-                        <div className="text-[10px] text-amber-500 font-semibold">حد أدنى</div>
+                      <div className="bg-warn-container border border-warn-line rounded-2xl px-4 py-2.5 text-center min-w-[100px]">
+                        <div className="text-xl font-bold text-warn">{z.min_order} ر.س</div>
+                        <div className="text-[10px] text-warn font-semibold">حد أدنى</div>
                       </div>
                     )}
                     {z.estimated_minutes && (
-                      <div className="bg-purple-50 border border-purple-200 rounded-xl px-4 py-2.5 text-center min-w-[100px]">
-                        <div className="text-xl font-bold text-purple-700">{z.estimated_minutes}</div>
-                        <div className="text-[10px] text-purple-500 font-semibold">دقيقة</div>
+                      <div className="bg-accent-container border border-accent-line rounded-2xl px-4 py-2.5 text-center min-w-[100px]">
+                        <div className="text-xl font-bold text-accent">{z.estimated_minutes}</div>
+                        <div className="text-[10px] text-accent font-semibold">دقيقة</div>
                       </div>
                     )}
                   </div>
@@ -256,27 +259,28 @@ export default function ZonesEditor({ branches, initialZones }: Props) {
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => openEdit(z)}
-                    className="h-9 px-3 rounded-lg bg-neutral-100 text-neutral-700 text-xs font-semibold hover:bg-neutral-200"
+                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-surface-container text-on-surface-variant text-xs font-semibold hover:bg-surface-high"
                   >
-                    ✏️ تعديل
+                    <PencilSimpleIcon size={14} aria-hidden /> تعديل
                   </button>
                   <button
                     onClick={() => toggleActive(z)}
                     className={
                       "h-9 px-3 rounded-lg text-xs font-semibold " +
                       (z.is_active
-                        ? "bg-amber-50 text-amber-700 hover:bg-amber-100"
-                        : "bg-green-50 text-green-700 hover:bg-green-100")
+                        ? "bg-warn-container text-warn hover:bg-warn-container"
+                        : "bg-success-container text-success hover:bg-success-container")
                     }
                   >
                     {z.is_active ? "تعطيل" : "تفعيل"}
                   </button>
                   <button
                     onClick={() => deleteZone(z)}
-                    className="h-9 w-9 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200"
+                    className="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-error-container text-error hover:bg-error-container border border-error-line"
                     title="حذف"
+                    aria-label="حذف"
                   >
-                    ✕
+                    <XIcon size={16} aria-hidden />
                   </button>
                 </div>
               </div>
@@ -287,9 +291,9 @@ export default function ZonesEditor({ branches, initialZones }: Props) {
 
       {/* Add/Edit modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-xl" dir="rtl">
-            <div className="p-5 border-b border-neutral-100">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 p-4">
+          <div className="bg-surface-lowest rounded-3xl w-full max-w-md shadow-xl" dir="rtl">
+            <div className="p-5 border-b border-outline-variant">
               <h3 className="text-lg font-bold">
                 {editingId ? "تعديل نطاق التوصيل" : "إضافة نطاق توصيل"}
               </h3>
@@ -297,7 +301,7 @@ export default function ZonesEditor({ branches, initialZones }: Props) {
             <div className="p-5 space-y-4">
               {/* Branch */}
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">الفرع *</label>
+                <label className="block text-xs font-semibold text-on-surface-variant mb-1">الفرع *</label>
                 <select
                   value={form.branch_id}
                   onChange={(e) => {
@@ -305,7 +309,7 @@ export default function ZonesEditor({ branches, initialZones }: Props) {
                     updateField("branch_id", e.target.value);
                     setForm((f) => ({ ...f, branch_id: e.target.value, branch_lat: b?.lat ?? null, branch_lng: b?.lng ?? null }));
                   }}
-                  className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm"
+                  className="w-full h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm"
                 >
                   {branches.map((b) => (
                     <option key={b.id} value={b.id}>{b.name_ar}{b.is_default ? " (افتراضي)" : ""}</option>
@@ -315,23 +319,23 @@ export default function ZonesEditor({ branches, initialZones }: Props) {
 
               {/* Area type toggle */}
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">نوع النطاق</label>
+                <label className="block text-xs font-semibold text-on-surface-variant mb-1">نوع النطاق</label>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => setForm((f) => ({ ...f, area_type: "radius" }))}
-                    className={"flex-1 h-10 rounded-xl text-xs font-bold border transition-colors " +
-                      (form.area_type === "radius" ? "bg-brand-primary text-white border-brand-primary" : "bg-white text-neutral-600 border-neutral-200 hover:border-neutral-300")}
+                    className={"flex-1 inline-flex items-center justify-center gap-1.5 h-10 rounded-2xl text-xs font-bold border transition-colors " +
+                      (form.area_type === "radius" ? "bg-primary-container text-white border-primary" : "bg-surface-lowest text-on-surface-variant border-outline-variant hover:border-outline-variant")}
                   >
-                    ⭕ نطاق دائري (كم)
+                    <CircleDashedIcon size={16} aria-hidden /> نطاق دائري (كم)
                   </button>
                   <button
                     type="button"
                     onClick={() => setForm((f) => ({ ...f, area_type: "polygon" }))}
-                    className={"flex-1 h-10 rounded-xl text-xs font-bold border transition-colors " +
-                      (form.area_type === "polygon" ? "bg-brand-primary text-white border-brand-primary" : "bg-white text-neutral-600 border-neutral-200 hover:border-neutral-300")}
+                    className={"flex-1 inline-flex items-center justify-center gap-1.5 h-10 rounded-2xl text-xs font-bold border transition-colors " +
+                      (form.area_type === "polygon" ? "bg-primary-container text-white border-primary" : "bg-surface-lowest text-on-surface-variant border-outline-variant hover:border-outline-variant")}
                   >
-                    🗺️ رسم حدود يدوي
+                    <PolygonIcon size={16} aria-hidden /> رسم حدود يدوي
                   </button>
                 </div>
               </div>
@@ -350,12 +354,12 @@ export default function ZonesEditor({ branches, initialZones }: Props) {
               {/* Radius (only for radius type) */}
               {form.area_type === "radius" && (
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">نطاق التوصيل (كم) *</label>
+                  <label className="block text-xs font-semibold text-on-surface-variant mb-1">نطاق التوصيل (كم) *</label>
                   <input
                     type="number" step="0.5" min="0.5"
                     value={form.radius_km}
                     onChange={(e) => updateField("radius_km", e.target.value)}
-                    className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm"
+                    className="w-full h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm"
                     dir="ltr"
                   />
                 </div>
@@ -364,22 +368,22 @@ export default function ZonesEditor({ branches, initialZones }: Props) {
               {/* Delivery fee + Min order */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">رسوم التوصيل (ر.س)</label>
+                  <label className="block text-xs font-semibold text-on-surface-variant mb-1">رسوم التوصيل (ر.س)</label>
                   <input
                     type="number" step="1" min="0"
                     value={form.delivery_fee}
                     onChange={(e) => updateField("delivery_fee", e.target.value)}
-                    className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm"
+                    className="w-full h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm"
                     dir="ltr"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">حد أدنى للطلب (ر.س)</label>
+                  <label className="block text-xs font-semibold text-on-surface-variant mb-1">حد أدنى للطلب (ر.س)</label>
                   <input
                     type="number" step="1" min="0"
                     value={form.min_order}
                     onChange={(e) => updateField("min_order", e.target.value)}
-                    className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm"
+                    className="w-full h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm"
                     dir="ltr"
                   />
                 </div>
@@ -387,34 +391,34 @@ export default function ZonesEditor({ branches, initialZones }: Props) {
 
               {/* Estimated minutes */}
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">الوقت المتوقع (دقيقة)</label>
+                <label className="block text-xs font-semibold text-on-surface-variant mb-1">الوقت المتوقع (دقيقة)</label>
                 <input
                   type="number" step="5" min="5" placeholder="30"
                   value={form.estimated_minutes}
                   onChange={(e) => updateField("estimated_minutes", e.target.value)}
-                  className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm"
+                  className="w-full h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm"
                   dir="ltr"
                 />
               </div>
 
               {error && (
-                <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+                <p className="text-xs text-error bg-error-container border border-error-line rounded-lg px-3 py-2">
                   {error}
                 </p>
               )}
             </div>
 
-            <div className="p-4 border-t border-neutral-100 flex gap-2">
+            <div className="p-4 border-t border-outline-variant flex gap-2">
               <button
                 onClick={closeForm}
-                className="flex-1 px-4 py-2.5 rounded-xl border border-neutral-300 text-sm font-semibold hover:bg-neutral-50"
+                className="flex-1 px-4 py-2.5 rounded-2xl border border-outline-variant text-sm font-semibold hover:bg-surface-low"
               >
                 إلغاء
               </button>
               <button
                 onClick={save}
                 disabled={saving}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-brand-primary text-white text-sm font-semibold hover:opacity-90 disabled:opacity-50"
+                className="flex-1 px-4 py-2.5 rounded-2xl bg-primary-container text-white text-sm font-semibold hover:opacity-90 disabled:opacity-50"
               >
                 {saving ? "جاري الحفظ..." : editingId ? "حفظ التعديلات" : "إضافة النطاق"}
               </button>

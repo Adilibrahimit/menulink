@@ -2,6 +2,17 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase-browser";
+import { ChartBarIcon } from "@phosphor-icons/react/dist/ssr/ChartBar";
+import { TrayArrowUpIcon } from "@phosphor-icons/react/dist/ssr/TrayArrowUp";
+import { ClipboardTextIcon } from "@phosphor-icons/react/dist/ssr/ClipboardText";
+import { GearIcon } from "@phosphor-icons/react/dist/ssr/Gear";
+import { LinkSimpleIcon } from "@phosphor-icons/react/dist/ssr/LinkSimple";
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ArrowClockwise";
+import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
+import { CheckCircleIcon } from "@phosphor-icons/react/dist/ssr/CheckCircle";
+import { WarningIcon } from "@phosphor-icons/react/dist/ssr/Warning";
+import { LightbulbIcon } from "@phosphor-icons/react/dist/ssr/Lightbulb";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr/MagnifyingGlass";
 
 type OutboxRow = {
   id: string;
@@ -80,23 +91,23 @@ type Props = {
 };
 
 const TABS = [
-  { key: "overview", label: "نظرة عامة", icon: "📊" },
-  { key: "outbox", label: "صندوق الصادر", icon: "📤" },
-  { key: "events", label: "سجل المزامنة", icon: "📋" },
-  { key: "settings", label: "إعدادات POS", icon: "⚙️" },
-  { key: "mapping", label: "ربط الأصناف", icon: "🔗" },
+  { key: "overview", label: "نظرة عامة", icon: ChartBarIcon },
+  { key: "outbox", label: "صندوق الصادر", icon: TrayArrowUpIcon },
+  { key: "events", label: "سجل المزامنة", icon: ClipboardTextIcon },
+  { key: "settings", label: "إعدادات POS", icon: GearIcon },
+  { key: "mapping", label: "ربط الأصناف", icon: LinkSimpleIcon },
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
 
 const STATUS_PILL: Record<string, { bg: string; text: string; label: string }> = {
-  pending: { bg: "bg-amber-50 border-amber-200", text: "text-amber-700", label: "معلّق" },
-  claimed: { bg: "bg-blue-50 border-blue-200", text: "text-blue-700", label: "قيد المعالجة" },
-  synced: { bg: "bg-green-50 border-green-200", text: "text-green-700", label: "تمت المزامنة" },
-  failed: { bg: "bg-rose-50 border-rose-200", text: "text-rose-700", label: "فشل" },
-  skipped: { bg: "bg-neutral-100 border-neutral-200", text: "text-neutral-500", label: "تم تخطيه" },
-  success: { bg: "bg-green-50 border-green-200", text: "text-green-700", label: "نجاح" },
-  timeout: { bg: "bg-amber-50 border-amber-200", text: "text-amber-700", label: "انتهى الوقت" },
+  pending: { bg: "bg-warn-container border-warn-line", text: "text-warn", label: "معلّق" },
+  claimed: { bg: "bg-info-container border-info-line", text: "text-info", label: "قيد المعالجة" },
+  synced: { bg: "bg-success-container border-success-line", text: "text-success", label: "تمت المزامنة" },
+  failed: { bg: "bg-error-container border-error-line", text: "text-error", label: "فشل" },
+  skipped: { bg: "bg-surface-container border-outline-variant", text: "text-on-surface-variant", label: "تم تخطيه" },
+  success: { bg: "bg-success-container border-success-line", text: "text-success", label: "نجاح" },
+  timeout: { bg: "bg-warn-container border-warn-line", text: "text-warn", label: "انتهى الوقت" },
 };
 
 const OP_TYPE_LABEL: Record<string, string> = {
@@ -273,9 +284,9 @@ export default function PosDashboard({
   }
 
   const healthConfig = {
-    active: { bg: "bg-green-50 border-green-200", text: "text-green-700", icon: "🟢", label: "نشط" },
-    idle: { bg: "bg-neutral-50 border-neutral-200", text: "text-neutral-600", icon: "⚪", label: "خامل" },
-    stale: { bg: "bg-rose-50 border-rose-200", text: "text-rose-700", icon: "🔴", label: "متأخر — قد يكون Bridge غير متصل" },
+    active: { bg: "bg-success-container border-success-line", text: "text-success", dot: "bg-success", label: "نشط" },
+    idle: { bg: "bg-surface-low border-outline-variant", text: "text-on-surface-variant", dot: "bg-outline", label: "خامل" },
+    stale: { bg: "bg-error-container border-error-line", text: "text-error", dot: "bg-error", label: "متأخر — قد يكون Bridge غير متصل" },
   };
 
   return (
@@ -287,13 +298,13 @@ export default function PosDashboard({
             key={t.key}
             onClick={() => setTab(t.key)}
             className={
-              "shrink-0 h-9 px-3 rounded-lg text-xs font-semibold transition-colors " +
+              "shrink-0 inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold transition-colors " +
               (tab === t.key
-                ? "bg-brand-primary text-white"
-                : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200")
+                ? "bg-primary-container text-white"
+                : "bg-surface-container text-on-surface-variant hover:bg-surface-high")
             }
           >
-            {t.icon} {t.label}
+            <t.icon size={14} aria-hidden /> {t.label}
           </button>
         ))}
       </div>
@@ -311,42 +322,43 @@ export default function PosDashboard({
           </div>
 
           {/* Sync activity banner */}
-          <div className={`border rounded-xl p-4 flex items-center gap-3 ${healthConfig[stats.health].bg}`}>
-            <span className="text-2xl">{healthConfig[stats.health].icon}</span>
+          <div className={`border rounded-2xl p-4 flex items-center gap-3 ${healthConfig[stats.health].bg}`}>
+            <span className={`size-3 shrink-0 rounded-full ${healthConfig[stats.health].dot}`} aria-hidden />
             <div className="flex-1">
               <div className={`text-sm font-bold ${healthConfig[stats.health].text}`}>
                 آخر نشاط مزامنة: {healthConfig[stats.health].label}
               </div>
               {stats.lastActivity && (
-                <div className="text-xs text-neutral-500 mt-0.5">
+                <div className="text-xs text-on-surface-variant mt-0.5">
                   {timeAgo(stats.lastActivity)} — {new Date(stats.lastActivity).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" })}
                 </div>
               )}
               {!stats.lastActivity && outbox.length === 0 && (
-                <div className="text-xs text-neutral-500 mt-0.5">لا توجد طلبات في صندوق الصادر بعد</div>
+                <div className="text-xs text-on-surface-variant mt-0.5">لا توجد طلبات في صندوق الصادر بعد</div>
               )}
             </div>
           </div>
 
           {/* Bridge App status */}
           {bridge && (
-            <div className={`border rounded-xl p-4 flex items-center gap-3 ${
+            <div className={`border rounded-2xl p-4 flex items-center gap-3 ${
               bridge.online
-                ? "bg-green-50 border-green-200"
+                ? "bg-success-container border-success-line"
                 : bridge.last_seen
-                ? "bg-rose-50 border-rose-200"
-                : "bg-neutral-50 border-neutral-200"
+                ? "bg-error-container border-error-line"
+                : "bg-surface-low border-outline-variant"
             }`}>
-              <span className="text-2xl">
-                {bridge.online ? "🟢" : bridge.last_seen ? "🔴" : "⚪"}
-              </span>
+              <span
+                className={`size-3 shrink-0 rounded-full ${bridge.online ? "bg-success" : bridge.last_seen ? "bg-error" : "bg-outline"}`}
+                aria-hidden
+              />
               <div className="flex-1">
                 <div className={`text-sm font-bold ${
-                  bridge.online ? "text-green-700" : bridge.last_seen ? "text-rose-700" : "text-neutral-600"
+                  bridge.online ? "text-success" : bridge.last_seen ? "text-error" : "text-on-surface-variant"
                 }`}>
                   Bridge App: {bridge.online ? "متصل" : bridge.last_seen ? "غير متصل" : "لم يتصل بعد"}
                 </div>
-                <div className="flex flex-wrap gap-3 mt-1 text-[10px] text-neutral-500">
+                <div className="flex flex-wrap gap-3 mt-1 text-[10px] text-on-surface-variant">
                   {bridge.version && <span>الإصدار: {bridge.version}</span>}
                   {bridge.machine_name && <span>الجهاز: {bridge.machine_name}</span>}
                   {bridge.uptime_seconds != null && (
@@ -362,14 +374,14 @@ export default function PosDashboard({
 
           {/* Recent failures */}
           {stats.recentFailures.length > 0 && (
-            <div className="bg-white border border-neutral-200 rounded-xl p-4">
-              <h3 className="text-sm font-bold mb-3 text-rose-700">❌ آخر الأخطاء</h3>
+            <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-4">
+              <h3 className="text-sm font-bold mb-3 text-error">آخر الأخطاء</h3>
               <div className="space-y-2">
                 {stats.recentFailures.map((r) => (
-                  <div key={r.id} className="flex items-start gap-2 text-xs bg-rose-50 border border-rose-200 rounded-lg p-2">
-                    <span className="font-mono text-neutral-400 shrink-0" dir="ltr">#{r.order_id.slice(0, 8)}</span>
-                    <span className="text-rose-700 flex-1 truncate">{r.last_error || "خطأ غير محدد"}</span>
-                    <span className="text-neutral-400 shrink-0">{timeAgo(r.created_at)}</span>
+                  <div key={r.id} className="flex items-start gap-2 text-xs bg-error-container border border-error-line rounded-lg p-2">
+                    <span className="font-mono text-outline shrink-0" dir="ltr">#{r.order_id.slice(0, 8)}</span>
+                    <span className="text-error flex-1 truncate">{r.last_error || "خطأ غير محدد"}</span>
+                    <span className="text-outline shrink-0">{timeAgo(r.created_at)}</span>
                   </div>
                 ))}
               </div>
@@ -385,7 +397,7 @@ export default function PosDashboard({
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-9 px-2 rounded-lg border border-neutral-200 text-xs outline-none focus:border-brand-primary"
+              className="h-9 px-2 rounded-lg border border-outline-variant text-xs outline-none focus:border-primary"
             >
               <option value="all">كل الحالات</option>
               <option value="pending">معلّق</option>
@@ -398,7 +410,7 @@ export default function PosDashboard({
               <select
                 value={branchFilter}
                 onChange={(e) => setBranchFilter(e.target.value)}
-                className="h-9 px-2 rounded-lg border border-neutral-200 text-xs outline-none focus:border-brand-primary"
+                className="h-9 px-2 rounded-lg border border-outline-variant text-xs outline-none focus:border-primary"
               >
                 <option value="all">كل الفروع</option>
                 {branches.map((b) => (
@@ -406,20 +418,19 @@ export default function PosDashboard({
                 ))}
               </select>
             )}
-            <span className="text-xs text-neutral-500 self-center">{filteredOutbox.length} سجل</span>
+            <span className="text-xs text-on-surface-variant self-center">{filteredOutbox.length} سجل</span>
           </div>
 
           {filteredOutbox.length === 0 ? (
-            <div className="bg-white border border-neutral-200 rounded-xl p-6 text-center">
-              <div className="text-3xl mb-2">📤</div>
-              <p className="text-sm text-neutral-600">لا توجد سجلات في صندوق الصادر.</p>
+            <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-6 text-center">
+              <p className="text-sm text-on-surface-variant">لا توجد سجلات في صندوق الصادر.</p>
             </div>
           ) : (
-            <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden">
+            <div className="bg-surface-lowest border border-outline-variant rounded-2xl overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="bg-neutral-50 text-neutral-400 border-b border-neutral-100">
+                    <tr className="bg-surface-low text-outline border-b border-outline-variant">
                       <th className="text-right py-2 px-3 font-medium">الطلب</th>
                       <th className="text-center py-2 px-2 font-medium">الحالة</th>
                       <th className="text-center py-2 px-2 font-medium">فاتورة POS</th>
@@ -434,36 +445,36 @@ export default function PosDashboard({
                         <tr
                           key={r.id}
                           onClick={() => setExpandedId(expandedId === r.id ? null : r.id)}
-                          className="border-b border-neutral-50 hover:bg-neutral-50 cursor-pointer"
+                          className="border-b border-outline-variant hover:bg-surface-low cursor-pointer"
                         >
                           <td className="py-2 px-3 font-mono" dir="ltr">#{r.order_id.slice(0, 8)}</td>
                           <td className="py-2 px-2 text-center"><StatusPill status={r.status} /></td>
                           <td className="py-2 px-2 text-center font-mono" dir="ltr">{r.pos_invoice_no ?? "—"}</td>
                           <td className="py-2 px-2 text-center">{r.attempts}</td>
-                          <td className="py-2 px-3 text-right text-neutral-500 max-w-[200px] truncate" title={r.last_error ?? ""}>
+                          <td className="py-2 px-3 text-right text-on-surface-variant max-w-[200px] truncate" title={r.last_error ?? ""}>
                             {r.last_error ? r.last_error.slice(0, 60) : "—"}
                           </td>
-                          <td className="py-2 px-3 text-right text-neutral-400">{timeAgo(r.created_at)}</td>
+                          <td className="py-2 px-3 text-right text-outline">{timeAgo(r.created_at)}</td>
                         </tr>
                         {expandedId === r.id && (
                           <tr key={`${r.id}-detail`}>
-                            <td colSpan={6} className="bg-neutral-50 px-4 py-3">
+                            <td colSpan={6} className="bg-surface-low px-4 py-3">
                               <div className="space-y-2 text-xs">
                                 <div className="grid grid-cols-2 gap-2">
-                                  <div><span className="text-neutral-400">Order ID:</span> <span className="font-mono" dir="ltr">{r.order_id}</span></div>
-                                  <div><span className="text-neutral-400">Bridge:</span> {r.claimed_by || "—"}</div>
-                                  <div><span className="text-neutral-400">Claimed:</span> {r.claimed_at ? new Date(r.claimed_at).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" }) : "—"}</div>
-                                  <div><span className="text-neutral-400">Synced:</span> {r.synced_at ? new Date(r.synced_at).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" }) : "—"}</div>
-                                  <div><span className="text-neutral-400">POS Invoice ID:</span> <span className="font-mono" dir="ltr">{r.pos_invoice_id || "—"}</span></div>
-                                  <div><span className="text-neutral-400">Operation:</span> {OP_TYPE_LABEL[r.operation_type ?? ""] ?? r.operation_type ?? "—"}</div>
+                                  <div><span className="text-outline">Order ID:</span> <span className="font-mono" dir="ltr">{r.order_id}</span></div>
+                                  <div><span className="text-outline">Bridge:</span> {r.claimed_by || "—"}</div>
+                                  <div><span className="text-outline">Claimed:</span> {r.claimed_at ? new Date(r.claimed_at).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" }) : "—"}</div>
+                                  <div><span className="text-outline">Synced:</span> {r.synced_at ? new Date(r.synced_at).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" }) : "—"}</div>
+                                  <div><span className="text-outline">POS Invoice ID:</span> <span className="font-mono" dir="ltr">{r.pos_invoice_id || "—"}</span></div>
+                                  <div><span className="text-outline">Operation:</span> {OP_TYPE_LABEL[r.operation_type ?? ""] ?? r.operation_type ?? "—"}</div>
                                 </div>
                                 {r.last_error && (
-                                  <div className="bg-rose-50 border border-rose-200 rounded-lg p-2 text-rose-700">{r.last_error}</div>
+                                  <div className="bg-error-container border border-error-line rounded-lg p-2 text-error">{r.last_error}</div>
                                 )}
                                 {r.payload && (
                                   <details>
-                                    <summary className="cursor-pointer text-neutral-400 hover:text-neutral-600">عرض البيانات (مخفية البيانات الشخصية)</summary>
-                                    <pre className="mt-1 bg-white border border-neutral-200 rounded-lg p-2 overflow-x-auto text-[10px] max-h-48" dir="ltr">
+                                    <summary className="cursor-pointer text-outline hover:text-on-surface-variant">عرض البيانات (مخفية البيانات الشخصية)</summary>
+                                    <pre className="mt-1 bg-surface-lowest border border-outline-variant rounded-lg p-2 overflow-x-auto text-[10px] max-h-48" dir="ltr">
                                       {JSON.stringify(redactPayload(r.payload), null, 2)}
                                     </pre>
                                   </details>
@@ -487,22 +498,21 @@ export default function PosDashboard({
         <div className="space-y-3">
           <button
             onClick={refreshSyncEvents}
-            className="h-9 px-4 rounded-lg bg-neutral-100 text-xs font-semibold hover:bg-neutral-200"
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-surface-container text-xs font-semibold hover:bg-surface-high"
           >
-            🔄 تحديث
+            <ArrowClockwiseIcon size={14} aria-hidden /> تحديث
           </button>
 
           {syncEvents.length === 0 ? (
-            <div className="bg-white border border-neutral-200 rounded-xl p-6 text-center">
-              <div className="text-3xl mb-2">📋</div>
-              <p className="text-sm text-neutral-600">لا توجد سجلات مزامنة بعد.</p>
+            <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-6 text-center">
+              <p className="text-sm text-on-surface-variant">لا توجد سجلات مزامنة بعد.</p>
             </div>
           ) : (
-            <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden">
+            <div className="bg-surface-lowest border border-outline-variant rounded-2xl overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="bg-neutral-50 text-neutral-400 border-b border-neutral-100">
+                    <tr className="bg-surface-low text-outline border-b border-outline-variant">
                       <th className="text-right py-2 px-3 font-medium">الطلب</th>
                       <th className="text-center py-2 px-2 font-medium">المزود</th>
                       <th className="text-right py-2 px-2 font-medium">العملية</th>
@@ -514,20 +524,20 @@ export default function PosDashboard({
                   </thead>
                   <tbody>
                     {syncEvents.map((e) => (
-                      <tr key={e.id} className="border-b border-neutral-50">
+                      <tr key={e.id} className="border-b border-outline-variant">
                         <td className="py-2 px-3 font-mono" dir="ltr">{e.order_id ? `#${e.order_id.slice(0, 8)}` : "—"}</td>
                         <td className="py-2 px-2 text-center">
-                          <span className="text-[10px] bg-blue-50 text-blue-700 border border-blue-200 rounded-full px-2 py-0.5">
+                          <span className="text-[10px] bg-info-container text-info border border-info-line rounded-full px-2 py-0.5">
                             {POS_KIND_LABEL[e.provider] ?? e.provider}
                           </span>
                         </td>
                         <td className="py-2 px-2 text-right">{OP_TYPE_LABEL[e.operation_type] ?? e.operation_type}</td>
                         <td className="py-2 px-2 text-center"><StatusPill status={e.status} /></td>
                         <td className="py-2 px-2 text-center font-mono" dir="ltr">{e.duration_ms != null ? `${e.duration_ms}ms` : "—"}</td>
-                        <td className="py-2 px-3 text-right text-neutral-500 max-w-[200px] truncate" title={e.error_message ?? ""}>
+                        <td className="py-2 px-3 text-right text-on-surface-variant max-w-[200px] truncate" title={e.error_message ?? ""}>
                           {e.error_message ?? "—"}
                         </td>
-                        <td className="py-2 px-3 text-right text-neutral-400">{timeAgo(e.created_at)}</td>
+                        <td className="py-2 px-3 text-right text-outline">{timeAgo(e.created_at)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -540,19 +550,18 @@ export default function PosDashboard({
 
       {/* ═══════════════ SETTINGS ═══════════════ */}
       {tab === "settings" && (
-        <div className="bg-white border border-neutral-200 rounded-xl p-5">
+        <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-5">
           {!posSettings ? (
             <div className="text-center py-8">
-              <div className="text-3xl mb-2">⚙️</div>
-              <p className="text-sm text-neutral-600">لم يتم تهيئة إعدادات نقاط البيع بعد.</p>
-              <p className="text-xs text-neutral-400 mt-1">تواصل مع فريق الدعم لتهيئة الربط.</p>
+              <p className="text-sm text-on-surface-variant">لم يتم تهيئة إعدادات نقاط البيع بعد.</p>
+              <p className="text-xs text-outline mt-1">تواصل مع فريق الدعم لتهيئة الربط.</p>
             </div>
           ) : (
             <dl className="space-y-3">
               <SettingsRow label="نوع POS" value={POS_KIND_LABEL[posSettings.pos_kind] ?? posSettings.pos_kind} />
               <SettingsRow
                 label="الحالة"
-                value={posSettings.enabled ? "✅ مفعّل" : "❌ معطّل"}
+                value={posSettings.enabled ? "مفعّل" : "معطّل"}
               />
               <SettingsRow label="POS Branch ID" value={posSettings.pos_branch_id?.toString() ?? "—"} mono />
               <SettingsRow label="Online Customer ID" value={posSettings.online_customer_id?.toString() ?? "—"} mono />
@@ -752,58 +761,58 @@ function MappingTab({
   return (
     <div className="space-y-4">
       {/* Progress */}
-      <div className="bg-white border border-neutral-200 rounded-xl p-4">
+      <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-4">
         <div className="flex items-center justify-between mb-2">
           <span className="text-sm font-bold">ربط الأصناف</span>
-          <span className="text-xs text-neutral-500">
+          <span className="text-xs text-on-surface-variant">
             {localItemMap.length} من {menuItems.length} صنف مربوط
           </span>
         </div>
-        <div className="h-3 rounded-full bg-neutral-100 overflow-hidden">
+        <div className="h-3 rounded-full bg-surface-container overflow-hidden">
           <div
-            className="h-full rounded-full bg-brand-primary/70"
+            className="h-full rounded-full bg-primary/70"
             style={{ width: `${menuItems.length > 0 ? (localItemMap.length / menuItems.length) * 100 : 0}%` }}
           />
         </div>
-        <div className="flex gap-4 mt-2 text-[10px] text-neutral-400">
-          <span>✅ مربوط: {localItemMap.length}</span>
-          <span>⚠️ غير مربوط: {localUnmapped.length}</span>
-          {suggestions.length > 0 && <span>💡 اقتراحات: {suggestions.length}</span>}
-          {orphanPosItems.length > 0 && <span>🔍 أصناف POS بدون ربط: {orphanPosItems.length}</span>}
+        <div className="flex gap-4 mt-2 text-[10px] text-outline">
+          <span className="inline-flex items-center gap-1"><CheckCircleIcon size={12} className="text-success" aria-hidden /> مربوط: {localItemMap.length}</span>
+          <span className="inline-flex items-center gap-1"><WarningIcon size={12} className="text-warn" aria-hidden /> غير مربوط: {localUnmapped.length}</span>
+          {suggestions.length > 0 && <span className="inline-flex items-center gap-1"><LightbulbIcon size={12} className="text-info" aria-hidden /> اقتراحات: {suggestions.length}</span>}
+          {orphanPosItems.length > 0 && <span className="inline-flex items-center gap-1"><MagnifyingGlassIcon size={12} className="text-info" aria-hidden /> أصناف POS بدون ربط: {orphanPosItems.length}</span>}
         </div>
       </div>
 
       {/* Auto-suggest matches */}
       {suggestions.length > 0 && (
-        <div className="bg-white border-2 border-blue-200 rounded-xl p-4">
+        <div className="bg-surface-lowest border-2 border-info-line rounded-2xl p-4">
           <div className="flex items-center justify-between mb-1">
-            <h3 className="text-sm font-bold text-blue-800">💡 اقتراحات ربط تلقائي ({suggestions.length})</h3>
+            <h3 className="text-sm font-bold text-on-info-container">اقتراحات ربط تلقائي ({suggestions.length})</h3>
             {dismissed.size > 0 && (
               <button
                 onClick={() => setDismissed(new Set())}
-                className="text-[10px] text-blue-600 hover:text-blue-800 underline"
+                className="text-[10px] text-info hover:text-on-info-container underline"
               >
                 إظهار المتخطّاة ({dismissed.size})
               </button>
             )}
           </div>
-          <p className="text-[10px] text-neutral-400 mb-3">
+          <p className="text-[10px] text-outline mb-3">
             تطابقات مقترحة بناءً على تشابه الاسم. راجع كل اقتراح واضغط "تأكيد" أو "تخطي".
           </p>
           {mapError && (
-            <div className="mb-3 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+            <div className="mb-3 text-xs text-error bg-error-container border border-error-line rounded-lg px-3 py-2">
               {mapError}
             </div>
           )}
           <div className="space-y-2">
             {suggestions.map((s) => {
               const confStyle = {
-                high: { bg: "bg-green-50 border-green-200", badge: "bg-green-100 text-green-700", label: "تطابق عالي" },
-                medium: { bg: "bg-amber-50 border-amber-200", badge: "bg-amber-100 text-amber-700", label: "تطابق متوسط" },
-                low: { bg: "bg-neutral-50 border-neutral-200", badge: "bg-neutral-100 text-neutral-600", label: "تطابق ضعيف" },
+                high: { bg: "bg-success-container border-success-line", badge: "bg-success-container text-success", label: "تطابق عالي" },
+                medium: { bg: "bg-warn-container border-warn-line", badge: "bg-warn-container text-warn", label: "تطابق متوسط" },
+                low: { bg: "bg-surface-low border-outline-variant", badge: "bg-surface-container text-on-surface-variant", label: "تطابق ضعيف" },
               }[s.confidence];
               return (
-                <div key={s.menuItemId} className={`border rounded-xl p-3 ${confStyle.bg}`}>
+                <div key={s.menuItemId} className={`border rounded-2xl p-3 ${confStyle.bg}`}>
                   <div className="flex items-start gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
@@ -811,13 +820,13 @@ function MappingTab({
                       </div>
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         <div>
-                          <div className="text-[10px] text-neutral-400 mb-0.5">MenuLink</div>
-                          <div className="font-bold text-neutral-800">{s.menuName}</div>
+                          <div className="text-[10px] text-outline mb-0.5">MenuLink</div>
+                          <div className="font-bold text-on-surface">{s.menuName}</div>
                         </div>
                         <div>
-                          <div className="text-[10px] text-neutral-400 mb-0.5">POS (#{s.posItemId})</div>
-                          <div className="font-bold text-neutral-800">{s.posName}</div>
-                          {s.posCategory && <div className="text-[10px] text-neutral-400">{s.posCategory}</div>}
+                          <div className="text-[10px] text-outline mb-0.5">POS (#{s.posItemId})</div>
+                          <div className="font-bold text-on-surface">{s.posName}</div>
+                          {s.posCategory && <div className="text-[10px] text-outline">{s.posCategory}</div>}
                         </div>
                       </div>
                     </div>
@@ -825,13 +834,13 @@ function MappingTab({
                       <button
                         onClick={() => confirmMapping(s)}
                         disabled={confirming === s.menuItemId}
-                        className="h-8 px-3 rounded-lg bg-green-600 text-white text-[11px] font-bold hover:bg-green-700 disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1 h-8 px-3 rounded-lg bg-success text-white text-[11px] font-bold hover:bg-success disabled:opacity-50"
                       >
-                        {confirming === s.menuItemId ? "..." : "✓ تأكيد"}
+                        {confirming === s.menuItemId ? "..." : <><CheckIcon size={12} weight="bold" aria-hidden /> تأكيد</>}
                       </button>
                       <button
                         onClick={() => setDismissed((prev) => new Set([...prev, s.menuItemId]))}
-                        className="h-8 px-3 rounded-lg bg-white border border-neutral-200 text-neutral-500 text-[11px] font-bold hover:bg-neutral-50"
+                        className="h-8 px-3 rounded-lg bg-surface-lowest border border-outline-variant text-on-surface-variant text-[11px] font-bold hover:bg-surface-low"
                       >
                         تخطي
                       </button>
@@ -846,12 +855,12 @@ function MappingTab({
 
       {/* Mapped items */}
       {localItemMap.length > 0 && (
-        <div className="bg-white border border-neutral-200 rounded-xl p-4">
-          <h3 className="text-sm font-bold mb-3">✅ أصناف مربوطة ({localItemMap.length})</h3>
+        <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-4">
+          <h3 className="text-sm font-bold mb-3">أصناف مربوطة ({localItemMap.length})</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-neutral-400 border-b border-neutral-100">
+                <tr className="text-outline border-b border-outline-variant">
                   <th className="text-right py-2 font-medium">صنف MenuLink</th>
                   <th className="text-right py-2 font-medium">اسم POS</th>
                   <th className="text-center py-2 font-medium w-20">POS ID</th>
@@ -867,16 +876,16 @@ function MappingTab({
                   const menuName = mi?.name_ar ?? "";
                   const hasMatch = posName != null;
                   return (
-                    <tr key={`${m.menu_item_id}-${m.pos_variant_key}`} className="border-b border-neutral-50 last:border-0">
-                      <td className="py-2 text-right font-semibold text-neutral-800">{menuName || m.menu_item_id.slice(0, 8)}</td>
-                      <td className="py-2 text-right text-neutral-500">{posName ?? "—"}</td>
-                      <td className="py-2 text-center font-mono text-neutral-600" dir="ltr">{m.pos_item_id}</td>
-                      <td className="py-2 text-center font-mono text-neutral-400" dir="ltr">{m.pos_variant_key ?? "—"}</td>
+                    <tr key={`${m.menu_item_id}-${m.pos_variant_key}`} className="border-b border-outline-variant last:border-0">
+                      <td className="py-2 text-right font-semibold text-on-surface">{menuName || m.menu_item_id.slice(0, 8)}</td>
+                      <td className="py-2 text-right text-on-surface-variant">{posName ?? "—"}</td>
+                      <td className="py-2 text-center font-mono text-on-surface-variant" dir="ltr">{m.pos_item_id}</td>
+                      <td className="py-2 text-center font-mono text-outline" dir="ltr">{m.pos_variant_key ?? "—"}</td>
                       <td className="py-2 text-center">
                         {hasMatch ? (
-                          <span className="inline-block w-5 h-5 rounded-full bg-green-100 text-green-700 text-[10px] leading-5 text-center">✓</span>
+                          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-success-container text-success text-[10px] leading-5 text-center"><CheckIcon size={12} weight="bold" aria-hidden /></span>
                         ) : (
-                          <span className="inline-block w-5 h-5 rounded-full bg-neutral-100 text-neutral-400 text-[10px] leading-5 text-center">?</span>
+                          <span className="inline-block w-5 h-5 rounded-full bg-surface-container text-outline text-[10px] leading-5 text-center">?</span>
                         )}
                       </td>
                     </tr>
@@ -890,10 +899,10 @@ function MappingTab({
 
       {/* Unmapped MenuLink items — manual entry */}
       {localUnmapped.length > 0 && (
-        <div className="bg-white border border-neutral-200 rounded-xl p-4">
-          <h3 className="text-sm font-bold mb-3 text-amber-700">⚠️ أصناف غير مربوطة — ربط يدوي ({localUnmapped.length})</h3>
+        <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-4">
+          <h3 className="text-sm font-bold mb-3 text-warn">أصناف غير مربوطة — ربط يدوي ({localUnmapped.length})</h3>
           {mapError && (
-            <div className="mb-3 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+            <div className="mb-3 text-xs text-error bg-error-container border border-error-line rounded-lg px-3 py-2">
               {mapError}
             </div>
           )}
@@ -902,12 +911,12 @@ function MappingTab({
               const inputVal = manualInputs[mi.id] ?? "";
               const previewCat = inputVal ? posCatalog.find((c) => c.pos_item_id === parseInt(inputVal, 10)) : null;
               return (
-                <div key={mi.id} className="flex items-center gap-2 text-xs py-2 border-b border-neutral-50 last:border-0">
-                  <span className="text-amber-500">●</span>
-                  <span className="text-neutral-700 flex-1 min-w-0 truncate font-semibold">{mi.name_ar}</span>
+                <div key={mi.id} className="flex items-center gap-2 text-xs py-2 border-b border-outline-variant last:border-0">
+                  <span className="text-warn">●</span>
+                  <span className="text-on-surface-variant flex-1 min-w-0 truncate font-semibold">{mi.name_ar}</span>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {previewCat && (
-                      <span className="text-[10px] text-green-600 max-w-[120px] truncate" title={previewCat.pos_item_name ?? ""}>
+                      <span className="text-[10px] text-success max-w-[120px] truncate" title={previewCat.pos_item_name ?? ""}>
                         ← {previewCat.pos_item_name}
                       </span>
                     )}
@@ -917,13 +926,13 @@ function MappingTab({
                       value={inputVal}
                       onChange={(e) => setManualInputs((prev) => ({ ...prev, [mi.id]: e.target.value }))}
                       onKeyDown={(e) => { if (e.key === "Enter") manualMap(mi.id, mi.name_ar); }}
-                      className="w-20 h-8 rounded-lg border border-neutral-200 px-2 text-xs font-mono outline-none focus:border-brand-primary"
+                      className="w-20 h-8 rounded-lg border border-outline-variant px-2 text-xs font-mono outline-none focus:border-primary"
                       dir="ltr"
                     />
                     <button
                       onClick={() => manualMap(mi.id, mi.name_ar)}
                       disabled={manualSaving === mi.id || !inputVal}
-                      className="h-8 px-2.5 rounded-lg bg-brand-primary text-white text-[10px] font-bold hover:opacity-90 disabled:opacity-40"
+                      className="h-8 px-2.5 rounded-lg bg-primary-container text-white text-[10px] font-bold hover:opacity-90 disabled:opacity-40"
                     >
                       {manualSaving === mi.id ? "..." : "ربط"}
                     </button>
@@ -932,7 +941,7 @@ function MappingTab({
               );
             })}
           </div>
-          <p className="text-[10px] text-neutral-400 mt-3">
+          <p className="text-[10px] text-outline mt-3">
             أدخل رقم POS Item ID واضغط "ربط". عند إدخال الرقم سيظهر اسم الصنف في POS للتأكد.
           </p>
         </div>
@@ -940,15 +949,15 @@ function MappingTab({
 
       {/* Orphan POS items (in POS catalog but not mapped to any MenuLink item) */}
       {orphanPosItems.length > 0 && (
-        <div className="bg-white border border-neutral-200 rounded-xl p-4">
-          <h3 className="text-sm font-bold mb-3 text-blue-700">🔍 أصناف POS بدون ربط بـ MenuLink ({orphanPosItems.length})</h3>
-          <p className="text-[10px] text-neutral-400 mb-3">
+        <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-4">
+          <h3 className="text-sm font-bold mb-3 text-info">أصناف POS بدون ربط بـ MenuLink ({orphanPosItems.length})</h3>
+          <p className="text-[10px] text-outline mb-3">
             هذه الأصناف موجودة في نظام نقاط البيع لكن ليس لها مقابل في قائمة MenuLink.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-neutral-400 border-b border-neutral-100">
+                <tr className="text-outline border-b border-outline-variant">
                   <th className="text-center py-2 font-medium w-20">POS ID</th>
                   <th className="text-right py-2 font-medium">اسم POS</th>
                   <th className="text-right py-2 font-medium w-20">التصنيف</th>
@@ -957,10 +966,10 @@ function MappingTab({
               </thead>
               <tbody>
                 {orphanPosItems.map((c) => (
-                  <tr key={c.pos_item_id} className="border-b border-neutral-50 last:border-0">
+                  <tr key={c.pos_item_id} className="border-b border-outline-variant last:border-0">
                     <td className="py-1.5 text-center font-mono" dir="ltr">{c.pos_item_id}</td>
-                    <td className="py-1.5 text-right text-neutral-700">{c.pos_item_name ?? "—"}</td>
-                    <td className="py-1.5 text-right text-neutral-400">{c.pos_category ?? "—"}</td>
+                    <td className="py-1.5 text-right text-on-surface-variant">{c.pos_item_name ?? "—"}</td>
+                    <td className="py-1.5 text-right text-outline">{c.pos_category ?? "—"}</td>
                     <td className="py-1.5 text-center font-mono" dir="ltr">{c.price != null ? `${c.price}` : "—"}</td>
                   </tr>
                 ))}
@@ -971,17 +980,16 @@ function MappingTab({
       )}
 
       {posCatalog.length === 0 && (
-        <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 text-center">
-          <p className="text-xs text-neutral-500">
-            📋 لم يتم استيراد قائمة أصناف POS بعد. عند تشغيل Bridge App مع خاصية المزامنة، ستظهر الأصناف هنا تلقائياً.
+        <div className="bg-surface-low border border-outline-variant rounded-2xl p-4 text-center">
+          <p className="text-xs text-on-surface-variant">
+            لم يتم استيراد قائمة أصناف POS بعد. عند تشغيل Bridge App مع خاصية المزامنة، ستظهر الأصناف هنا تلقائياً.
           </p>
         </div>
       )}
 
       {localItemMap.length === 0 && localUnmapped.length === 0 && (
-        <div className="bg-white border border-neutral-200 rounded-xl p-6 text-center">
-          <div className="text-3xl mb-2">🔗</div>
-          <p className="text-sm text-neutral-600">لا توجد أصناف في القائمة.</p>
+        <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-6 text-center">
+          <p className="text-sm text-on-surface-variant">لا توجد أصناف في القائمة.</p>
         </div>
       )}
     </div>
@@ -989,29 +997,29 @@ function MappingTab({
 }
 
 const COLOR_MAP: Record<string, { bg: string; border: string; text: string }> = {
-  green: { bg: "bg-green-50", border: "border-green-200", text: "text-green-700" },
-  rose: { bg: "bg-rose-50", border: "border-rose-200", text: "text-rose-700" },
-  amber: { bg: "bg-amber-50", border: "border-amber-200", text: "text-amber-700" },
-  blue: { bg: "bg-blue-50", border: "border-blue-200", text: "text-blue-700" },
-  emerald: { bg: "bg-emerald-50", border: "border-emerald-200", text: "text-emerald-700" },
-  purple: { bg: "bg-purple-50", border: "border-purple-200", text: "text-purple-700" },
+  green: { bg: "bg-success-container", border: "border-success-line", text: "text-success" },
+  rose: { bg: "bg-error-container", border: "border-error-line", text: "text-error" },
+  amber: { bg: "bg-warn-container", border: "border-warn-line", text: "text-warn" },
+  blue: { bg: "bg-info-container", border: "border-info-line", text: "text-info" },
+  emerald: { bg: "bg-success-container", border: "border-success-line", text: "text-success" },
+  purple: { bg: "bg-surface-lowest", border: "border-outline-variant", text: "text-on-surface" },
 };
 
 function KpiCard({ label, value, color }: { label: string; value: string; color: string }) {
   const c = COLOR_MAP[color] ?? COLOR_MAP.blue;
   return (
-    <div className={`${c.bg} border ${c.border} rounded-xl px-3 py-3 text-center`}>
+    <div className={`${c.bg} border ${c.border} rounded-2xl px-3 py-3 text-center`}>
       <div className={`text-xl font-bold ${c.text}`}>{value}</div>
-      <div className="text-[10px] text-neutral-500 font-semibold mt-0.5">{label}</div>
+      <div className="text-[10px] text-on-surface-variant font-semibold mt-0.5">{label}</div>
     </div>
   );
 }
 
 function SettingsRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
-    <div className="flex items-center justify-between py-2 border-b border-neutral-100 last:border-0">
-      <dt className="text-xs text-neutral-500">{label}</dt>
-      <dd className={`text-xs font-semibold text-neutral-800 ${mono ? "font-mono" : ""}`} dir={mono ? "ltr" : undefined}>{value}</dd>
+    <div className="flex items-center justify-between py-2 border-b border-outline-variant last:border-0">
+      <dt className="text-xs text-on-surface-variant">{label}</dt>
+      <dd className={`text-xs font-semibold text-on-surface ${mono ? "font-mono" : ""}`} dir={mono ? "ltr" : undefined}>{value}</dd>
     </div>
   );
 }

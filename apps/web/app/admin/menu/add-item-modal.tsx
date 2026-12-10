@@ -208,9 +208,9 @@ export default function AddItemModal({
             <div className="flex items-center gap-3">
               {imagePreview ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={imagePreview} alt="" className="h-16 w-16 rounded-lg border border-brand-line object-cover" />
+                <img src={imagePreview} alt="" className="h-16 w-16 rounded-lg border border-outline-variant object-cover" />
               ) : (
-                <div className="flex h-16 w-16 items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-neutral-50 text-neutral-400">
+                <div className="flex h-16 w-16 items-center justify-center rounded-lg border border-dashed border-outline-variant bg-surface-low text-outline">
                   <CameraIcon size={24} aria-hidden />
                 </div>
               )}
@@ -247,7 +247,7 @@ export default function AddItemModal({
                 )}
               </div>
             </div>
-            <p role="status" className="mt-1.5 text-sm text-brand-muted">
+            <p role="status" className="mt-1.5 text-sm text-on-surface-variant">
               {optimizing ? "جاري تجهيز الصورة…" : "نضغط الصورة تلقائياً لتفتح بسرعة عند العميل."}
             </p>
           </div>
@@ -256,13 +256,13 @@ export default function AddItemModal({
             type="button"
             aria-expanded={showAdvanced}
             onClick={() => setShowAdvanced((v) => !v)}
-            className="text-sm font-semibold text-brand-primary hover:underline"
+            className="text-sm font-semibold text-primary hover:underline"
           >
             {showAdvanced ? "إخفاء الاسم الإنجليزي والوصف" : "إضافة اسم إنجليزي ووصف"}
           </button>
 
           {showAdvanced && (
-            <div className="space-y-4 border-t border-brand-line pt-4">
+            <div className="space-y-4 border-t border-outline-variant pt-4">
               <div>
                 <label htmlFor="add-item-en" className={labelCls}>الاسم بالإنجليزية (اختياري)</label>
                 <input
@@ -289,7 +289,7 @@ export default function AddItemModal({
             </div>
           )}
 
-          {err && <p role="alert" className="text-sm font-semibold text-red-700">{err}</p>}
+          {err && <p role="alert" className="text-sm font-semibold text-error">{err}</p>}
         </div>
 
         <ModalActions>

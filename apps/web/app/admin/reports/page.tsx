@@ -33,7 +33,7 @@ export default async function AdminReportsPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">التقارير المتقدمة</h1>
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-on-surface-variant">
         تقارير تشغيلية حسب الفرع، نوع الطلب، السائق، الحالة، والفترة الزمنية.
       </p>
       <ReportsDashboard

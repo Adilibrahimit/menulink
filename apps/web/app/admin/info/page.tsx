@@ -13,13 +13,13 @@ export default async function InfoPage() {
     .single();
 
   if (error || !restaurant) {
-    return <p className="text-red-700">تعذّر تحميل بيانات المطعم: {error?.message}</p>;
+    return <p className="text-error">تعذّر تحميل بيانات المطعم: {error?.message}</p>;
   }
 
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">معلومات المطعم</h1>
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-on-surface-variant">
         هذه البيانات تظهر للعميل في صفحة القائمة. أي تعديل ينطبق فوراً عند تحديث الصفحة.
       </p>
       <InfoForm initial={restaurant as Restaurant} />

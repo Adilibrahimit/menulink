@@ -76,13 +76,13 @@ export default function AddCategoryModal({
             type="button"
             aria-expanded={showAdvanced}
             onClick={() => setShowAdvanced((v) => !v)}
-            className="text-sm font-semibold text-brand-primary hover:underline"
+            className="text-sm font-semibold text-primary hover:underline"
           >
             {showAdvanced ? "إخفاء الاسم الإنجليزي والرمز" : "إضافة اسم إنجليزي ورمز"}
           </button>
 
           {showAdvanced && (
-            <div className="space-y-4 border-t border-brand-line pt-4">
+            <div className="space-y-4 border-t border-outline-variant pt-4">
               <div>
                 <label htmlFor="add-cat-en" className={labelCls}>الاسم بالإنجليزية (اختياري)</label>
                 <input
@@ -109,7 +109,7 @@ export default function AddCategoryModal({
             </div>
           )}
 
-          {err && <p role="alert" className="text-sm font-semibold text-red-700">{err}</p>}
+          {err && <p role="alert" className="text-sm font-semibold text-error">{err}</p>}
         </div>
 
         <ModalActions>

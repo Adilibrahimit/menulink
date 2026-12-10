@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { addTeamMember, editTeamMember, removeTeamMember } from "./actions";
+import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 
 type AdminRow = {
   admin_id: string;
@@ -172,15 +173,15 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
   function roleBadgeColor(role: string) {
     switch (role) {
       case "owner":
-        return "bg-amber-50 text-amber-700 border-amber-200";
+        return "bg-warn-container text-warn border-warn-line";
       case "branch_manager":
-        return "bg-blue-50 text-blue-700 border-blue-200";
+        return "bg-info-container text-info border-info-line";
       case "cashier":
-        return "bg-green-50 text-green-700 border-green-200";
+        return "bg-success-container text-success border-success-line";
       case "accountant":
-        return "bg-purple-50 text-purple-700 border-purple-200";
+        return "bg-accent-container text-accent border-accent-line";
       default:
-        return "bg-neutral-50 text-neutral-600 border-neutral-200";
+        return "bg-surface-low text-on-surface-variant border-outline-variant";
     }
   }
 
@@ -192,15 +193,14 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
     <div className="space-y-4">
       <button
         onClick={openAdd}
-        className="h-11 px-5 rounded-xl bg-brand-primary text-white font-extrabold hover:opacity-90 active:translate-y-px"
+        className="h-11 px-5 rounded-2xl bg-primary-container text-white font-extrabold hover:opacity-90 active:translate-y-px"
       >
         + إضافة عضو
       </button>
 
       {admins.length === 0 ? (
-        <div className="bg-white border border-neutral-200 rounded-xl p-6 text-center">
-          <div className="text-3xl mb-2">👥</div>
-          <p className="text-sm text-neutral-600">لا يوجد أعضاء فريق بعد.</p>
+        <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-6 text-center">
+          <p className="text-sm text-on-surface-variant">لا يوجد أعضاء فريق بعد.</p>
         </div>
       ) : (
         <ul className="space-y-3">
@@ -208,10 +208,10 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
             <li
               key={a.admin_id}
               className={
-                "bg-white border rounded-xl p-4 space-y-2 " +
+                "bg-surface-lowest border rounded-2xl p-4 space-y-2 " +
                 (a.is_active
-                  ? "border-neutral-200"
-                  : "border-neutral-200 opacity-60")
+                  ? "border-outline-variant"
+                  : "border-outline-variant opacity-60")
               }
             >
               <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -229,7 +229,7 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
                       {roleLabel(a.role)}
                     </span>
                     {!a.is_active && (
-                      <span className="text-[10px] bg-neutral-100 text-neutral-500 border border-neutral-200 rounded-full px-2 py-0.5">
+                      <span className="text-[10px] bg-surface-container text-on-surface-variant border border-outline-variant rounded-full px-2 py-0.5">
                         معطّل
                       </span>
                     )}
@@ -239,7 +239,7 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
                       {a.branch_ids.map((bid) => (
                         <span
                           key={bid}
-                          className="text-[10px] bg-brand-primary/5 text-brand-primary border border-brand-primary/20 rounded-full px-2 py-0.5"
+                          className="text-[10px] bg-primary/5 text-primary border border-primary/20 rounded-full px-2 py-0.5"
                         >
                           {branchName(bid)}
                         </span>
@@ -247,7 +247,7 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
                     </div>
                   )}
                   {a.role === "owner" && (
-                    <p className="text-[10px] text-neutral-400 mt-1">
+                    <p className="text-[10px] text-outline mt-1">
                       المالك — صلاحيات كاملة
                     </p>
                   )}
@@ -256,7 +256,7 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
                   <div className="flex items-center gap-1.5">
                     <button
                       onClick={() => openEdit(a)}
-                      className="h-9 px-3 rounded-lg bg-neutral-100 text-neutral-700 text-xs font-semibold hover:bg-neutral-200"
+                      className="h-9 px-3 rounded-lg bg-surface-container text-on-surface-variant text-xs font-semibold hover:bg-surface-high"
                     >
                       تعديل
                     </button>
@@ -265,17 +265,18 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
                       className={
                         "h-9 px-3 rounded-lg text-xs font-semibold " +
                         (a.is_active
-                          ? "bg-amber-50 text-amber-700 hover:bg-amber-100"
-                          : "bg-green-50 text-green-700 hover:bg-green-100")
+                          ? "bg-warn-container text-warn hover:bg-warn-container"
+                          : "bg-success-container text-success hover:bg-success-container")
                       }
                     >
                       {a.is_active ? "تعطيل" : "تفعيل"}
                     </button>
                     <button
                       onClick={() => deleteMember(a)}
-                      className="h-9 w-9 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200"
+                      className="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-error-container text-error hover:bg-error-container border border-error-line"
+                      aria-label="حذف"
                     >
-                      ✕
+                      <XIcon size={16} aria-hidden />
                     </button>
                   </div>
                 )}
@@ -287,27 +288,27 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
 
       {/* Password reveal dialog */}
       {showPassword && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 p-4">
           <div
-            className="bg-white rounded-2xl w-full max-w-sm shadow-xl p-6 space-y-4"
+            className="bg-surface-lowest rounded-3xl w-full max-w-sm shadow-xl p-6 space-y-4"
             dir="rtl"
           >
             <h3 className="text-lg font-bold">تم إضافة العضو</h3>
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-on-surface-variant">
               شارك كلمة المرور مع العضو الجديد (واتساب/SMS):
             </p>
             <div
-              className="bg-neutral-50 border border-neutral-200 rounded-xl p-3 text-center font-mono text-lg select-all"
+              className="bg-surface-low border border-outline-variant rounded-2xl p-3 text-center font-mono text-lg select-all"
               dir="ltr"
             >
               {showPassword}
             </div>
-            <p className="text-[10px] text-neutral-400">
+            <p className="text-[10px] text-outline">
               تسجيل دخول الموظفين سيُفعّل في تحديث قادم.
             </p>
             <button
               onClick={() => setShowPassword(null)}
-              className="w-full px-4 py-2.5 rounded-xl bg-brand-primary text-white text-sm font-semibold hover:opacity-90"
+              className="w-full px-4 py-2.5 rounded-2xl bg-primary-container text-white text-sm font-semibold hover:opacity-90"
             >
               تم
             </button>
@@ -317,12 +318,12 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
 
       {/* Add/Edit modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 p-4">
           <div
-            className="bg-white rounded-2xl w-full max-w-lg shadow-xl max-h-[90vh] overflow-y-auto"
+            className="bg-surface-lowest rounded-3xl w-full max-w-lg shadow-xl max-h-[90vh] overflow-y-auto"
             dir="rtl"
           >
-            <div className="p-5 border-b border-neutral-100">
+            <div className="p-5 border-b border-outline-variant">
               <h3 className="text-lg font-bold">
                 {editingId ? "تعديل العضو" : "إضافة عضو جديد"}
               </h3>
@@ -331,7 +332,7 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
               {/* Email */}
               {!editingId && (
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                  <label className="block text-xs font-semibold text-on-surface-variant mb-1">
                     البريد الإلكتروني *
                   </label>
                   <input
@@ -340,14 +341,14 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
                     onChange={(e) =>
                       setForm((f) => ({ ...f, email: e.target.value }))
                     }
-                    className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm"
+                    className="w-full h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm"
                     dir="ltr"
                     placeholder="staff@example.com"
                   />
                 </div>
               )}
               {editingId && (
-                <div className="text-sm text-neutral-500" dir="ltr">
+                <div className="text-sm text-on-surface-variant" dir="ltr">
                   {form.email}
                 </div>
               )}
@@ -355,7 +356,7 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
               {/* Password (add only) */}
               {!editingId && (
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                  <label className="block text-xs font-semibold text-on-surface-variant mb-1">
                     كلمة المرور (اختياري — تُولّد تلقائياً)
                   </label>
                   <input
@@ -364,7 +365,7 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
                     onChange={(e) =>
                       setForm((f) => ({ ...f, password: e.target.value }))
                     }
-                    className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm font-mono"
+                    className="w-full h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm font-mono"
                     dir="ltr"
                     placeholder="تُولّد تلقائياً إذا تركتها فارغة"
                   />
@@ -373,7 +374,7 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
 
               {/* Role */}
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                <label className="block text-xs font-semibold text-on-surface-variant mb-1">
                   الدور *
                 </label>
                 <select
@@ -384,7 +385,7 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
                       role: e.target.value as EditableRole,
                     }))
                   }
-                  className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm bg-white"
+                  className="w-full h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm bg-surface-lowest"
                 >
                   <option value="branch_manager">مدير فرع</option>
                   <option value="cashier">كاشير</option>
@@ -396,7 +397,7 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
               {/* Branch access */}
               {branches.length > 0 && (
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-2">
+                  <label className="block text-xs font-semibold text-on-surface-variant mb-2">
                     صلاحية الفروع
                   </label>
                   <div className="flex gap-2 flex-wrap">
@@ -404,46 +405,46 @@ export default function TeamEditor({ initialAdmins, branches }: Props) {
                       <label
                         key={b.id}
                         className={
-                          "flex items-center gap-2 px-3 py-2 rounded-xl border cursor-pointer transition-colors " +
+                          "flex items-center gap-2 px-3 py-2 rounded-2xl border cursor-pointer transition-colors " +
                           (form.branch_ids.includes(b.id)
-                            ? "border-brand-primary bg-brand-primary/5"
-                            : "border-neutral-200 hover:border-neutral-300")
+                            ? "border-primary bg-primary/5"
+                            : "border-outline-variant hover:border-outline-variant")
                         }
                       >
                         <input
                           type="checkbox"
                           checked={form.branch_ids.includes(b.id)}
                           onChange={() => toggleBranch(b.id)}
-                          className="accent-brand-primary"
+                          className="accent-primary"
                         />
                         <span className="text-sm">{b.name_ar}</span>
                       </label>
                     ))}
                   </div>
-                  <p className="text-[10px] text-neutral-400 mt-1">
+                  <p className="text-[10px] text-outline mt-1">
                     بدون تحديد = لا صلاحية على أي فرع (المالك يرى الكل تلقائياً)
                   </p>
                 </div>
               )}
 
               {error && (
-                <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+                <p className="text-xs text-error bg-error-container border border-error-line rounded-lg px-3 py-2">
                   {error}
                 </p>
               )}
             </div>
 
-            <div className="p-4 border-t border-neutral-100 flex gap-2">
+            <div className="p-4 border-t border-outline-variant flex gap-2">
               <button
                 onClick={closeForm}
-                className="flex-1 px-4 py-2.5 rounded-xl border border-neutral-300 text-sm font-semibold hover:bg-neutral-50"
+                className="flex-1 px-4 py-2.5 rounded-2xl border border-outline-variant text-sm font-semibold hover:bg-surface-low"
               >
                 إلغاء
               </button>
               <button
                 onClick={save}
                 disabled={saving}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-brand-primary text-white text-sm font-semibold hover:opacity-90 disabled:opacity-50"
+                className="flex-1 px-4 py-2.5 rounded-2xl bg-primary-container text-white text-sm font-semibold hover:opacity-90 disabled:opacity-50"
               >
                 {saving
                   ? "جاري الحفظ..."

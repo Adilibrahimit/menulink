@@ -27,7 +27,7 @@ export default async function BroadcastPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">الإشعارات والتسويق</h1>
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-on-surface-variant">
         أرسل إشعارات Push لعملائك حسب الشريحة. عدد المشتركين: {subscriberCount ?? 0}
       </p>
       <BroadcastClient

@@ -115,7 +115,7 @@ export default function ModifiersPanel({ itemId, initial, onSaved, onError }: Pr
   }
 
   return (
-    <div className="mt-3 space-y-3 rounded-xl border border-brand-line bg-neutral-50 p-4">
+    <div className="mt-3 space-y-3 rounded-2xl border border-outline-variant bg-surface-low p-4">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-bold">مجموعات الإضافات</h3>
         <button type="button" onClick={addGroup} className={btn("ghost", "sm")}>
@@ -125,11 +125,11 @@ export default function ModifiersPanel({ itemId, initial, onSaved, onError }: Pr
       </div>
 
       {config.groups.length === 0 && (
-        <p className="text-sm text-brand-muted">ما فيه إضافات. مثال: «نوع الخبز» أو «إضافة جبن».</p>
+        <p className="text-sm text-on-surface-variant">ما فيه إضافات. مثال: «نوع الخبز» أو «إضافة جبن».</p>
       )}
 
       {config.groups.map((g, gi) => (
-        <div key={g.key} className="space-y-3 rounded-lg border border-brand-line bg-white p-3">
+        <div key={g.key} className="space-y-3 rounded-lg border border-outline-variant bg-surface-lowest p-3">
           <div className="flex flex-wrap items-center gap-2">
             <input
               type="text"
@@ -137,13 +137,13 @@ export default function ModifiersPanel({ itemId, initial, onSaved, onError }: Pr
               onChange={(e) => updateGroup(gi, { label: e.target.value })}
               placeholder="اسم المجموعة (مثل: نوع الأرز)"
               aria-label="اسم المجموعة"
-              className="h-10 rounded-md border border-neutral-300 bg-white px-2 text-base outline-none focus:border-brand-primary min-w-0 flex-1 basis-40"
+              className="h-10 rounded-md border border-outline-variant bg-surface-lowest px-2 text-base outline-none focus:border-primary min-w-0 flex-1 basis-40"
             />
             <select
               value={g.type}
               onChange={(e) => updateGroup(gi, { type: e.target.value as "single" | "multi" })}
               aria-label="نوع الاختيار"
-              className="h-10 rounded-md border border-neutral-300 bg-white px-2 text-base outline-none focus:border-brand-primary"
+              className="h-10 rounded-md border border-outline-variant bg-surface-lowest px-2 text-base outline-none focus:border-primary"
             >
               <option value="single">اختيار واحد</option>
               <option value="multi">أكثر من اختيار</option>
@@ -153,7 +153,7 @@ export default function ModifiersPanel({ itemId, initial, onSaved, onError }: Pr
                 type="checkbox"
                 checked={g.required}
                 onChange={(e) => updateGroup(gi, { required: e.target.checked })}
-                className="h-4 w-4 accent-brand-primary"
+                className="h-4 w-4 accent-primary"
               />
               مطلوب
             </label>
@@ -167,7 +167,7 @@ export default function ModifiersPanel({ itemId, initial, onSaved, onError }: Pr
                   dir="ltr"
                   value={g.max}
                   onChange={(e) => updateGroup(gi, { max: Number(e.target.value) || 99 })}
-                  className="h-10 rounded-md border border-neutral-300 bg-white px-2 text-base outline-none focus:border-brand-primary w-16 text-center"
+                  className="h-10 rounded-md border border-outline-variant bg-surface-lowest px-2 text-base outline-none focus:border-primary w-16 text-center"
                 />
               </label>
             )}
@@ -191,7 +191,7 @@ export default function ModifiersPanel({ itemId, initial, onSaved, onError }: Pr
                   onChange={(e) => updateOption(gi, oi, { label: e.target.value })}
                   placeholder="اسم الخيار"
                   aria-label="اسم الخيار"
-                  className="h-10 rounded-md border border-neutral-300 bg-white px-2 text-base outline-none focus:border-brand-primary min-w-0 flex-1"
+                  className="h-10 rounded-md border border-outline-variant bg-surface-lowest px-2 text-base outline-none focus:border-primary min-w-0 flex-1"
                 />
                 <input
                   type="number"
@@ -201,14 +201,14 @@ export default function ModifiersPanel({ itemId, initial, onSaved, onError }: Pr
                   value={o.priceDelta}
                   onChange={(e) => updateOption(gi, oi, { priceDelta: Number(e.target.value) || 0 })}
                   aria-label="فرق السعر بالريال"
-                  className="h-10 rounded-md border border-neutral-300 bg-white px-2 text-base outline-none focus:border-brand-primary w-20 tabular-nums"
+                  className="h-10 rounded-md border border-outline-variant bg-surface-lowest px-2 text-base outline-none focus:border-primary w-20 tabular-nums"
                 />
-                <span className="text-sm text-brand-muted">ر.س</span>
+                <span className="text-sm text-on-surface-variant">ر.س</span>
                 <button
                   type="button"
                   onClick={() => removeOption(gi, oi)}
                   aria-label={`حذف خيار ${o.label || "بدون اسم"}`}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-neutral-500 hover:bg-red-50 hover:text-red-700"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-on-surface-variant hover:bg-error-container hover:text-error"
                 >
                   <XIcon size={16} aria-hidden />
                 </button>
@@ -229,7 +229,7 @@ export default function ModifiersPanel({ itemId, initial, onSaved, onError }: Pr
           type="checkbox"
           checked={config.notesEnabled}
           onChange={(e) => setConfig((c) => ({ ...c, notesEnabled: e.target.checked }))}
-          className="h-4 w-4 accent-brand-primary"
+          className="h-4 w-4 accent-primary"
         />
         السماح للعميل بكتابة ملاحظة
       </label>

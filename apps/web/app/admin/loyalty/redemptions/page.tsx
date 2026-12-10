@@ -23,9 +23,9 @@ export default async function AdminLoyaltyRedemptionsPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <Link href="/admin/loyalty" className="text-xs text-neutral-500 hover:text-neutral-900">← الولاء</Link>
+          <Link href="/admin/loyalty" className="text-xs text-on-surface-variant hover:text-on-surface">← الولاء</Link>
           <h1 className="text-xl font-bold mt-1">طلبات الاستبدال</h1>
-          <p className="text-sm text-neutral-500 mt-1">
+          <p className="text-sm text-on-surface-variant mt-1">
             عند تسليم المكافأة للعميل اضغط "تم التسليم". لو فيه مشكلة (نفاد، إلخ) اضغط "إلغاء" وترجع النقاط للعميل تلقائياً.
           </p>
         </div>

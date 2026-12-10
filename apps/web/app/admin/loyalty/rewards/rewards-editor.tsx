@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase-browser";
+import { GiftIcon } from "@phosphor-icons/react/dist/ssr/Gift";
+import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
+import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
+import { TrophyIcon } from "@phosphor-icons/react/dist/ssr/Trophy";
+import { PencilSimpleIcon } from "@phosphor-icons/react/dist/ssr/PencilSimple";
 
 type TierKey = "bronze" | "silver" | "gold" | "platinum";
 
@@ -19,10 +24,10 @@ type RewardRow = {
 };
 
 const TIER_LABEL: Record<TierKey, string> = {
-  bronze:   "🥉 برونزي",
-  silver:   "🥈 فضي",
-  gold:     "🥇 ذهبي",
-  platinum: "💎 بلاتيني",
+  bronze:   "برونزي",
+  silver:   "فضي",
+  gold:     "ذهبي",
+  platinum: "بلاتيني",
 };
 
 const TIER_OPTIONS: TierKey[] = ["bronze", "silver", "gold", "platinum"];
@@ -227,8 +232,8 @@ export default function RewardsEditor({
   return (
     <div className="space-y-4">
       {/* Add form */}
-      <div className="bg-white border border-neutral-200 rounded-xl p-4 space-y-3">
-        <h2 className="text-sm font-extrabold text-neutral-900" style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}>
+      <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-4 space-y-3">
+        <h2 className="text-sm font-extrabold text-on-surface" style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}>
           إضافة مكافأة جديدة
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -237,21 +242,21 @@ export default function RewardsEditor({
             value={draft.name_ar}
             onChange={(e) => setDraft((d) => ({ ...d, name_ar: e.target.value }))}
             placeholder="اسم المكافأة · مثال: قهوة مجانية"
-            className="h-10 rounded-lg border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm sm:col-span-2"
+            className="h-10 rounded-lg border border-outline-variant px-3 outline-none focus:border-primary text-sm sm:col-span-2"
           />
           <input
             type="number" min="1"
             value={draft.points_cost}
             onChange={(e) => setDraft((d) => ({ ...d, points_cost: e.target.value }))}
             placeholder="عدد النقاط"
-            className="h-10 rounded-lg border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm"
+            className="h-10 rounded-lg border border-outline-variant px-3 outline-none focus:border-primary text-sm"
           />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <select
             value={draft.min_tier}
             onChange={(e) => setDraft((d) => ({ ...d, min_tier: e.target.value as TierKey }))}
-            className="h-10 rounded-lg border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm bg-white"
+            className="h-10 rounded-lg border border-outline-variant px-3 outline-none focus:border-primary text-sm bg-surface-lowest"
           >
             {TIER_OPTIONS.map((t) => (
               <option key={t} value={t}>الحد الأدنى: {TIER_LABEL[t]}</option>
@@ -262,25 +267,25 @@ export default function RewardsEditor({
             value={draft.max_per_customer}
             onChange={(e) => setDraft((d) => ({ ...d, max_per_customer: e.target.value }))}
             placeholder="حد أقصى لكل عميل (اختياري)"
-            className="h-10 rounded-lg border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm"
+            className="h-10 rounded-lg border border-outline-variant px-3 outline-none focus:border-primary text-sm"
           />
           <input
             type="text"
             value={draft.description_ar}
             onChange={(e) => setDraft((d) => ({ ...d, description_ar: e.target.value }))}
             placeholder="وصف قصير (اختياري)"
-            className="h-10 rounded-lg border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm"
+            className="h-10 rounded-lg border border-outline-variant px-3 outline-none focus:border-primary text-sm"
           />
         </div>
         {error && (
-          <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+          <p className="text-xs text-error bg-error-container border border-error-line rounded-lg px-3 py-2">
             {error}
           </p>
         )}
         <div>
           <button
             onClick={add}
-            className="h-10 px-5 rounded-xl bg-brand-primary text-white font-extrabold hover:opacity-90 active:translate-y-px"
+            className="h-10 px-5 rounded-2xl bg-primary-container text-white font-extrabold hover:opacity-90 active:translate-y-px"
             style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}
           >
             إضافة المكافأة
@@ -290,9 +295,8 @@ export default function RewardsEditor({
 
       {/* List */}
       {rewards.length === 0 ? (
-        <div className="bg-white border border-neutral-200 rounded-xl p-8 text-center">
-          <div className="text-3xl mb-2">🎁</div>
-          <p className="text-sm text-neutral-600">لم تضف أي مكافأة بعد. أضف واحدة من النموذج أعلاه.</p>
+        <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-8 text-center">
+          <p className="text-sm text-on-surface-variant">لم تضف أي مكافأة بعد. أضف واحدة من النموذج أعلاه.</p>
         </div>
       ) : (
         <ul className="space-y-2">
@@ -302,8 +306,8 @@ export default function RewardsEditor({
               <li
                 key={r.id}
                 className={
-                  "bg-white border rounded-xl p-3 space-y-2 " +
-                  (r.active ? "border-neutral-200" : "border-neutral-200 opacity-60")
+                  "bg-surface-lowest border rounded-2xl p-3 space-y-2 " +
+                  (r.active ? "border-outline-variant" : "border-outline-variant opacity-60")
                 }
               >
                 {isEditing ? (
@@ -312,26 +316,26 @@ export default function RewardsEditor({
                       type="text"
                       value={editState.name_ar}
                       onChange={(e) => setEditState((s) => ({ ...s, name_ar: e.target.value }))}
-                      className="w-full h-10 rounded-lg border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm"
+                      className="w-full h-10 rounded-lg border border-outline-variant px-3 outline-none focus:border-primary text-sm"
                     />
                     <input
                       type="text"
                       value={editState.description_ar}
                       onChange={(e) => setEditState((s) => ({ ...s, description_ar: e.target.value }))}
                       placeholder="وصف قصير (اختياري)"
-                      className="w-full h-9 rounded-lg border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm"
+                      className="w-full h-9 rounded-lg border border-outline-variant px-3 outline-none focus:border-primary text-sm"
                     />
                     <div className="grid grid-cols-3 gap-2">
                       <input
                         type="number" min="1"
                         value={editState.points_cost}
                         onChange={(e) => setEditState((s) => ({ ...s, points_cost: e.target.value }))}
-                        className="h-9 rounded-lg border border-neutral-200 px-2 outline-none focus:border-brand-primary text-sm"
+                        className="h-9 rounded-lg border border-outline-variant px-2 outline-none focus:border-primary text-sm"
                       />
                       <select
                         value={editState.min_tier}
                         onChange={(e) => setEditState((s) => ({ ...s, min_tier: e.target.value as TierKey }))}
-                        className="h-9 rounded-lg border border-neutral-200 px-2 text-sm bg-white"
+                        className="h-9 rounded-lg border border-outline-variant px-2 text-sm bg-surface-lowest"
                       >
                         {TIER_OPTIONS.map((t) => (
                           <option key={t} value={t}>{TIER_LABEL[t]}</option>
@@ -342,22 +346,22 @@ export default function RewardsEditor({
                         value={editState.max_per_customer}
                         onChange={(e) => setEditState((s) => ({ ...s, max_per_customer: e.target.value }))}
                         placeholder="حد أقصى"
-                        className="h-9 rounded-lg border border-neutral-200 px-2 outline-none focus:border-brand-primary text-sm"
+                        className="h-9 rounded-lg border border-outline-variant px-2 outline-none focus:border-primary text-sm"
                       />
                     </div>
                     {editError && (
-                      <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1">{editError}</p>
+                      <p className="text-xs text-error bg-error-container border border-error-line rounded px-2 py-1">{editError}</p>
                     )}
                     <div className="flex gap-2">
                       <button
                         onClick={() => saveEdit(r)}
-                        className="h-9 px-4 rounded-lg bg-green-600 text-white text-sm font-extrabold hover:opacity-90"
+                        className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-success text-white text-sm font-extrabold hover:opacity-90"
                       >
-                        ✓ حفظ
+                        <CheckIcon size={16} weight="bold" aria-hidden /> حفظ
                       </button>
                       <button
                         onClick={() => setEditingId(null)}
-                        className="h-9 px-4 rounded-lg bg-neutral-100 text-neutral-700 text-sm font-bold hover:bg-neutral-200"
+                        className="h-9 px-4 rounded-lg bg-surface-container text-on-surface-variant text-sm font-bold hover:bg-surface-high"
                       >
                         إلغاء
                       </button>
@@ -366,7 +370,7 @@ export default function RewardsEditor({
                 ) : (
                   <div className="flex items-start gap-3 flex-wrap">
                     <label
-                      className="shrink-0 cursor-pointer group relative w-14 h-14 rounded-xl overflow-hidden bg-amber-50 border border-amber-200 hover:border-amber-400"
+                      className="shrink-0 cursor-pointer group relative w-14 h-14 rounded-2xl overflow-hidden bg-warn-container border border-warn-line hover:border-warn-line"
                       title="اضغط لرفع صورة"
                     >
                       <input
@@ -383,55 +387,56 @@ export default function RewardsEditor({
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={r.image_url} alt={r.name_ar} className="w-full h-full object-cover" />
                       ) : (
-                        <span className="w-full h-full flex items-center justify-center text-2xl">🎁</span>
+                        <span className="w-full h-full flex items-center justify-center text-2xl"><GiftIcon size={24} className="text-warn" aria-hidden /></span>
                       )}
                       {r.image_url && (
                         <button
                           type="button"
                           onClick={(e) => { e.preventDefault(); removeImage(r.id); }}
-                          className="absolute top-0 left-0 w-5 h-5 rounded-br-md bg-rose-600 text-white text-xs leading-none flex items-center justify-center opacity-0 group-hover:opacity-100"
+                          className="absolute top-0 left-0 w-5 h-5 rounded-br-md bg-error text-white text-xs leading-none flex items-center justify-center opacity-0 group-hover:opacity-100"
                           title="حذف الصورة"
+                          aria-label="حذف الصورة"
                         >
-                          ✕
+                          <XIcon size={12} weight="bold" aria-hidden />
                         </button>
                       )}
                     </label>
                     <div className="flex-1 min-w-[160px]">
-                      <div className="font-extrabold text-neutral-900" style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}>
+                      <div className="font-extrabold text-on-surface" style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}>
                         {r.name_ar}
                       </div>
                       {r.description_ar && (
-                        <div className="text-xs text-neutral-500 mt-0.5 leading-snug">{r.description_ar}</div>
+                        <div className="text-xs text-on-surface-variant mt-0.5 leading-snug">{r.description_ar}</div>
                       )}
-                      <div className="text-[11px] text-neutral-500 mt-1.5 flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-amber-700">🏆 {r.points_cost} نقطة</span>
+                      <div className="text-[11px] text-on-surface-variant mt-1.5 flex items-center gap-2 flex-wrap">
+                        <span className="inline-flex items-center gap-1 font-bold text-warn"><TrophyIcon size={12} aria-hidden /> {r.points_cost} نقطة</span>
                         <span>· {TIER_LABEL[r.min_tier]} وأعلى</span>
                         {r.max_per_customer != null && <span>· حد أقصى {r.max_per_customer}/عميل</span>}
-                        {!r.active && <span className="text-rose-700 font-bold">· موقوف</span>}
+                        {!r.active && <span className="text-error font-bold">· موقوف</span>}
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <button onClick={() => swap(i, -1)} disabled={i === 0}
-                        className="w-9 h-9 rounded-lg bg-neutral-100 text-neutral-700 hover:bg-neutral-200 disabled:opacity-40" title="رفع">↑</button>
+                        className="w-9 h-9 rounded-lg bg-surface-container text-on-surface-variant hover:bg-surface-high disabled:opacity-40" title="رفع">↑</button>
                       <button onClick={() => swap(i, 1)} disabled={i === rewards.length - 1}
-                        className="w-9 h-9 rounded-lg bg-neutral-100 text-neutral-700 hover:bg-neutral-200 disabled:opacity-40" title="إنزال">↓</button>
+                        className="w-9 h-9 rounded-lg bg-surface-container text-on-surface-variant hover:bg-surface-high disabled:opacity-40" title="إنزال">↓</button>
                       <button
                         onClick={() => toggleActive(r)}
                         disabled={busyId === r.id}
                         className={
                           "h-9 px-3 rounded-lg text-xs font-extrabold " +
                           (r.active
-                            ? "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
-                            : "bg-green-50 text-green-700 hover:bg-green-100 border border-green-200")
+                            ? "bg-surface-container text-on-surface-variant hover:bg-surface-high"
+                            : "bg-success-container text-success hover:bg-success-container border border-success-line")
                         }
                         title={r.active ? "إيقاف" : "تفعيل"}
                       >
                         {busyId === r.id ? "..." : (r.active ? "إيقاف" : "تفعيل")}
                       </button>
                       <button onClick={() => startEdit(r)}
-                        className="w-9 h-9 rounded-lg bg-neutral-100 text-neutral-700 hover:bg-neutral-200" title="تعديل">✏️</button>
+                        className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-surface-container text-on-surface-variant hover:bg-surface-high" title="تعديل" aria-label="تعديل"><PencilSimpleIcon size={16} aria-hidden /></button>
                       <button onClick={() => deleteReward(r.id)}
-                        className="w-9 h-9 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200" title="حذف">✕</button>
+                        className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-error-container text-error hover:bg-error-container border border-error-line" title="حذف" aria-label="حذف"><XIcon size={16} aria-hidden /></button>
                     </div>
                   </div>
                 )}

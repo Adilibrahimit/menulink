@@ -137,50 +137,50 @@ export default function ReportsDashboard({ orders, branches, drivers }: Props) {
   return (
     <div className="space-y-4">
       {/* Filters */}
-      <div className="bg-white border border-neutral-200 rounded-xl p-4 flex flex-wrap items-end gap-3">
+      <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-4 flex flex-wrap items-end gap-3">
         <div>
-          <label className="block text-[10px] font-semibold text-neutral-500 mb-1">من</label>
+          <label className="block text-[10px] font-semibold text-on-surface-variant mb-1">من</label>
           <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)}
-            className="h-9 px-2 rounded-lg border border-neutral-200 text-xs outline-none focus:border-brand-primary" />
+            className="h-9 px-2 rounded-lg border border-outline-variant text-xs outline-none focus:border-primary" />
         </div>
         <div>
-          <label className="block text-[10px] font-semibold text-neutral-500 mb-1">إلى</label>
+          <label className="block text-[10px] font-semibold text-on-surface-variant mb-1">إلى</label>
           <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)}
-            className="h-9 px-2 rounded-lg border border-neutral-200 text-xs outline-none focus:border-brand-primary" />
+            className="h-9 px-2 rounded-lg border border-outline-variant text-xs outline-none focus:border-primary" />
         </div>
         {branches.length > 1 && (
           <div>
-            <label className="block text-[10px] font-semibold text-neutral-500 mb-1">الفرع</label>
+            <label className="block text-[10px] font-semibold text-on-surface-variant mb-1">الفرع</label>
             <select value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)}
-              className="h-9 px-2 rounded-lg border border-neutral-200 text-xs outline-none focus:border-brand-primary">
+              className="h-9 px-2 rounded-lg border border-outline-variant text-xs outline-none focus:border-primary">
               <option value="all">كل الفروع</option>
               {branches.map((b) => <option key={b.id} value={b.id}>{b.name_ar}</option>)}
             </select>
           </div>
         )}
         <div>
-          <label className="block text-[10px] font-semibold text-neutral-500 mb-1">نوع الطلب</label>
+          <label className="block text-[10px] font-semibold text-on-surface-variant mb-1">نوع الطلب</label>
           <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}
-            className="h-9 px-2 rounded-lg border border-neutral-200 text-xs outline-none focus:border-brand-primary">
+            className="h-9 px-2 rounded-lg border border-outline-variant text-xs outline-none focus:border-primary">
             <option value="all">الكل</option>
             {Object.entries(ORDER_TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </div>
         <div>
-          <label className="block text-[10px] font-semibold text-neutral-500 mb-1">الحالة</label>
+          <label className="block text-[10px] font-semibold text-on-surface-variant mb-1">الحالة</label>
           <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-9 px-2 rounded-lg border border-neutral-200 text-xs outline-none focus:border-brand-primary">
+            className="h-9 px-2 rounded-lg border border-outline-variant text-xs outline-none focus:border-primary">
             <option value="all">الكل</option>
             {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </div>
         <div className="flex gap-1">
           <button onClick={() => { setDateFrom(todayStr()); setDateTo(todayStr()); }}
-            className="h-9 px-3 rounded-lg bg-neutral-100 text-xs font-semibold hover:bg-neutral-200">اليوم</button>
+            className="h-9 px-3 rounded-lg bg-surface-container text-xs font-semibold hover:bg-surface-high">اليوم</button>
           <button onClick={() => { setDateFrom(last7Days()); setDateTo(todayStr()); }}
-            className="h-9 px-3 rounded-lg bg-neutral-100 text-xs font-semibold hover:bg-neutral-200">٧ أيام</button>
+            className="h-9 px-3 rounded-lg bg-surface-container text-xs font-semibold hover:bg-surface-high">٧ أيام</button>
           <button onClick={() => { setDateFrom(last30Days()); setDateTo(todayStr()); }}
-            className="h-9 px-3 rounded-lg bg-neutral-100 text-xs font-semibold hover:bg-neutral-200">٣٠ يوم</button>
+            className="h-9 px-3 rounded-lg bg-surface-container text-xs font-semibold hover:bg-surface-high">٣٠ يوم</button>
         </div>
       </div>
 
@@ -197,14 +197,14 @@ export default function ReportsDashboard({ orders, branches, drivers }: Props) {
       {/* Breakdown Tables */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* By Order Type */}
-        <BreakdownCard title="حسب نوع الطلب" icon="📦">
+        <BreakdownCard title="حسب نوع الطلب">
           {Object.entries(stats.byType).map(([type, data]) => (
             <BreakdownRow key={type} label={ORDER_TYPE_LABEL[type] ?? type} count={data.count} revenue={data.revenue} total={stats.total} />
           ))}
         </BreakdownCard>
 
         {/* By Status */}
-        <BreakdownCard title="حسب الحالة" icon="📋">
+        <BreakdownCard title="حسب الحالة">
           {Object.entries(stats.byStatus).map(([status, count]) => (
             <BreakdownRow key={status} label={STATUS_LABEL[status] ?? status} count={count} total={stats.total} />
           ))}
@@ -212,7 +212,7 @@ export default function ReportsDashboard({ orders, branches, drivers }: Props) {
 
         {/* By Branch */}
         {Object.keys(stats.byBranch).length > 1 && (
-          <BreakdownCard title="حسب الفرع" icon="🏢">
+          <BreakdownCard title="حسب الفرع">
             {Object.entries(stats.byBranch).map(([name, data]) => (
               <BreakdownRow key={name} label={name} count={data.count} revenue={data.revenue} total={stats.total} />
             ))}
@@ -221,7 +221,7 @@ export default function ReportsDashboard({ orders, branches, drivers }: Props) {
 
         {/* By Driver */}
         {Object.keys(stats.byDriver).length > 0 && (
-          <BreakdownCard title="حسب السائق" icon="🛵">
+          <BreakdownCard title="حسب السائق">
             {Object.entries(stats.byDriver).map(([name, data]) => (
               <BreakdownRow key={name} label={name} count={data.count} revenue={data.revenue} total={stats.total} />
             ))}
@@ -231,12 +231,12 @@ export default function ReportsDashboard({ orders, branches, drivers }: Props) {
 
       {/* Daily Trend */}
       {stats.dailyData.length > 1 && (
-        <div className="bg-white border border-neutral-200 rounded-xl p-4">
-          <h3 className="text-sm font-bold mb-3">📈 الترند اليومي</h3>
+        <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-4">
+          <h3 className="text-sm font-bold mb-3">الترند اليومي</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-neutral-400 border-b border-neutral-100">
+                <tr className="text-outline border-b border-outline-variant">
                   <th className="text-right py-2 font-medium">التاريخ</th>
                   <th className="text-center py-2 font-medium w-20">الطلبات</th>
                   <th className="text-left py-2 font-medium w-24">الإيرادات</th>
@@ -248,13 +248,13 @@ export default function ReportsDashboard({ orders, branches, drivers }: Props) {
                   const maxRev = Math.max(...stats.dailyData.map(([, d]) => d.revenue));
                   const pct = maxRev > 0 ? (data.revenue / maxRev) * 100 : 0;
                   return (
-                    <tr key={date} className="border-b border-neutral-50 last:border-0">
-                      <td className="py-2 text-right font-mono text-neutral-600" dir="ltr">{date}</td>
+                    <tr key={date} className="border-b border-outline-variant last:border-0">
+                      <td className="py-2 text-right font-mono text-on-surface-variant" dir="ltr">{date}</td>
                       <td className="py-2 text-center font-semibold">{data.count}</td>
                       <td className="py-2 text-left font-semibold">{data.revenue.toFixed(0)} ر.س</td>
                       <td className="py-2">
-                        <div className="h-4 rounded-full bg-neutral-100 overflow-hidden">
-                          <div className="h-full rounded-full bg-brand-primary/70" style={{ width: `${pct}%` }} />
+                        <div className="h-4 rounded-full bg-surface-container overflow-hidden">
+                          <div className="h-full rounded-full bg-primary/70" style={{ width: `${pct}%` }} />
                         </div>
                       </td>
                     </tr>
@@ -268,12 +268,12 @@ export default function ReportsDashboard({ orders, branches, drivers }: Props) {
 
       {/* Top Items */}
       {stats.topItemsList.length > 0 && (
-        <div className="bg-white border border-neutral-200 rounded-xl p-4">
-          <h3 className="text-sm font-bold mb-3">🏆 الأصناف الأكثر طلباً</h3>
+        <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-4">
+          <h3 className="text-sm font-bold mb-3">الأصناف الأكثر طلباً</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-neutral-400 border-b border-neutral-100">
+                <tr className="text-outline border-b border-outline-variant">
                   <th className="text-right py-2 font-medium">#</th>
                   <th className="text-right py-2 font-medium">الصنف</th>
                   <th className="text-center py-2 font-medium w-16">الكمية</th>
@@ -282,8 +282,8 @@ export default function ReportsDashboard({ orders, branches, drivers }: Props) {
               </thead>
               <tbody>
                 {stats.topItemsList.map((item, i) => (
-                  <tr key={item.name} className="border-b border-neutral-50 last:border-0">
-                    <td className="py-2 text-right text-neutral-400">{i + 1}</td>
+                  <tr key={item.name} className="border-b border-outline-variant last:border-0">
+                    <td className="py-2 text-right text-outline">{i + 1}</td>
                     <td className="py-2 text-right font-medium">{item.name}</td>
                     <td className="py-2 text-center">{item.qty}</td>
                     <td className="py-2 text-left font-semibold">{item.revenue.toFixed(0)} ر.س</td>
@@ -296,9 +296,8 @@ export default function ReportsDashboard({ orders, branches, drivers }: Props) {
       )}
 
       {filtered.length === 0 && (
-        <div className="bg-white border border-neutral-200 rounded-xl p-6 text-center">
-          <div className="text-3xl mb-2">📊</div>
-          <p className="text-sm text-neutral-600">لا توجد طلبات بهذه الفلاتر.</p>
+        <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-6 text-center">
+          <p className="text-sm text-on-surface-variant">لا توجد طلبات بهذه الفلاتر.</p>
         </div>
       )}
     </div>
@@ -306,28 +305,28 @@ export default function ReportsDashboard({ orders, branches, drivers }: Props) {
 }
 
 const COLOR_MAP: Record<string, { bg: string; border: string; text: string }> = {
-  blue:    { bg: "bg-blue-50",    border: "border-blue-200",    text: "text-blue-700" },
-  green:   { bg: "bg-green-50",   border: "border-green-200",   text: "text-green-700" },
-  purple:  { bg: "bg-purple-50",  border: "border-purple-200",  text: "text-purple-700" },
-  emerald: { bg: "bg-emerald-50", border: "border-emerald-200", text: "text-emerald-700" },
-  rose:    { bg: "bg-rose-50",    border: "border-rose-200",    text: "text-rose-700" },
-  amber:   { bg: "bg-amber-50",   border: "border-amber-200",   text: "text-amber-700" },
+  blue:    { bg: "bg-surface-lowest", border: "border-outline-variant", text: "text-on-surface" },
+  green:   { bg: "bg-surface-lowest", border: "border-outline-variant", text: "text-on-surface" },
+  purple:  { bg: "bg-surface-lowest", border: "border-outline-variant", text: "text-on-surface" },
+  emerald: { bg: "bg-surface-lowest", border: "border-outline-variant", text: "text-on-surface" },
+  rose:    { bg: "bg-error-container",    border: "border-error-line",    text: "text-error" },
+  amber:   { bg: "bg-warn-container",   border: "border-warn-line",   text: "text-warn" },
 };
 
 function KpiCard({ label, value, color }: { label: string; value: string; color: string }) {
   const c = COLOR_MAP[color] ?? COLOR_MAP.blue;
   return (
-    <div className={`${c.bg} border ${c.border} rounded-xl px-3 py-3 text-center`}>
+    <div className={`${c.bg} border ${c.border} rounded-2xl px-3 py-3 text-center`}>
       <div className={`text-xl font-bold ${c.text}`}>{value}</div>
-      <div className="text-[10px] text-neutral-500 font-semibold mt-0.5">{label}</div>
+      <div className="text-[10px] text-on-surface-variant font-semibold mt-0.5">{label}</div>
     </div>
   );
 }
 
-function BreakdownCard({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
+function BreakdownCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="bg-white border border-neutral-200 rounded-xl p-4">
-      <h3 className="text-sm font-bold mb-3">{icon} {title}</h3>
+    <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-4">
+      <h3 className="text-sm font-bold mb-3">{title}</h3>
       <div className="space-y-2">{children}</div>
     </div>
   );
@@ -337,13 +336,13 @@ function BreakdownRow({ label, count, revenue, total }: { label: string; count: 
   const pct = total > 0 ? (count / total) * 100 : 0;
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs font-medium text-neutral-700 w-24 truncate">{label}</span>
-      <div className="flex-1 h-5 rounded-full bg-neutral-100 overflow-hidden">
-        <div className="h-full rounded-full bg-brand-primary/60" style={{ width: `${pct}%`, minWidth: pct > 0 ? "4px" : "0" }} />
+      <span className="text-xs font-medium text-on-surface-variant w-24 truncate">{label}</span>
+      <div className="flex-1 h-5 rounded-full bg-surface-container overflow-hidden">
+        <div className="h-full rounded-full bg-primary/60" style={{ width: `${pct}%`, minWidth: pct > 0 ? "4px" : "0" }} />
       </div>
-      <span className="text-xs font-semibold text-neutral-800 w-8 text-left">{count}</span>
+      <span className="text-xs font-semibold text-on-surface w-8 text-left">{count}</span>
       {revenue !== undefined && (
-        <span className="text-[10px] text-neutral-500 w-16 text-left">{revenue.toFixed(0)} ر.س</span>
+        <span className="text-[10px] text-on-surface-variant w-16 text-left">{revenue.toFixed(0)} ر.س</span>
       )}
     </div>
   );

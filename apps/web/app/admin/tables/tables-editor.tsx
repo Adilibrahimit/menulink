@@ -3,6 +3,10 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase-browser";
 import { generatePosterDataUrl, triggerDownload } from "@/lib/menu-qr-poster";
+import { ArmchairIcon } from "@phosphor-icons/react/dist/ssr/Armchair";
+import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
+import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
+import { PencilSimpleIcon } from "@phosphor-icons/react/dist/ssr/PencilSimple";
 
 type TableRow = {
   id: string;
@@ -159,8 +163,8 @@ export default function TablesEditor({
   return (
     <div className="space-y-4">
       {/* Add form */}
-      <div className="bg-white border border-neutral-200 rounded-xl p-4 space-y-2">
-        <label className="block text-xs font-semibold text-neutral-700">
+      <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-4 space-y-2">
+        <label className="block text-xs font-semibold text-on-surface-variant">
           إضافة طاولة جديدة
         </label>
         <div className="flex gap-2">
@@ -172,18 +176,18 @@ export default function TablesEditor({
               if (e.key === "Enter") addTable();
             }}
             placeholder='مثال: 1 · A1 · بجانب النافذة'
-            className="flex-1 h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm"
+            className="flex-1 h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm"
           />
           <button
             onClick={addTable}
-            className="h-11 px-5 rounded-xl bg-brand-primary text-white font-extrabold hover:opacity-90 active:translate-y-px"
+            className="h-11 px-5 rounded-2xl bg-primary-container text-white font-extrabold hover:opacity-90 active:translate-y-px"
             style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}
           >
             إضافة
           </button>
         </div>
         {error && (
-          <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+          <p className="text-xs text-error bg-error-container border border-error-line rounded-lg px-3 py-2">
             {error}
           </p>
         )}
@@ -191,9 +195,8 @@ export default function TablesEditor({
 
       {/* List */}
       {tables.length === 0 ? (
-        <div className="bg-white border border-neutral-200 rounded-xl p-6 text-center">
-          <div className="text-3xl mb-2">🪑</div>
-          <p className="text-sm text-neutral-600">لم تضف أي طاولة بعد.</p>
+        <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-6 text-center">
+          <p className="text-sm text-on-surface-variant">لم تضف أي طاولة بعد.</p>
         </div>
       ) : (
         <ul className="space-y-2">
@@ -202,17 +205,17 @@ export default function TablesEditor({
             return (
               <li
                 key={t.id}
-                className="bg-white border border-neutral-200 rounded-xl p-3 flex items-center gap-3 flex-wrap"
+                className="bg-surface-lowest border border-outline-variant rounded-2xl p-3 flex items-center gap-3 flex-wrap"
               >
-                <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-xl shrink-0">
-                  🪑
+                <div className="w-12 h-12 rounded-2xl bg-warn-container border border-warn-line flex items-center justify-center text-xl shrink-0">
+                  <ArmchairIcon size={24} className="text-warn" aria-hidden />
                 </div>
                 <div className="flex-1 min-w-[160px]">
                   {isEditing ? (
                     <div className="space-y-1.5">
                       <div className="flex items-center gap-2">
                         <span
-                          className="text-sm font-extrabold text-neutral-700 shrink-0"
+                          className="text-sm font-extrabold text-on-surface-variant shrink-0"
                           style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}
                         >
                           طاولة
@@ -226,27 +229,27 @@ export default function TablesEditor({
                             if (e.key === "Enter") saveEdit(t);
                             else if (e.key === "Escape") cancelEdit();
                           }}
-                          className="flex-1 min-w-0 h-9 rounded-lg border border-neutral-200 px-2 outline-none focus:border-brand-primary text-sm"
+                          className="flex-1 min-w-0 h-9 rounded-lg border border-outline-variant px-2 outline-none focus:border-primary text-sm"
                         />
                         <button
                           onClick={() => saveEdit(t)}
-                          className="w-9 h-9 rounded-lg bg-green-600 text-white font-bold hover:opacity-90"
+                          className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-success text-white font-bold hover:opacity-90"
                           aria-label="حفظ"
                           title="حفظ"
                         >
-                          ✓
+                          <CheckIcon size={16} weight="bold" aria-hidden />
                         </button>
                         <button
                           onClick={cancelEdit}
-                          className="w-9 h-9 rounded-lg bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
+                          className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-surface-container text-on-surface-variant hover:bg-surface-high"
                           aria-label="إلغاء"
                           title="إلغاء"
                         >
-                          ✕
+                          <XIcon size={16} aria-hidden />
                         </button>
                       </div>
                       {editError && (
-                        <p className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1">
+                        <p className="text-[11px] text-error bg-error-container border border-error-line rounded px-2 py-1">
                           {editError}
                         </p>
                       )}
@@ -255,13 +258,13 @@ export default function TablesEditor({
                     <>
                       <button
                         onClick={() => startEdit(t)}
-                        className="text-right font-extrabold text-neutral-900 hover:text-brand-primary transition-colors"
+                        className="text-right font-extrabold text-on-surface hover:text-primary transition-colors"
                         style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}
                         title="اضغط للتعديل"
                       >
-                        طاولة {t.label} <span className="text-neutral-300 text-sm">✏️</span>
+                        طاولة {t.label} <PencilSimpleIcon size={14} className="inline text-outline" aria-hidden />
                       </button>
-                      <div className="text-[11px] text-neutral-500 font-mono break-all" dir="ltr">
+                      <div className="text-[11px] text-on-surface-variant font-mono break-all" dir="ltr">
                         /m/{slug}?table={encodeURIComponent(t.label)}
                       </div>
                     </>
@@ -272,7 +275,7 @@ export default function TablesEditor({
                     <button
                       onClick={() => swap(i, -1)}
                       disabled={i === 0}
-                      className="w-9 h-9 rounded-lg bg-neutral-100 text-neutral-700 hover:bg-neutral-200 disabled:opacity-40"
+                      className="w-9 h-9 rounded-lg bg-surface-container text-on-surface-variant hover:bg-surface-high disabled:opacity-40"
                       aria-label="رفع"
                       title="رفع"
                     >
@@ -281,7 +284,7 @@ export default function TablesEditor({
                     <button
                       onClick={() => swap(i, 1)}
                       disabled={i === tables.length - 1}
-                      className="w-9 h-9 rounded-lg bg-neutral-100 text-neutral-700 hover:bg-neutral-200 disabled:opacity-40"
+                      className="w-9 h-9 rounded-lg bg-surface-container text-on-surface-variant hover:bg-surface-high disabled:opacity-40"
                       aria-label="إنزال"
                       title="إنزال"
                     >
@@ -290,18 +293,18 @@ export default function TablesEditor({
                     <button
                       onClick={() => downloadPoster(t)}
                       disabled={busyId === t.id}
-                      className="h-9 px-3 rounded-lg bg-brand-primary text-white text-xs font-extrabold hover:opacity-90 disabled:opacity-60"
+                      className="h-9 px-3 rounded-lg bg-primary-container text-white text-xs font-extrabold hover:opacity-90 disabled:opacity-60"
                       style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}
                     >
                       {busyId === t.id ? "..." : "⬇ بطاقة QR"}
                     </button>
                     <button
                       onClick={() => deleteTable(t.id)}
-                      className="w-9 h-9 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200"
+                      className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-error-container text-error hover:bg-error-container border border-error-line"
                       aria-label="حذف"
                       title="حذف"
                     >
-                      ✕
+                      <XIcon size={16} aria-hidden />
                     </button>
                   </div>
                 )}

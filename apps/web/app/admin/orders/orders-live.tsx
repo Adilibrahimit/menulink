@@ -2,6 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase-browser";
+import { BellIcon } from "@phosphor-icons/react/dist/ssr/Bell";
+import { BellSlashIcon } from "@phosphor-icons/react/dist/ssr/BellSlash";
+import { BellRingingIcon } from "@phosphor-icons/react/dist/ssr/BellRinging";
+import { ArmchairIcon } from "@phosphor-icons/react/dist/ssr/Armchair";
+import { CarIcon } from "@phosphor-icons/react/dist/ssr/Car";
+import { StorefrontIcon } from "@phosphor-icons/react/dist/ssr/Storefront";
+import { MapPinIcon } from "@phosphor-icons/react/dist/ssr/MapPin";
+import { NoteIcon } from "@phosphor-icons/react/dist/ssr/Note";
+import { MopedIcon } from "@phosphor-icons/react/dist/ssr/Moped";
 
 type CustomerInfo = { name: string | null; phone: string };
 type OrderItem = {
@@ -376,22 +385,22 @@ export default function OrdersLive({
   return (
     <div className="space-y-3">
       {actionErr && (
-        <p role="alert" className="rounded-md bg-red-50 text-red-700 text-sm p-3">
+        <p role="alert" className="rounded-md bg-error-container text-error text-sm p-3">
           {actionErr}
         </p>
       )}
       {/* Toolbar */}
-      <div className="bg-white border border-neutral-200 rounded-xl p-3 flex flex-wrap items-center gap-3">
+      <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-3 flex flex-wrap items-center gap-3">
         <label className="inline-flex items-center gap-2 cursor-pointer select-none">
           <input
             type="checkbox"
             checked={todayOnly}
             onChange={(e) => setTodayOnly(e.target.checked)}
-            className="w-4 h-4 accent-brand-primary"
+            className="w-4 h-4 accent-primary"
           />
           <span className="text-sm font-semibold">طلبات اليوم فقط</span>
         </label>
-        <span className="text-xs text-neutral-500">
+        <span className="text-xs text-on-surface-variant">
           {visibleRows.length} من {rows.length}
         </span>
 
@@ -399,7 +408,7 @@ export default function OrdersLive({
           <select
             value={branchFilter}
             onChange={(e) => setBranchFilter(e.target.value)}
-            className="h-8 px-2 rounded-lg border border-neutral-200 text-xs outline-none focus:border-brand-primary"
+            className="h-8 px-2 rounded-lg border border-outline-variant text-xs outline-none focus:border-primary"
           >
             <option value="all">كل الفروع</option>
             {branches.map((b) => (
@@ -413,30 +422,30 @@ export default function OrdersLive({
         {!soundEnabled ? (
           <button
             onClick={enableSound}
-            className="px-3 h-9 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-sm font-semibold hover:bg-amber-100"
+            className="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg bg-warn-container text-on-warn-container border border-warn-line text-sm font-semibold hover:bg-warn-container"
             title="فعّل الإشعار الصوتي ليرن عند وصول طلب جديد"
           >
-            🔔 فعّل الصوت
+            <BellIcon size={16} aria-hidden /> فعّل الصوت
           </button>
         ) : alert.playing ? (
           <button
             onClick={acknowledge}
-            className="px-3 h-9 rounded-lg bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 animate-pulse"
+            className="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg bg-error text-white text-sm font-semibold hover:bg-error animate-pulse"
           >
-            🛎️ إيقاف الجرس ({unseenCount} طلب جديد)
+            <BellSlashIcon size={16} aria-hidden /> إيقاف الجرس ({unseenCount} طلب جديد)
           </button>
         ) : (
-          <span className="px-3 h-9 inline-flex items-center rounded-lg bg-green-50 text-green-800 border border-green-200 text-xs">
-            🔔 الصوت مفعّل
+          <span className="px-3 h-9 inline-flex items-center gap-1.5 rounded-lg bg-success-container text-on-success-container border border-success-line text-xs">
+            <BellIcon size={14} aria-hidden /> الصوت مفعّل
           </span>
         )}
 
         {excelEnabled && (
           <a
             href={exportUrl}
-            className="px-3 h-9 inline-flex items-center rounded-lg bg-[#1B4332] text-white text-sm font-semibold hover:opacity-90"
+            className="px-4 h-10 inline-flex items-center rounded-full bg-secondary-container text-on-secondary-container text-sm font-semibold hover:opacity-90"
           >
-            📊 تنزيل Excel
+            تنزيل Excel
           </a>
         )}
       </div>
@@ -445,15 +454,15 @@ export default function OrdersLive({
       {alert.playing && (
         <button
           onClick={acknowledge}
-          className="w-full bg-rose-600 text-white py-3 rounded-xl font-bold text-base shadow-lg hover:bg-rose-700 active:translate-y-px"
+          className="w-full flex items-center justify-center gap-2 bg-error text-white py-3 rounded-2xl font-bold text-base shadow-lg hover:bg-error active:translate-y-px"
         >
-          🚨 طلب جديد! اضغط لإيقاف الجرس
+          <BellRingingIcon size={20} aria-hidden /> طلب جديد! اضغط لإيقاف الجرس
         </button>
       )}
 
       {/* Orders list */}
       {visibleRows.length === 0 ? (
-        <p className="text-neutral-500 text-sm bg-white border border-neutral-200 rounded-xl p-6 text-center">
+        <p className="text-on-surface-variant text-sm bg-surface-lowest border border-outline-variant rounded-2xl p-6 text-center">
           {todayOnly ? "لا توجد طلبات اليوم بعد." : "لا توجد طلبات بعد."}
         </p>
       ) : (
@@ -469,10 +478,10 @@ export default function OrdersLive({
               <li
                 key={o.id}
                 className={
-                  "rounded-xl overflow-hidden border " +
+                  "rounded-2xl overflow-hidden border " +
                   (waitingAtCurb
-                    ? "bg-amber-50 border-amber-300 ring-2 ring-amber-300/50"
-                    : "bg-white border-neutral-200")
+                    ? "bg-warn-container border-warn-line ring-2 ring-warn-line/50"
+                    : "bg-surface-lowest border-outline-variant")
                 }
               >
                 <button
@@ -481,55 +490,55 @@ export default function OrdersLive({
                 >
                   <div className="flex-1 min-w-[200px]">
                     <div className="font-semibold flex flex-wrap items-center gap-2">
-                      <span className="text-[10px] text-neutral-400 font-mono">#{o.id.slice(0, 6)}</span>
+                      <span className="text-[10px] text-outline font-mono">#{o.id.slice(0, 6)}</span>
                       <span>
                         {cust?.name ?? "—"}{" "}
-                        <span className="text-neutral-400 font-normal">· {cust?.phone ?? "—"}</span>
+                        <span className="text-outline font-normal">· {cust?.phone ?? "—"}</span>
                       </span>
                       {o.table_label && (
-                        <span className="inline-flex items-center gap-1 text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300 rounded-full px-2 py-0.5">
-                          🪑 طاولة {o.table_label}
+                        <span className="inline-flex items-center gap-1 text-xs font-extrabold bg-warn-container text-on-warn-container border border-warn-line rounded-full px-2 py-0.5">
+                          <ArmchairIcon size={14} aria-hidden /> طاولة {o.table_label}
                         </span>
                       )}
                       {waitingAtCurb && (
-                        <span className="inline-flex items-center gap-1 text-xs font-extrabold bg-amber-500 text-amber-950 rounded-full px-2 py-0.5">
-                          🚗 وصل العميل
+                        <span className="inline-flex items-center gap-1 text-xs font-extrabold bg-warn text-on-warn-container rounded-full px-2 py-0.5">
+                          <CarIcon size={14} aria-hidden /> وصل العميل
                         </span>
                       )}
                       {hasMultipleBranches && branchName(o.branch_id) && (
-                        <span className="inline-flex items-center gap-1 text-[10px] bg-blue-50 text-blue-700 border border-blue-200 rounded-full px-2 py-0.5">
-                          🏢 {branchName(o.branch_id)}
+                        <span className="inline-flex items-center gap-1 text-[10px] bg-info-container text-info border border-info-line rounded-full px-2 py-0.5">
+                          <StorefrontIcon size={12} aria-hidden /> {branchName(o.branch_id)}
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-neutral-500 mt-0.5">
+                    <div className="text-xs text-on-surface-variant mt-0.5">
                       {new Date(o.created_at).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" })} ·{" "}
                       {ORDER_TYPE_LABEL[o.order_type] ?? o.order_type} ·{" "}
-                      <span className="text-neutral-400">{o.order_items?.length ?? 0} أصناف</span>
+                      <span className="text-outline">{o.order_items?.length ?? 0} أصناف</span>
                     </div>
-                    {o.address && <div className="text-xs text-neutral-600 mt-1">📍 {o.address}</div>}
+                    {o.address && <div className="flex items-start gap-1 text-xs text-on-surface-variant mt-1"><MapPinIcon size={14} className="mt-px shrink-0" aria-hidden /> {o.address}</div>}
                     {o.order_type === "car" && (o.car_plate || o.car_color) && (
-                      <div className="text-xs text-neutral-700 mt-1">
-                        🚗 <span dir="ltr">{o.car_plate ?? "—"}</span>
+                      <div className="flex items-center gap-1 text-xs text-on-surface-variant mt-1">
+                        <CarIcon size={14} aria-hidden /> <span dir="ltr">{o.car_plate ?? "—"}</span>
                         {o.car_color && <span> · {o.car_color}</span>}
                       </div>
                     )}
-                    {o.notes && <div className="text-xs text-amber-700 mt-1">📝 {o.notes}</div>}
+                    {o.notes && <div className="flex items-start gap-1 text-xs text-warn mt-1"><NoteIcon size={14} className="mt-px shrink-0" aria-hidden /> {o.notes}</div>}
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-lg font-bold text-brand-primary">{o.total} ر.س</span>
-                    <span className="text-neutral-400 text-xs">{expanded.has(o.id) ? "▲" : "▼"}</span>
+                    <span className="text-lg font-bold text-primary">{o.total} ر.س</span>
+                    <span className="text-outline text-xs">{expanded.has(o.id) ? "▲" : "▼"}</span>
                   </div>
                 </button>
 
                 {/* Status + driver — always visible */}
                 <div className="px-3 pb-2 flex items-center gap-3 flex-wrap">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] text-neutral-400">الحالة:</span>
+                    <span className="text-[10px] text-outline">الحالة:</span>
                     <select
                       value={o.status}
                       onChange={(e) => setStatus(o.id, e.target.value)}
-                      className="text-xs border border-neutral-300 rounded px-2 py-1 outline-none focus:border-brand-primary"
+                      className="text-xs border border-outline-variant rounded px-2 py-1 outline-none focus:border-primary"
                     >
                       {STATUSES.map((s) => (
                         <option key={s} value={s}>
@@ -540,15 +549,15 @@ export default function OrdersLive({
                   </div>
                   {drivers.length > 0 && (o.order_type === "delivery" || o.order_type === "car") && (
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] text-neutral-400">🛵</span>
+                      <MopedIcon size={14} className="text-outline" aria-hidden />
                       <select
                         value={o.driver_id ?? ""}
                         onChange={(e) => assignDriver(o.id, e.target.value || null)}
                         className={
-                          "text-xs border rounded px-2 py-1 outline-none focus:border-brand-primary " +
+                          "text-xs border rounded px-2 py-1 outline-none focus:border-primary " +
                           (o.driver_id
-                            ? "border-blue-300 bg-blue-50 text-blue-800 font-semibold"
-                            : "border-neutral-300")
+                            ? "border-info-line bg-info-container text-on-info-container font-semibold"
+                            : "border-outline-variant")
                         }
                       >
                         <option value="">— بدون سائق</option>
@@ -562,10 +571,10 @@ export default function OrdersLive({
 
                 {/* Expanded: order items */}
                 {expanded.has(o.id) && o.order_items && o.order_items.length > 0 && (
-                  <div className="border-t border-neutral-100 px-3 py-2 bg-neutral-50">
+                  <div className="border-t border-outline-variant px-3 py-2 bg-surface-low">
                     <table className="w-full text-xs">
                       <thead>
-                        <tr className="text-neutral-400">
+                        <tr className="text-outline">
                           <th className="text-right pb-1 font-medium">الصنف</th>
                           <th className="text-center pb-1 font-medium w-12">الكمية</th>
                           <th className="text-left pb-1 font-medium w-16">السعر</th>
@@ -574,11 +583,11 @@ export default function OrdersLive({
                       </thead>
                       <tbody>
                         {o.order_items.map((item) => (
-                          <tr key={item.id} className="border-b border-neutral-100 last:border-0">
+                          <tr key={item.id} className="border-b border-outline-variant last:border-0">
                             <td className="py-1.5 text-right">
                               <span className="font-medium">{item.item_name}</span>
                               {item.variant && (
-                                <span className="text-neutral-500 mr-1 text-[10px]">({item.variant})</span>
+                                <span className="text-on-surface-variant mr-1 text-[10px]">({item.variant})</span>
                               )}
                             </td>
                             <td className="py-1.5 text-center">{item.qty}</td>
@@ -598,21 +607,21 @@ export default function OrdersLive({
 
       {/* Cancel-with-reason modal */}
       {cancelModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-sm shadow-xl" dir="rtl">
-            <div className="p-5 border-b border-neutral-100">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 p-4">
+          <div className="bg-surface-lowest rounded-3xl w-full max-w-sm shadow-xl" dir="rtl">
+            <div className="p-5 border-b border-outline-variant">
               <h3 className="text-lg font-bold">سبب الإلغاء</h3>
-              <p className="text-xs text-neutral-500 mt-0.5">اختر سبب إلغاء الطلب</p>
+              <p className="text-xs text-on-surface-variant mt-0.5">اختر سبب إلغاء الطلب</p>
             </div>
             <div className="p-5 space-y-3">
               {cancelReasons.map((r) => (
                 <label
                   key={r.id}
                   className={
-                    "flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-colors " +
+                    "flex items-center gap-3 p-3 rounded-2xl border cursor-pointer transition-colors " +
                     (selectedReason === r.id
-                      ? "border-brand-primary bg-brand-primary/5"
-                      : "border-neutral-200 hover:border-neutral-300")
+                      ? "border-primary bg-primary/5"
+                      : "border-outline-variant hover:border-outline-variant")
                   }
                 >
                   <input
@@ -621,17 +630,17 @@ export default function OrdersLive({
                     value={r.id}
                     checked={selectedReason === r.id}
                     onChange={() => setSelectedReason(r.id)}
-                    className="accent-brand-primary"
+                    className="accent-primary"
                   />
                   <span className="text-sm">{r.reason_ar}</span>
                 </label>
               ))}
               <label
                 className={
-                  "flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-colors " +
+                  "flex items-center gap-3 p-3 rounded-2xl border cursor-pointer transition-colors " +
                   (selectedReason === "__other__"
-                    ? "border-brand-primary bg-brand-primary/5"
-                    : "border-neutral-200 hover:border-neutral-300")
+                    ? "border-primary bg-primary/5"
+                    : "border-outline-variant hover:border-outline-variant")
                 }
               >
                 <input
@@ -640,7 +649,7 @@ export default function OrdersLive({
                   value="__other__"
                   checked={selectedReason === "__other__"}
                   onChange={() => setSelectedReason("__other__")}
-                  className="accent-brand-primary"
+                  className="accent-primary"
                 />
                 <span className="text-sm">سبب آخر</span>
               </label>
@@ -649,21 +658,21 @@ export default function OrdersLive({
                   value={otherText}
                   onChange={(e) => setOtherText(e.target.value)}
                   placeholder="اكتب السبب..."
-                  className="w-full border border-neutral-300 rounded-xl p-3 text-sm resize-none h-20 outline-none focus:border-brand-primary"
+                  className="w-full border border-outline-variant rounded-2xl p-3 text-sm resize-none h-20 outline-none focus:border-primary"
                 />
               )}
             </div>
-            <div className="p-4 border-t border-neutral-100 flex gap-2">
+            <div className="p-4 border-t border-outline-variant flex gap-2">
               <button
                 onClick={() => setCancelModal(null)}
-                className="flex-1 px-4 py-2.5 rounded-xl border border-neutral-300 text-sm font-semibold hover:bg-neutral-50"
+                className="flex-1 px-4 py-2.5 rounded-2xl border border-outline-variant text-sm font-semibold hover:bg-surface-low"
               >
                 رجوع
               </button>
               <button
                 onClick={confirmCancel}
                 disabled={cancelling || (!selectedReason)}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 disabled:opacity-50"
+                className="flex-1 px-4 py-2.5 rounded-2xl bg-error text-white text-sm font-semibold hover:bg-error disabled:opacity-50"
               >
                 {cancelling ? "جاري الإلغاء..." : "تأكيد الإلغاء"}
               </button>

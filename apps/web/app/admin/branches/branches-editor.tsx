@@ -5,12 +5,22 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase-browser";
 import HoursEditor from "../hours-editor";
 import type { HoursJson } from "@/lib/hours";
+import type { Icon } from "@phosphor-icons/react";
+import { ShoppingBagIcon } from "@phosphor-icons/react/dist/ssr/ShoppingBag";
+import { MopedIcon } from "@phosphor-icons/react/dist/ssr/Moped";
+import { ArmchairIcon } from "@phosphor-icons/react/dist/ssr/Armchair";
+import { CarIcon } from "@phosphor-icons/react/dist/ssr/Car";
+import { WhatsappLogoIcon } from "@phosphor-icons/react/dist/ssr/WhatsappLogo";
+import { MapPinIcon } from "@phosphor-icons/react/dist/ssr/MapPin";
+import { PencilSimpleIcon } from "@phosphor-icons/react/dist/ssr/PencilSimple";
+import { StarIcon } from "@phosphor-icons/react/dist/ssr/Star";
+import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 
 // Leaflet touches window on import, so it can't be server-rendered.
 // Reuses the map already built for the zones editor rather than a second one.
 const ZoneMap = dynamic(() => import("../zones/zone-map"), {
   ssr: false,
-  loading: () => <div className="h-64 rounded-xl bg-neutral-100 animate-pulse" />,
+  loading: () => <div className="h-64 rounded-2xl bg-surface-container animate-pulse" />,
 });
 
 type BranchRow = {
@@ -233,27 +243,26 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
     setBranches((arr) => arr.filter((x) => x.id !== b.id));
   }
 
-  const serviceFlags: { key: keyof FormState; label: string; icon: string }[] = [
-    { key: "supports_pickup", label: "استلام", icon: "🏪" },
-    { key: "supports_delivery", label: "توصيل", icon: "🛵" },
-    { key: "supports_dine_in", label: "جلوس", icon: "🪑" },
-    { key: "supports_car", label: "سيارة", icon: "🚗" },
+  const serviceFlags: { key: keyof FormState; label: string; icon: Icon }[] = [
+    { key: "supports_pickup", label: "استلام", icon: ShoppingBagIcon },
+    { key: "supports_delivery", label: "توصيل", icon: MopedIcon },
+    { key: "supports_dine_in", label: "جلوس", icon: ArmchairIcon },
+    { key: "supports_car", label: "سيارة", icon: CarIcon },
   ];
 
   return (
     <div className="space-y-4">
       <button
         onClick={openAdd}
-        className="h-11 px-5 rounded-xl bg-brand-primary text-white font-extrabold hover:opacity-90 active:translate-y-px"
+        className="h-11 px-5 rounded-2xl bg-primary-container text-white font-extrabold hover:opacity-90 active:translate-y-px"
       >
         + إضافة فرع
       </button>
 
       {/* Branch list */}
       {branches.length === 0 ? (
-        <div className="bg-white border border-neutral-200 rounded-xl p-6 text-center">
-          <div className="text-3xl mb-2">🏢</div>
-          <p className="text-sm text-neutral-600">لم تضف أي فرع بعد.</p>
+        <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-6 text-center">
+          <p className="text-sm text-on-surface-variant">لم تضف أي فرع بعد.</p>
         </div>
       ) : (
         <ul className="space-y-3">
@@ -261,10 +270,10 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
             <li
               key={b.id}
               className={
-                "bg-white border rounded-xl p-4 space-y-3 " +
+                "bg-surface-lowest border rounded-2xl p-4 space-y-3 " +
                 (b.is_active
-                  ? "border-neutral-200"
-                  : "border-neutral-200 opacity-60")
+                  ? "border-outline-variant"
+                  : "border-outline-variant opacity-60")
               }
             >
               <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -272,48 +281,48 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-lg font-bold">{b.name_ar}</span>
                     {b.name_en && (
-                      <span className="text-sm text-neutral-400" dir="ltr">
+                      <span className="text-sm text-outline" dir="ltr">
                         {b.name_en}
                       </span>
                     )}
                     {b.is_default && (
-                      <span className="text-[10px] bg-brand-primary/10 text-brand-primary border border-brand-primary/20 rounded-full px-2 py-0.5 font-bold">
+                      <span className="text-[10px] bg-primary/10 text-primary border border-primary/20 rounded-full px-2 py-0.5 font-bold">
                         افتراضي
                       </span>
                     )}
                     {!b.is_active && (
-                      <span className="text-[10px] bg-neutral-100 text-neutral-500 border border-neutral-200 rounded-full px-2 py-0.5">
+                      <span className="text-[10px] bg-surface-container text-on-surface-variant border border-outline-variant rounded-full px-2 py-0.5">
                         معطّل
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-neutral-500 mt-1 space-y-0.5">
+                  <div className="text-xs text-on-surface-variant mt-1 space-y-0.5">
                     {b.whatsapp && (
-                      <div dir="ltr" className="inline-block ml-3">
-                        📱 {b.whatsapp}
+                      <div dir="ltr" className="inline-flex items-center gap-1 ml-3">
+                        <WhatsappLogoIcon size={14} aria-hidden /> {b.whatsapp}
                       </div>
                     )}
-                    {b.address_ar && <div>📍 {b.address_ar}</div>}
+                    {b.address_ar && <div className="flex items-start gap-1"><MapPinIcon size={14} className="mt-px shrink-0" aria-hidden /> {b.address_ar}</div>}
                   </div>
                   <div className="flex gap-2 mt-2 flex-wrap">
                     {b.supports_pickup && (
-                      <span className="text-[10px] bg-green-50 text-green-700 border border-green-200 rounded-full px-2 py-0.5">
-                        🏪 استلام
+                      <span className="inline-flex items-center gap-1 text-[10px] bg-success-container text-success border border-success-line rounded-full px-2 py-0.5">
+                        <ShoppingBagIcon size={12} aria-hidden /> استلام
                       </span>
                     )}
                     {b.supports_delivery && (
-                      <span className="text-[10px] bg-blue-50 text-blue-700 border border-blue-200 rounded-full px-2 py-0.5">
-                        🛵 توصيل
+                      <span className="inline-flex items-center gap-1 text-[10px] bg-info-container text-info border border-info-line rounded-full px-2 py-0.5">
+                        <MopedIcon size={12} aria-hidden /> توصيل
                       </span>
                     )}
                     {b.supports_dine_in && (
-                      <span className="text-[10px] bg-amber-50 text-amber-700 border border-amber-200 rounded-full px-2 py-0.5">
-                        🪑 جلوس
+                      <span className="inline-flex items-center gap-1 text-[10px] bg-warn-container text-warn border border-warn-line rounded-full px-2 py-0.5">
+                        <ArmchairIcon size={12} aria-hidden /> جلوس
                       </span>
                     )}
                     {b.supports_car && (
-                      <span className="text-[10px] bg-purple-50 text-purple-700 border border-purple-200 rounded-full px-2 py-0.5">
-                        🚗 سيارة
+                      <span className="inline-flex items-center gap-1 text-[10px] bg-accent-container text-accent border border-accent-line rounded-full px-2 py-0.5">
+                        <CarIcon size={12} aria-hidden /> سيارة
                       </span>
                     )}
                   </div>
@@ -321,17 +330,18 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => openEdit(b)}
-                    className="h-9 px-3 rounded-lg bg-neutral-100 text-neutral-700 text-xs font-semibold hover:bg-neutral-200"
+                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-surface-container text-on-surface-variant text-xs font-semibold hover:bg-surface-high"
                   >
-                    ✏️ تعديل
+                    <PencilSimpleIcon size={14} aria-hidden /> تعديل
                   </button>
                   {!b.is_default && (
                     <button
                       onClick={() => setDefault(b)}
-                      className="h-9 px-3 rounded-lg bg-brand-primary/10 text-brand-primary text-xs font-semibold hover:bg-brand-primary/20"
+                      className="inline-flex items-center h-9 px-3 rounded-lg bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20"
                       title="تعيين كافتراضي"
+                      aria-label="تعيين كافتراضي"
                     >
-                      ⭐
+                      <StarIcon size={16} aria-hidden />
                     </button>
                   )}
                   <button
@@ -340,8 +350,8 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
                     className={
                       "h-9 px-3 rounded-lg text-xs font-semibold " +
                       (b.is_active
-                        ? "bg-amber-50 text-amber-700 hover:bg-amber-100"
-                        : "bg-green-50 text-green-700 hover:bg-green-100")
+                        ? "bg-warn-container text-warn hover:bg-warn-container"
+                        : "bg-success-container text-success hover:bg-success-container")
                     }
                     title={b.is_active ? "تعطيل" : "تفعيل"}
                   >
@@ -350,10 +360,11 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
                   {!b.is_default && (
                     <button
                       onClick={() => deleteBranch(b)}
-                      className="h-9 w-9 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200"
+                      className="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-error-container text-error hover:bg-error-container border border-error-line"
                       title="حذف"
+                      aria-label="حذف"
                     >
-                      ✕
+                      <XIcon size={16} aria-hidden />
                     </button>
                   )}
                 </div>
@@ -365,9 +376,9 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
 
       {/* Add/Edit modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl max-h-[90vh] overflow-y-auto" dir="rtl">
-            <div className="p-5 border-b border-neutral-100">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 p-4">
+          <div className="bg-surface-lowest rounded-3xl w-full max-w-lg shadow-xl max-h-[90vh] overflow-y-auto" dir="rtl">
+            <div className="p-5 border-b border-outline-variant">
               <h3 className="text-lg font-bold">
                 {editingId ? "تعديل الفرع" : "إضافة فرع جديد"}
               </h3>
@@ -375,7 +386,7 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
             <div className="p-5 space-y-4">
               {/* Name AR */}
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                <label className="block text-xs font-semibold text-on-surface-variant mb-1">
                   اسم الفرع (عربي) *
                 </label>
                 <input
@@ -387,21 +398,21 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
                       updateField("slug", autoSlug(e.target.value));
                     }
                   }}
-                  className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm"
+                  className="w-full h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm"
                   placeholder="مثال: فرع العزيزية"
                 />
               </div>
 
               {/* Name EN */}
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                <label className="block text-xs font-semibold text-on-surface-variant mb-1">
                   اسم الفرع (إنجليزي)
                 </label>
                 <input
                   type="text"
                   value={form.name_en}
                   onChange={(e) => updateField("name_en", e.target.value)}
-                  className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm"
+                  className="w-full h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm"
                   dir="ltr"
                   placeholder="e.g. Aziziyah Branch"
                 />
@@ -409,14 +420,14 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
 
               {/* Slug */}
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                <label className="block text-xs font-semibold text-on-surface-variant mb-1">
                   الرابط (slug)
                 </label>
                 <input
                   type="text"
                   value={form.slug}
                   onChange={(e) => updateField("slug", e.target.value)}
-                  className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm font-mono"
+                  className="w-full h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm font-mono"
                   dir="ltr"
                   placeholder="aziziyah"
                 />
@@ -425,27 +436,27 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
               {/* WhatsApp + Phone */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                  <label className="block text-xs font-semibold text-on-surface-variant mb-1">
                     واتساب
                   </label>
                   <input
                     type="text"
                     value={form.whatsapp}
                     onChange={(e) => updateField("whatsapp", e.target.value)}
-                    className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm font-mono"
+                    className="w-full h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm font-mono"
                     dir="ltr"
                     placeholder="966500000000"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                  <label className="block text-xs font-semibold text-on-surface-variant mb-1">
                     هاتف
                   </label>
                   <input
                     type="text"
                     value={form.phone}
                     onChange={(e) => updateField("phone", e.target.value)}
-                    className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm font-mono"
+                    className="w-full h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm font-mono"
                     dir="ltr"
                     placeholder="0114000000"
                   />
@@ -454,28 +465,28 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
 
               {/* Address AR */}
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                <label className="block text-xs font-semibold text-on-surface-variant mb-1">
                   العنوان (عربي)
                 </label>
                 <input
                   type="text"
                   value={form.address_ar}
                   onChange={(e) => updateField("address_ar", e.target.value)}
-                  className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm"
+                  className="w-full h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm"
                   placeholder="حي العزيزية، شارع الأمير فيصل"
                 />
               </div>
 
               {/* Address EN */}
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                <label className="block text-xs font-semibold text-on-surface-variant mb-1">
                   العنوان (إنجليزي)
                 </label>
                 <input
                   type="text"
                   value={form.address_en}
                   onChange={(e) => updateField("address_en", e.target.value)}
-                  className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm"
+                  className="w-full h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm"
                   dir="ltr"
                   placeholder="Al Aziziyah, Prince Faisal St."
                 />
@@ -483,7 +494,7 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
 
               {/* Service types */}
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-2">
+                <label className="block text-xs font-semibold text-on-surface-variant mb-2">
                   أنواع الخدمة
                 </label>
                 <div className="flex gap-3 flex-wrap">
@@ -491,10 +502,10 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
                     <label
                       key={s.key}
                       className={
-                        "flex items-center gap-2 px-3 py-2 rounded-xl border cursor-pointer transition-colors " +
+                        "flex items-center gap-2 px-3 py-2 rounded-2xl border cursor-pointer transition-colors " +
                         (form[s.key]
-                          ? "border-brand-primary bg-brand-primary/5"
-                          : "border-neutral-200 hover:border-neutral-300")
+                          ? "border-primary bg-primary/5"
+                          : "border-outline-variant hover:border-outline-variant")
                       }
                     >
                       <input
@@ -503,10 +514,10 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
                         onChange={(e) =>
                           updateField(s.key, e.target.checked as never)
                         }
-                        className="accent-brand-primary"
+                        className="accent-primary"
                       />
-                      <span className="text-sm">
-                        {s.icon} {s.label}
+                      <span className="text-sm inline-flex items-center gap-1.5">
+                        <s.icon size={16} aria-hidden /> {s.label}
                       </span>
                     </label>
                   ))}
@@ -517,7 +528,7 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
                   coordinates a branch is invisible to the radius arm of that
                   RPC, so nearest-branch quietly never picks it. */}
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-2">
+                <label className="block text-xs font-semibold text-on-surface-variant mb-2">
                   موقع الفرع على الخريطة
                 </label>
                 <ZoneMap
@@ -535,9 +546,9 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
                   onPolygonChange={() => {}}
                 />
                 <div className="flex items-center gap-2 mt-1.5">
-                  <p className="text-[11px] text-neutral-500">
+                  <p className="text-[11px] text-on-surface-variant">
                     {form.lat != null && form.lng != null
-                      ? `📍 ${form.lat.toFixed(5)}, ${form.lng.toFixed(5)}`
+                      ? `${form.lat.toFixed(5)}, ${form.lng.toFixed(5)}`
                       : "انقر على الخريطة لتحديد موقع الفرع — مطلوب لاقتراح أقرب فرع للعميل."}
                   </p>
                   {form.lat != null && (
@@ -547,7 +558,7 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
                         updateField("lat", null as never);
                         updateField("lng", null as never);
                       }}
-                      className="text-[11px] text-neutral-500 underline mr-auto"
+                      className="text-[11px] text-on-surface-variant underline mr-auto"
                     >
                       مسح الموقع
                     </button>
@@ -557,7 +568,7 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
 
               {/* Per-branch hours. Blank = inherit the restaurant's. */}
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-2">
+                <label className="block text-xs font-semibold text-on-surface-variant mb-2">
                   أوقات عمل هذا الفرع
                 </label>
                 <HoursEditor
@@ -568,23 +579,23 @@ export default function BranchesEditor({ restaurantId, initialBranches }: Props)
               </div>
 
               {error && (
-                <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+                <p className="text-xs text-error bg-error-container border border-error-line rounded-lg px-3 py-2">
                   {error}
                 </p>
               )}
             </div>
 
-            <div className="p-4 border-t border-neutral-100 flex gap-2">
+            <div className="p-4 border-t border-outline-variant flex gap-2">
               <button
                 onClick={closeForm}
-                className="flex-1 px-4 py-2.5 rounded-xl border border-neutral-300 text-sm font-semibold hover:bg-neutral-50"
+                className="flex-1 px-4 py-2.5 rounded-2xl border border-outline-variant text-sm font-semibold hover:bg-surface-low"
               >
                 إلغاء
               </button>
               <button
                 onClick={save}
                 disabled={saving}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-brand-primary text-white text-sm font-semibold hover:opacity-90 disabled:opacity-50"
+                className="flex-1 px-4 py-2.5 rounded-2xl bg-primary-container text-white text-sm font-semibold hover:opacity-90 disabled:opacity-50"
               >
                 {saving
                   ? "جاري الحفظ..."

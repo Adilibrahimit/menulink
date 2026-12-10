@@ -26,7 +26,7 @@ export default async function AdminDriversPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">إدارة السائقين</h1>
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-on-surface-variant">
         أضف سائقين للمطعم وعيّنهم للفروع. عند تسليم طلب توصيل، اختر السائق من
         قائمة الطلبات لتتبع المسؤولية والتسوية.
       </p>

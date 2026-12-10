@@ -21,9 +21,9 @@ export default async function AdminLoyaltyRewardsPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <Link href="/admin/loyalty" className="text-xs text-neutral-500 hover:text-neutral-900">← الولاء</Link>
+          <Link href="/admin/loyalty" className="text-xs text-on-surface-variant hover:text-on-surface">← الولاء</Link>
           <h1 className="text-xl font-bold mt-1">المكافآت</h1>
-          <p className="text-sm text-neutral-500 mt-1">
+          <p className="text-sm text-on-surface-variant mt-1">
             عرّف ما يستطيع العميل استبداله بنقاطه. تظهر للعميل تلقائياً في صفحة المكافآت.
           </p>
         </div>

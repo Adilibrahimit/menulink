@@ -8,6 +8,33 @@ import { dateTimeAr, num, riyadhDay, riyadhMidnightISO, sar } from "./_lib/forma
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr/ArrowSquareOut";
 import { NotePencilIcon } from "@phosphor-icons/react/dist/ssr/NotePencil";
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/ssr/CheckCircle";
+import { ReceiptIcon } from "@phosphor-icons/react/dist/ssr/Receipt";
+import type { ReactNode } from "react";
+
+// Buttons on the red summary card.
+const ON_RED =
+  "inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-surface-lowest px-6 text-sm font-bold text-primary transition hover:bg-surface-low active:scale-[0.98]";
+const ON_RED_OUTLINE =
+  "inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-on-primary-container/50 px-6 text-sm font-bold text-on-primary-container transition hover:bg-on-primary-container/10 active:scale-[0.98]";
+
+/** The red summary card at the top of the home page: two real numbers and the next actions. */
+function Hero({ big, bigLabel, small, smallLabel, children }: { big: string; bigLabel: string; small: string; smallLabel: string; children: ReactNode }) {
+  return (
+    <section className="rounded-[28px] bg-primary-container p-6 text-on-primary-container md:p-8">
+      <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
+        <div>
+          <div className="font-display text-5xl font-extrabold leading-none tabular-nums md:text-6xl">{big}</div>
+          <div className="mt-2 text-sm opacity-85">{bigLabel}</div>
+        </div>
+        <div>
+          <div className="font-display text-3xl font-extrabold leading-none tabular-nums">{small}</div>
+          <div className="mt-2 text-sm opacity-85">{smallLabel}</div>
+        </div>
+      </div>
+      <div className="mt-6 flex flex-wrap gap-2">{children}</div>
+    </section>
+  );
+}
 
 type HealthItem = {
   id: string;
@@ -35,20 +62,20 @@ export default async function DashboardPage() {
   const displayOnly = (restaurant as { display_only_mode?: boolean } | null)?.display_only_mode === true;
   const menuUrl = restaurant?.slug ? `/m/${restaurant.slug}` : null;
 
-  const actions = (
-    <>
-      <Link href="/admin/menu" className={btn("primary")}>
-        <NotePencilIcon size={18} aria-hidden />
-        عدّل القائمة
-      </Link>
-      {menuUrl && (
-        <a href={menuUrl} target="_blank" rel="noopener" className={btn("secondary")}>
-          <ArrowSquareOutIcon size={18} aria-hidden />
-          افتح القائمة كما يراها العميل
-        </a>
-      )}
-    </>
+  const editMenu = (
+    <Link href="/admin/menu" className={ON_RED}>
+      <NotePencilIcon size={20} aria-hidden />
+      عدّل المنيو
+    </Link>
   );
+  const viewMenu = menuUrl && (
+    <a href={menuUrl} target="_blank" rel="noopener" className={ON_RED_OUTLINE}>
+      <ArrowSquareOutIcon size={20} aria-hidden />
+      افتح المنيو كما يراه العميل
+    </a>
+  );
+  const shownItems = ((menuItems ?? []) as HealthItem[]).filter((i) => i.is_active);
+  const noPhoto = shownItems.filter((i) => !i.image_url).length;
 
   // A failed read must not look like an empty menu.
   if (menuError) console.error(menuError);
@@ -75,11 +102,16 @@ export default async function DashboardPage() {
   if (displayOnly) {
     return (
       <div className="space-y-6">
-        <PageHeader
-          title="الرئيسية"
-          description="قائمتك تعرض الأصناف للعملاء بدون طلبات. من هنا تتابع زيارات القائمة وجاهزيتها."
-          actions={actions}
-        />
+        <PageHeader title="الرئيسية" description="منيوك يعرض الأصناف للعملاء بدون طلبات. من هنا تتابع زياراته وجاهزيته." />
+        <Hero
+          big={menuError ? "—" : num(shownItems.length)}
+          bigLabel="صنف ظاهر للعملاء"
+          small={menuError ? "—" : num(noPhoto)}
+          smallLabel="بدون صورة"
+        >
+          {editMenu}
+          {viewMenu}
+        </Hero>
         {visitStats && <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">{visitStats}</section>}
         {visits && visits.views_30d === 0 && (
           <EmptyState
@@ -133,11 +165,19 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="الرئيسية" description="طلبات اليوم وإيرادها، وآخر ما وصلك من طلبات." actions={actions} />
+      <PageHeader title="الرئيسية" description="طلبات اليوم وإيرادها، وآخر ما وصلك من طلبات." />
+      <Hero big={num(ordersToday)} bigLabel="طلب اليوم" small={sar(series[13].revenue)} smallLabel="إيراد اليوم">
+        <Link href="/admin/orders" className={ON_RED}>
+          <ReceiptIcon size={20} aria-hidden />
+          الطلبات
+        </Link>
+        <Link href="/admin/menu" className={ON_RED_OUTLINE}>
+          <NotePencilIcon size={20} aria-hidden />
+          عدّل المنيو
+        </Link>
+      </Hero>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="طلبات اليوم" value={num(ordersToday)} />
-        <Stat label="إيراد اليوم" value={sar(series[13].revenue)} />
+      <section className="grid grid-cols-2 gap-3">
         <Stat label="كل الطلبات" value={num(ordersTotal)} />
         {visits ? (
           <Stat label="فتح القائمة · ٣٠ يوم" value={num(visits.views_30d)} />
@@ -151,23 +191,23 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card
           title="آخر الطلبات"
-          action={<Link href="/admin/orders" className="text-sm font-semibold text-brand-primary hover:underline">كل الطلبات</Link>}
+          action={<Link href="/admin/orders" className="text-sm font-semibold text-primary hover:underline">كل الطلبات</Link>}
         >
           {!recent || recent.length === 0 ? (
             <EmptyState title="لا توجد طلبات بعد" body="أول ما يطلب عميل من القائمة يظهر طلبه هنا." />
           ) : (
-            <ul className="-my-3 divide-y divide-brand-line">
+            <ul className="-my-3 divide-y divide-outline-variant">
               {recent.map((o: any) => (
                 <li key={o.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                   <div className="min-w-0">
                     <div className="truncate font-semibold">{o.customers?.name ?? "عميل"}</div>
-                    <div className="text-xs text-brand-muted">
+                    <div className="text-xs text-on-surface-variant">
                       {orderTypeAr(o.order_type)} · {dateTimeAr(o.created_at)}
                     </div>
                   </div>
                   <div className="shrink-0 text-end">
                     <div className="font-semibold tabular-nums">{sar(o.total)}</div>
-                    {o.status === "cancelled" && <div className="text-xs text-red-700">ملغي</div>}
+                    {o.status === "cancelled" && <div className="text-xs text-error">ملغي</div>}
                   </div>
                 </li>
               ))}
@@ -178,9 +218,9 @@ export default async function DashboardPage() {
         <div className="space-y-6">
           <Card
             title="شرائح العملاء"
-            action={<Link href="/admin/customers" className="text-sm font-semibold text-brand-primary hover:underline">العملاء</Link>}
+            action={<Link href="/admin/customers" className="text-sm font-semibold text-primary hover:underline">العملاء</Link>}
           >
-            <ul className="-my-2 divide-y divide-brand-line text-sm">
+            <ul className="-my-2 divide-y divide-outline-variant text-sm">
               {["Champion", "Loyal", "New", "At-Risk", "Lost", "Prospect"].map((s) => (
                 <li key={s} className="flex items-center justify-between py-2">
                   <span>{SEGMENT_AR[s]}</span>
@@ -205,7 +245,7 @@ function MenuHealth({ items }: { items: HealthItem[] }) {
   ].filter((c) => c.list.length > 0);
 
   const editLink = (
-    <Link href="/admin/menu" className="text-sm font-semibold text-brand-primary hover:underline">
+    <Link href="/admin/menu" className="text-sm font-semibold text-primary hover:underline">
       افتح المحرر
     </Link>
   );
@@ -222,23 +262,23 @@ function MenuHealth({ items }: { items: HealthItem[] }) {
 
   return (
     <Card title="جاهزية القائمة" action={editLink}>
-      <p className="text-sm text-brand-muted">
+      <p className="text-sm text-on-surface-variant">
         {num(shown.length)} صنف ظاهر للعملاء{hidden > 0 && ` · ${num(hidden)} مخفي`}
       </p>
       {checks.length === 0 ? (
         <p className="mt-3 flex items-center gap-2 text-sm font-semibold">
-          <CheckCircleIcon size={20} className="shrink-0 text-green-700" aria-hidden />
+          <CheckCircleIcon size={20} className="shrink-0 text-success" aria-hidden />
           كل الأصناف الظاهرة لها صورة وسعر.
         </p>
       ) : (
-        <ul className="mt-2 divide-y divide-brand-line">
+        <ul className="mt-2 divide-y divide-outline-variant">
           {checks.map((c) => (
             <li key={c.label} className="py-3">
               <div className="flex items-center justify-between gap-3 text-sm font-semibold">
                 <span>{c.label}</span>
                 <span className="tabular-nums">{num(c.list.length)}</span>
               </div>
-              <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-brand-muted">
+              <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-on-surface-variant">
                 {c.list.slice(0, 4).map((i) => i.name_ar).join("، ")}
                 {c.list.length > 4 && " وغيرها"}
               </p>

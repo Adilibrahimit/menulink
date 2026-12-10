@@ -27,7 +27,7 @@ export default async function AdminTablesPage() {
 
   if (!r) {
     return (
-      <p className="text-sm text-neutral-500 bg-white border border-neutral-200 rounded-xl p-6">
+      <p className="text-sm text-on-surface-variant bg-surface-lowest border border-outline-variant rounded-2xl p-6">
         تعذر تحميل بيانات المطعم.
       </p>
     );
@@ -36,7 +36,7 @@ export default async function AdminTablesPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">طاولات المطعم</h1>
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-on-surface-variant">
         أضف كل طاولة في المطعم. كل طاولة تحصل على رمز QR خاص بها — العميل يجلس،
         يمسح، تفتح القائمة وطلبه يصلك مع رقم الطاولة.
       </p>

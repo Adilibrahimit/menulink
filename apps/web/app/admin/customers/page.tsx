@@ -15,41 +15,41 @@ const SEGMENT_KPI: {
     key: "Champion",
     label: "مميزون",
     hint: "الأعلى ولاءً — حافظ عليهم",
-    color: "text-amber-900",
-    bg: "bg-amber-50",
-    border: "border-amber-300",
+    color: "text-on-accent-container",
+    bg: "bg-accent-container",
+    border: "border-accent-line",
   },
   {
     key: "Loyal",
     label: "دائمون",
     hint: "عملاء دائمون",
-    color: "text-green-900",
-    bg: "bg-green-50",
-    border: "border-green-300",
+    color: "text-on-success-container",
+    bg: "bg-success-container",
+    border: "border-success-line",
   },
   {
     key: "New",
     label: "جدد",
     hint: "أول طلب لهم",
-    color: "text-sky-900",
-    bg: "bg-sky-50",
-    border: "border-sky-300",
+    color: "text-on-info-container",
+    bg: "bg-info-container",
+    border: "border-info-line",
   },
   {
     key: "At-Risk",
     label: "مهددون بالغياب",
     hint: "غابوا ٣١-٦٠ يوم — أرسل عرض",
-    color: "text-orange-900",
-    bg: "bg-orange-50",
-    border: "border-orange-300",
+    color: "text-on-warn-container",
+    bg: "bg-warn-container",
+    border: "border-warn-line",
   },
   {
     key: "Lost",
     label: "غائبون",
     hint: "أكثر من ٦٠ يوم — حملة استرجاع",
-    color: "text-rose-900",
-    bg: "bg-rose-50",
-    border: "border-rose-300",
+    color: "text-on-error-container",
+    bg: "bg-error-container",
+    border: "border-error-line",
   },
 ];
 
@@ -97,7 +97,7 @@ export default async function CustomersPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">العملاء</h1>
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-on-surface-variant">
         العملاء مرتّبون حسب آخر طلب وعدد الطلبات والمبلغ المصروف. اضغط رقم الجوال للاتصال أو واتساب.
       </p>
 
@@ -106,17 +106,17 @@ export default async function CustomersPage() {
         <KpiCard
           label="إجمالي العملاء"
           value={fmt(totalCustomers)}
-          tone="bg-[#1B4332] text-white"
+          tone="bg-surface-lowest text-on-surface"
         />
         <KpiCard
           label="إجمالي الإيرادات"
           value={`${fmt(totalRevenue)} ر.س`}
-          tone="bg-[#1B4332] text-white"
+          tone="bg-surface-lowest text-on-surface"
         />
         <KpiCard
           label="متوسط القيمة لكل عميل"
           value={`${fmt(avgPerCustomer)} ر.س`}
-          tone="bg-[#1B4332] text-white"
+          tone="bg-surface-lowest text-on-surface"
         />
       </div>
 
@@ -125,7 +125,7 @@ export default async function CustomersPage() {
         {SEGMENT_KPI.map((s) => (
           <div
             key={s.key}
-            className={`rounded-xl border-2 px-3 py-3 ${s.bg} ${s.border}`}
+            className={`rounded-2xl border-2 px-3 py-3 ${s.bg} ${s.border}`}
           >
             <div className={`text-2xl font-extrabold ${s.color}`}>
               {fmt(segCount[s.key] ?? 0)}
@@ -143,7 +143,7 @@ export default async function CustomersPage() {
 
 function KpiCard({ label, value, tone }: { label: string; value: string; tone: string }) {
   return (
-    <div className={`rounded-xl shadow-sm px-4 py-3 ${tone}`}>
+    <div className={`rounded-2xl shadow-sm px-4 py-3 ${tone}`}>
       <div className="text-xs opacity-80">{label}</div>
       <div className="text-2xl font-extrabold mt-1">{value}</div>
     </div>

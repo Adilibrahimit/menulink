@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { StorefrontIcon } from "@phosphor-icons/react/dist/ssr/Storefront";
 
 type OrderRow = {
   id: string;
@@ -98,30 +99,30 @@ export default function BranchAccounting({ orders, branches }: Props) {
   return (
     <div className="space-y-4">
       {/* Date filters */}
-      <div className="bg-white border border-neutral-200 rounded-xl p-4 flex flex-wrap items-end gap-3">
+      <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-4 flex flex-wrap items-end gap-3">
         <div>
-          <label className="block text-[10px] font-semibold text-neutral-500 mb-1">من</label>
+          <label className="block text-[10px] font-semibold text-on-surface-variant mb-1">من</label>
           <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)}
-            className="h-9 px-2 rounded-lg border border-neutral-200 text-xs outline-none focus:border-brand-primary" />
+            className="h-9 px-2 rounded-lg border border-outline-variant text-xs outline-none focus:border-primary" />
         </div>
         <div>
-          <label className="block text-[10px] font-semibold text-neutral-500 mb-1">إلى</label>
+          <label className="block text-[10px] font-semibold text-on-surface-variant mb-1">إلى</label>
           <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)}
-            className="h-9 px-2 rounded-lg border border-neutral-200 text-xs outline-none focus:border-brand-primary" />
+            className="h-9 px-2 rounded-lg border border-outline-variant text-xs outline-none focus:border-primary" />
         </div>
         <div className="flex gap-1">
           <button onClick={() => { setDateFrom(todayStr()); setDateTo(todayStr()); }}
-            className="h-9 px-3 rounded-lg bg-neutral-100 text-xs font-semibold hover:bg-neutral-200">اليوم</button>
+            className="h-9 px-3 rounded-lg bg-surface-container text-xs font-semibold hover:bg-surface-high">اليوم</button>
           <button onClick={() => { setDateFrom(last7()); setDateTo(todayStr()); }}
-            className="h-9 px-3 rounded-lg bg-neutral-100 text-xs font-semibold hover:bg-neutral-200">٧ أيام</button>
+            className="h-9 px-3 rounded-lg bg-surface-container text-xs font-semibold hover:bg-surface-high">٧ أيام</button>
           <button onClick={() => { setDateFrom(last30()); setDateTo(todayStr()); }}
-            className="h-9 px-3 rounded-lg bg-neutral-100 text-xs font-semibold hover:bg-neutral-200">٣٠ يوم</button>
+            className="h-9 px-3 rounded-lg bg-surface-container text-xs font-semibold hover:bg-surface-high">٣٠ يوم</button>
         </div>
       </div>
 
       {/* Consolidated KPIs */}
-      <div className="bg-white border border-neutral-200 rounded-xl p-4">
-        <h3 className="text-sm font-bold mb-3">📊 الإجمالي المجمّع</h3>
+      <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-4">
+        <h3 className="text-sm font-bold mb-3">الإجمالي المجمّع</h3>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
           <KpiCard label="إجمالي الطلبات" value={String(consolidated.orders)} color="blue" />
           <KpiCard label="الإيرادات" value={`${consolidated.revenue.toFixed(0)} ر.س`} color="green" />
@@ -135,26 +136,26 @@ export default function BranchAccounting({ orders, branches }: Props) {
       {/* Branch comparison */}
       {branchStats.length > 0 ? (
         <div className="space-y-3">
-          <h3 className="text-sm font-bold">🏢 مقارنة الفروع</h3>
+          <h3 className="text-sm font-bold">مقارنة الفروع</h3>
           {branchStats.map(([id, s]) => {
             const revPct = (s.revenue / maxRevenue) * 100;
             const orderPct = consolidated.orders > 0 ? (s.orders / consolidated.orders) * 100 : 0;
             return (
-              <div key={id} className="bg-white border border-neutral-200 rounded-xl p-4 space-y-3">
+              <div key={id} className="bg-surface-lowest border border-outline-variant rounded-2xl p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="text-lg">🏢</span>
+                    <StorefrontIcon size={18} className="text-on-surface-variant" aria-hidden />
                     <span className="font-bold">{s.name}</span>
-                    <span className="text-[10px] bg-neutral-100 text-neutral-500 rounded-full px-2 py-0.5">
+                    <span className="text-[10px] bg-surface-container text-on-surface-variant rounded-full px-2 py-0.5">
                       {orderPct.toFixed(0)}% من الطلبات
                     </span>
                   </div>
-                  <span className="text-lg font-bold text-green-700">{s.revenue.toFixed(0)} ر.س</span>
+                  <span className="text-lg font-bold text-success">{s.revenue.toFixed(0)} ر.س</span>
                 </div>
 
                 {/* Revenue bar */}
-                <div className="h-3 rounded-full bg-neutral-100 overflow-hidden">
-                  <div className="h-full rounded-full bg-green-500/70" style={{ width: `${revPct}%` }} />
+                <div className="h-3 rounded-full bg-surface-container overflow-hidden">
+                  <div className="h-full rounded-full bg-success/70" style={{ width: `${revPct}%` }} />
                 </div>
 
                 {/* Stats grid */}
@@ -169,7 +170,7 @@ export default function BranchAccounting({ orders, branches }: Props) {
                 {Object.keys(s.byType).length > 0 && (
                   <div className="flex gap-2 flex-wrap">
                     {Object.entries(s.byType).map(([type, count]) => (
-                      <span key={type} className="text-[10px] bg-blue-50 text-blue-700 border border-blue-200 rounded-full px-2 py-0.5">
+                      <span key={type} className="text-[10px] bg-info-container text-info border border-info-line rounded-full px-2 py-0.5">
                         {TYPE_LABEL[type] ?? type}: {count}
                       </span>
                     ))}
@@ -180,9 +181,8 @@ export default function BranchAccounting({ orders, branches }: Props) {
           })}
         </div>
       ) : (
-        <div className="bg-white border border-neutral-200 rounded-xl p-6 text-center">
-          <div className="text-3xl mb-2">💰</div>
-          <p className="text-sm text-neutral-600">لا توجد طلبات في هذه الفترة.</p>
+        <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-6 text-center">
+          <p className="text-sm text-on-surface-variant">لا توجد طلبات في هذه الفترة.</p>
         </div>
       )}
     </div>
@@ -197,29 +197,29 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 const COLOR_MAP: Record<string, { bg: string; border: string; text: string }> = {
-  blue: { bg: "bg-blue-50", border: "border-blue-200", text: "text-blue-700" },
-  green: { bg: "bg-green-50", border: "border-green-200", text: "text-green-700" },
-  purple: { bg: "bg-purple-50", border: "border-purple-200", text: "text-purple-700" },
-  emerald: { bg: "bg-emerald-50", border: "border-emerald-200", text: "text-emerald-700" },
-  rose: { bg: "bg-rose-50", border: "border-rose-200", text: "text-rose-700" },
-  amber: { bg: "bg-amber-50", border: "border-amber-200", text: "text-amber-700" },
+  blue: { bg: "bg-surface-lowest", border: "border-outline-variant", text: "text-on-surface" },
+  green: { bg: "bg-surface-lowest", border: "border-outline-variant", text: "text-on-surface" },
+  purple: { bg: "bg-surface-lowest", border: "border-outline-variant", text: "text-on-surface" },
+  emerald: { bg: "bg-surface-lowest", border: "border-outline-variant", text: "text-on-surface" },
+  rose: { bg: "bg-error-container", border: "border-error-line", text: "text-error" },
+  amber: { bg: "bg-warn-container", border: "border-warn-line", text: "text-warn" },
 };
 
 function KpiCard({ label, value, color }: { label: string; value: string; color: string }) {
   const c = COLOR_MAP[color] ?? COLOR_MAP.blue;
   return (
-    <div className={`${c.bg} border ${c.border} rounded-xl px-3 py-3 text-center`}>
+    <div className={`${c.bg} border ${c.border} rounded-2xl px-3 py-3 text-center`}>
       <div className={`text-xl font-bold ${c.text}`}>{value}</div>
-      <div className="text-[10px] text-neutral-500 font-semibold mt-0.5">{label}</div>
+      <div className="text-[10px] text-on-surface-variant font-semibold mt-0.5">{label}</div>
     </div>
   );
 }
 
 function MiniStat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (
-    <div className="bg-neutral-50 rounded-lg px-3 py-2 text-center">
-      <div className={`text-sm font-bold ${warn ? "text-rose-600" : "text-neutral-800"}`}>{value}</div>
-      <div className="text-[10px] text-neutral-400">{label}</div>
+    <div className="bg-surface-low rounded-lg px-3 py-2 text-center">
+      <div className={`text-sm font-bold ${warn ? "text-error" : "text-on-surface"}`}>{value}</div>
+      <div className="text-[10px] text-outline">{label}</div>
     </div>
   );
 }

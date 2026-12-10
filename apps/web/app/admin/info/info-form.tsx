@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase-browser";
 import HoursEditor from "../hours-editor";
 import type { HoursJson } from "@/lib/hours";
 import type { Restaurant } from "@/lib/types";
+import { CameraIcon } from "@phosphor-icons/react/dist/ssr/Camera";
 
 type Editable = Pick<
   Restaurant,
@@ -63,7 +64,7 @@ export default function InfoForm({ initial }: { initial: Restaurant }) {
       setMsg({ kind: "err", text: error.message });
       return;
     }
-    setMsg({ kind: "ok", text: "تم الحفظ ✓" });
+    setMsg({ kind: "ok", text: "تم الحفظ" });
     router.refresh();
   }
 
@@ -102,7 +103,7 @@ export default function InfoForm({ initial }: { initial: Restaurant }) {
     }
     if (kind === "logo") setLogoUrl(pub.publicUrl);
     else setCoverUrl(pub.publicUrl);
-    setMsg({ kind: "ok", text: kind === "logo" ? "الشعار محدّث ✓" : "صورة الغلاف محدّثة ✓" });
+    setMsg({ kind: "ok", text: kind === "logo" ? "الشعار محدّث" : "صورة الغلاف محدّثة" });
     router.refresh();
   }
 
@@ -129,49 +130,49 @@ export default function InfoForm({ initial }: { initial: Restaurant }) {
       {msg && (
         <p
           className={`rounded-md text-sm p-3 ${
-            msg.kind === "ok" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"
+            msg.kind === "ok" ? "bg-success-container text-success" : "bg-error-container text-error"
           }`}
         >
           {msg.text}
         </p>
       )}
 
-      <section className="bg-white border border-neutral-200 rounded-xl p-4 space-y-3">
-        <h2 className="font-semibold text-neutral-900">معلومات تشغيلية</h2>
+      <section className="bg-surface-lowest border border-outline-variant rounded-2xl p-4 space-y-3">
+        <h2 className="font-semibold text-on-surface">معلومات تشغيلية</h2>
         <ReadOnly label="اسم المطعم" value={initial.name} />
         <Field label="العبارة التعريفية" value={form.tagline_ar ?? ""} onChange={onChange("tagline_ar")} />
         <Field label="رقم واتساب (بدون +)" value={form.whatsapp_phone ?? ""} onChange={onChange("whatsapp_phone")} placeholder="966500000000" />
         <Field label="إيميل التواصل" value={form.contact_email ?? ""} onChange={onChange("contact_email")} type="email" />
       </section>
 
-      <section className="bg-white border border-neutral-200 rounded-xl p-4 space-y-3">
-        <h2 className="font-semibold text-neutral-900">العنوان</h2>
+      <section className="bg-surface-lowest border border-outline-variant rounded-2xl p-4 space-y-3">
+        <h2 className="font-semibold text-on-surface">العنوان</h2>
         <Field label="المدينة" value={form.city ?? ""} onChange={onChange("city")} />
         <Field label="العنوان (الحي · الشارع)" value={form.address_ar ?? ""} onChange={onChange("address_ar")} />
       </section>
 
-      <section className="bg-white border border-neutral-200 rounded-xl p-4 space-y-3">
-        <h2 className="font-semibold text-neutral-900">أوقات العمل</h2>
-        <p className="text-xs text-neutral-500 leading-relaxed">
+      <section className="bg-surface-lowest border border-outline-variant rounded-2xl p-4 space-y-3">
+        <h2 className="font-semibold text-on-surface">أوقات العمل</h2>
+        <p className="text-xs text-on-surface-variant leading-relaxed">
           خارج هذه الأوقات لا يستطيع العميل إرسال طلب. إن كان لديك أكثر من فرع تقدر تحدّد
           أوقات مختلفة لكل فرع من صفحة «الفروع».
         </p>
         <HoursEditor value={hours} onChange={setHours} />
       </section>
 
-      <section className="bg-white border border-neutral-200 rounded-xl p-4 space-y-3">
-        <h2 className="font-semibold text-neutral-900">منصات التواصل</h2>
+      <section className="bg-surface-lowest border border-outline-variant rounded-2xl p-4 space-y-3">
+        <h2 className="font-semibold text-on-surface">منصات التواصل</h2>
         <Field label="حساب إنستقرام" value={form.instagram_handle ?? ""} onChange={onChange("instagram_handle")} placeholder="@اسم_الحساب" />
         <Field label="حساب تيك توك" value={form.tiktok_handle ?? ""} onChange={onChange("tiktok_handle")} placeholder="@اسم_الحساب" />
       </section>
 
-      <section className="bg-white border border-neutral-200 rounded-xl p-4 space-y-4">
-        <h2 className="font-semibold text-neutral-900">الهوية البصرية</h2>
+      <section className="bg-surface-lowest border border-outline-variant rounded-2xl p-4 space-y-4">
+        <h2 className="font-semibold text-on-surface">الهوية البصرية</h2>
 
         <AssetUploader
           label="الشعار"
           currentUrl={logoUrl}
-          previewClass="w-16 h-16 rounded-xl"
+          previewClass="w-16 h-16 rounded-2xl"
           busy={uploading === "logo"}
           onPick={(f) => uploadBrandAsset("logo", f)}
           onClear={() => clearBrandAsset("logo")}
@@ -186,18 +187,18 @@ export default function InfoForm({ initial }: { initial: Restaurant }) {
           onClear={() => clearBrandAsset("cover")}
         />
 
-        <div className="flex items-center gap-3 text-sm pt-3 border-t border-neutral-100">
+        <div className="flex items-center gap-3 text-sm pt-3 border-t border-outline-variant">
           <Swatch color={initial.primary_color} label="اللون الأساسي" />
           <Swatch color={initial.background_color} label="لون الخلفية" />
-          <span className="text-[10px] text-neutral-500 mr-auto">الألوان: تواصل مع MenuLink</span>
+          <span className="text-[10px] text-on-surface-variant mr-auto">الألوان: تواصل مع MenuLink</span>
         </div>
       </section>
 
-      <section className="bg-white border border-neutral-200 rounded-xl p-4">
+      <section className="bg-surface-lowest border border-outline-variant rounded-2xl p-4">
         <label className="flex items-center justify-between gap-3 cursor-pointer">
           <div>
             <div className="font-semibold">القائمة ظاهرة للعملاء</div>
-            <div className="text-xs text-neutral-500">
+            <div className="text-xs text-on-surface-variant">
               إيقاف هذا الخيار يخفي القائمة من العملاء فوراً.
             </div>
           </div>
@@ -213,7 +214,7 @@ export default function InfoForm({ initial }: { initial: Restaurant }) {
       <button
         type="submit"
         disabled={saving}
-        className="rounded-md bg-brand-primary text-white px-4 py-2 font-semibold hover:opacity-90 disabled:opacity-60"
+        className="rounded-md bg-primary-container text-white px-4 py-2 font-semibold hover:opacity-90 disabled:opacity-60"
       >
         {saving ? "جاري الحفظ..." : "حفظ"}
       </button>
@@ -236,13 +237,13 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="block text-xs text-neutral-600 mb-1">{label}</span>
+      <span className="block text-xs text-on-surface-variant mb-1">{label}</span>
       <input
         type={type}
         value={value}
         onChange={onChange}
         placeholder={placeholder}
-        className="w-full rounded-md border border-neutral-300 px-3 py-2 outline-none focus:border-brand-primary"
+        className="w-full rounded-md border border-outline-variant px-3 py-2 outline-none focus:border-primary"
       />
     </label>
   );
@@ -251,8 +252,8 @@ function Field({
 function ReadOnly({ label, value }: { label: string; value: string | null }) {
   return (
     <div className="block">
-      <span className="block text-xs text-neutral-600 mb-1">{label}</span>
-      <div className="w-full rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-neutral-700">
+      <span className="block text-xs text-on-surface-variant mb-1">{label}</span>
+      <div className="w-full rounded-md border border-outline-variant bg-surface-low px-3 py-2 text-on-surface-variant">
         {value || "—"}
       </div>
     </div>
@@ -263,11 +264,11 @@ function Swatch({ color, label }: { color: string; label: string }) {
   return (
     <div className="flex items-center gap-2">
       <span
-        className="inline-block w-7 h-7 rounded-md border border-neutral-300"
+        className="inline-block w-7 h-7 rounded-md border border-outline-variant"
         style={{ background: color }}
       />
       <div>
-        <div className="text-xs text-neutral-500">{label}</div>
+        <div className="text-xs text-on-surface-variant">{label}</div>
         <div className="text-xs font-mono">{color}</div>
       </div>
     </div>
@@ -292,20 +293,20 @@ function AssetUploader({
   const inputRef = useRef<HTMLInputElement>(null);
   return (
     <div className="space-y-2">
-      <span className="block text-xs text-neutral-600">{label}</span>
+      <span className="block text-xs text-on-surface-variant">{label}</span>
       <div className="flex items-center gap-3">
         {currentUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={currentUrl}
             alt=""
-            className={`${previewClass} object-cover bg-neutral-100 border border-neutral-200 shrink-0`}
+            className={`${previewClass} object-cover bg-surface-container border border-outline-variant shrink-0`}
           />
         ) : (
           <div
-            className={`${previewClass} bg-neutral-50 border border-dashed border-neutral-300 flex items-center justify-center text-xl text-neutral-400 shrink-0`}
+            className={`${previewClass} bg-surface-low border border-dashed border-outline-variant flex items-center justify-center text-xl text-outline shrink-0`}
           >
-            📷
+            <CameraIcon size={24} aria-hidden />
           </div>
         )}
         <div className="flex flex-col gap-1.5 flex-1">
@@ -324,7 +325,7 @@ function AssetUploader({
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={busy}
-            className="rounded-md bg-neutral-100 hover:bg-neutral-200 text-sm px-3 py-1.5 w-fit disabled:opacity-50"
+            className="rounded-md bg-surface-container hover:bg-surface-high text-sm px-3 py-1.5 w-fit disabled:opacity-50"
           >
             {busy ? "جاري الرفع..." : currentUrl ? "استبدال" : "رفع صورة"}
           </button>
@@ -332,14 +333,14 @@ function AssetUploader({
             <button
               type="button"
               onClick={onClear}
-              className="text-xs text-red-700 hover:underline w-fit"
+              className="text-xs text-error hover:underline w-fit"
             >
               إزالة
             </button>
           )}
         </div>
       </div>
-      <p className="text-[10px] text-neutral-500">حد أقصى ٥ ميغا · jpg / png / webp</p>
+      <p className="text-[10px] text-on-surface-variant">حد أقصى ٥ ميغا · jpg / png / webp</p>
     </div>
   );
 }

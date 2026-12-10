@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import { segmentLabel } from "../_lib/segments";
+import { BellIcon } from "@phosphor-icons/react/dist/ssr/Bell";
+import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
+import { CheckCircleIcon } from "@phosphor-icons/react/dist/ssr/CheckCircle";
+import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 
 type Broadcast = {
   id: string;
@@ -17,11 +21,11 @@ type Broadcast = {
 const SEGMENTS = ["Champion", "Loyal", "New", "At-Risk", "Lost"];
 
 const SEG_STYLE: Record<string, string> = {
-  Champion: "bg-amber-100 text-amber-900 border-amber-300",
-  Loyal: "bg-green-100 text-green-900 border-green-300",
-  New: "bg-sky-100 text-sky-900 border-sky-300",
-  "At-Risk": "bg-orange-100 text-orange-900 border-orange-300",
-  Lost: "bg-rose-100 text-rose-900 border-rose-300",
+  Champion: "bg-accent-container text-on-accent-container border-accent-line",
+  Loyal: "bg-success-container text-on-success-container border-success-line",
+  New: "bg-info-container text-on-info-container border-info-line",
+  "At-Risk": "bg-warn-container text-on-warn-container border-warn-line",
+  Lost: "bg-error-container text-on-error-container border-error-line",
 };
 
 export default function BroadcastClient({
@@ -89,8 +93,8 @@ export default function BroadcastClient({
   return (
     <div className="space-y-6">
       {/* Composer */}
-      <div className="bg-white border border-neutral-200 rounded-xl p-4 space-y-4">
-        <h2 className="text-sm font-bold text-neutral-700">إرسال إشعار جديد</h2>
+      <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-4 space-y-4">
+        <h2 className="text-sm font-bold text-on-surface-variant">إرسال إشعار جديد</h2>
 
         <div className="flex flex-wrap gap-2">
           {SEGMENTS.map((s) => (
@@ -100,13 +104,13 @@ export default function BroadcastClient({
               className={`text-xs px-3 py-1.5 rounded-full border-2 font-bold transition-all ${
                 selectedSegs.has(s)
                   ? SEG_STYLE[s]
-                  : "bg-white text-neutral-400 border-neutral-200 hover:border-neutral-300"
+                  : "bg-surface-lowest text-outline border-outline-variant hover:border-outline-variant"
               }`}
             >
               {segmentLabel(s)}
             </button>
           ))}
-          <span className="text-[11px] text-neutral-400 self-center">
+          <span className="text-[11px] text-outline self-center">
             {selectedSegs.size === 0 ? "كل العملاء" : `${selectedSegs.size} شرائح محددة`}
           </span>
         </div>
@@ -116,7 +120,7 @@ export default function BroadcastClient({
           onChange={(e) => setTitle(e.target.value)}
           placeholder="عنوان الإشعار"
           maxLength={60}
-          className="w-full h-10 px-3 rounded-lg border border-neutral-200 outline-none focus:border-blue-400 text-sm"
+          className="w-full h-10 px-3 rounded-lg border border-outline-variant outline-none focus:border-info-line text-sm"
         />
         <textarea
           value={body}
@@ -124,30 +128,30 @@ export default function BroadcastClient({
           placeholder="نص الرسالة…"
           maxLength={200}
           rows={3}
-          className="w-full px-3 py-2 rounded-lg border border-neutral-200 outline-none focus:border-blue-400 text-sm resize-none"
+          className="w-full px-3 py-2 rounded-lg border border-outline-variant outline-none focus:border-info-line text-sm resize-none"
         />
 
         {title.trim() && body.trim() && (
-          <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-3">
-            <p className="text-[11px] text-neutral-400 mb-1">معاينة</p>
-            <p className="text-sm font-bold text-neutral-900">{title}</p>
-            <p className="text-xs text-neutral-600 mt-0.5">{body}</p>
+          <div className="bg-surface-low border border-outline-variant rounded-2xl p-3">
+            <p className="text-[11px] text-outline mb-1">معاينة</p>
+            <p className="text-sm font-bold text-on-surface">{title}</p>
+            <p className="text-xs text-on-surface-variant mt-0.5">{body}</p>
           </div>
         )}
 
         {result && (
-          <div className="bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-sm text-green-800 font-bold">
-            ✅ تم الإرسال: {result.sent} · فشل: {result.failed}
+          <div className="bg-success-container border border-success-line rounded-lg px-3 py-2 text-sm text-on-success-container font-bold flex items-center gap-2">
+            <CheckCircleIcon size={18} className="shrink-0 text-success" aria-hidden /> تم الإرسال: {result.sent} · فشل: {result.failed}
           </div>
         )}
 
         <button
           onClick={send}
           disabled={sending || !title.trim() || !body.trim()}
-          className="h-11 px-6 rounded-xl bg-blue-600 text-white font-extrabold disabled:opacity-50 active:translate-y-px"
+          className="inline-flex items-center gap-2 h-11 px-6 rounded-2xl bg-info text-white font-extrabold disabled:opacity-50 active:translate-y-px"
           style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}
         >
-          {sending ? "جاري الإرسال..." : "🔔 إرسال"}
+          {sending ? "جاري الإرسال..." : <><BellIcon size={18} aria-hidden /> إرسال</>}
         </button>
       </div>
 
@@ -167,37 +171,36 @@ export default function BroadcastClient({
 
       {/* History */}
       <div className="space-y-2">
-        <h2 className="text-sm font-bold text-neutral-700">سجل الإرسال</h2>
+        <h2 className="text-sm font-bold text-on-surface-variant">سجل الإرسال</h2>
         {history.length === 0 ? (
-          <div className="bg-white border border-neutral-200 rounded-xl p-8 text-center">
-            <div className="text-3xl mb-2">📭</div>
-            <p className="text-sm text-neutral-500">لم ترسل أي إشعارات بعد.</p>
+          <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-8 text-center">
+            <p className="text-sm text-on-surface-variant">لم ترسل أي إشعارات بعد.</p>
           </div>
         ) : (
           <ul className="space-y-2">
             {history.map((b) => (
-              <li key={b.id} className="bg-white border border-neutral-200 rounded-xl p-3 flex items-start gap-3">
-                <div className="w-10 h-10 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-lg shrink-0">
-                  🔔
+              <li key={b.id} className="bg-surface-lowest border border-outline-variant rounded-2xl p-3 flex items-start gap-3">
+                <div className="w-10 h-10 rounded-lg bg-info-container border border-info-line flex items-center justify-center text-lg shrink-0">
+                  <BellIcon size={20} className="text-info" aria-hidden />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="font-bold text-sm text-neutral-900">{b.title}</div>
-                  <div className="text-xs text-neutral-600 mt-0.5">{b.body}</div>
+                  <div className="font-bold text-sm text-on-surface">{b.title}</div>
+                  <div className="text-xs text-on-surface-variant mt-0.5">{b.body}</div>
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
                     {b.segment_filter.length > 0 ? (
                       b.segment_filter.map((s) => (
-                        <span key={s} className={`text-[10px] px-1.5 py-0.5 rounded-full border ${SEG_STYLE[s] ?? "bg-neutral-100"}`}>
+                        <span key={s} className={`text-[10px] px-1.5 py-0.5 rounded-full border ${SEG_STYLE[s] ?? "bg-surface-container"}`}>
                           {segmentLabel(s)}
                         </span>
                       ))
                     ) : (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full border bg-neutral-100 border-neutral-200">الكل</span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full border bg-surface-container border-outline-variant">الكل</span>
                     )}
                   </div>
                 </div>
-                <div className="text-left shrink-0 text-[11px] text-neutral-500 space-y-0.5">
-                  <div>✅ {b.delivered_count}</div>
-                  {b.failed_count > 0 && <div className="text-rose-500">❌ {b.failed_count}</div>}
+                <div className="text-left shrink-0 text-[11px] text-on-surface-variant space-y-0.5">
+                  <div><CheckIcon size={12} weight="bold" className="inline text-success" aria-hidden /> {b.delivered_count}</div>
+                  {b.failed_count > 0 && <div className="text-error"><XIcon size={12} weight="bold" className="inline" aria-hidden /> {b.failed_count}</div>}
                   <div>{new Date(b.created_at).toLocaleDateString("ar-SA", { timeZone: "Asia/Riyadh" })}</div>
                 </div>
               </li>
@@ -211,9 +214,9 @@ export default function BroadcastClient({
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-white border border-neutral-200 rounded-xl px-4 py-3">
-      <div className="text-xs text-neutral-500">{label}</div>
-      <div className="text-2xl font-extrabold text-neutral-900 mt-1">{value}</div>
+    <div className="bg-surface-lowest border border-outline-variant rounded-2xl px-4 py-3">
+      <div className="text-xs text-on-surface-variant">{label}</div>
+      <div className="text-2xl font-extrabold text-on-surface mt-1">{value}</div>
     </div>
   );
 }

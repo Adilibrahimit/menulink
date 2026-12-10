@@ -2,6 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase-browser";
+import { GiftIcon } from "@phosphor-icons/react/dist/ssr/Gift";
+import { TrophyIcon } from "@phosphor-icons/react/dist/ssr/Trophy";
+import { NoteIcon } from "@phosphor-icons/react/dist/ssr/Note";
+import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
 
 type RewardInfo = { name_ar: string };
 type CustomerInfo = { name: string | null; phone: string };
@@ -27,9 +31,9 @@ const STATUS_LABEL: Record<RedemptionRow["status"], string> = {
 };
 
 const STATUS_TONE: Record<RedemptionRow["status"], string> = {
-  pending:   "bg-amber-50 border-amber-300",
-  fulfilled: "bg-green-50 border-green-300",
-  cancelled: "bg-neutral-50 border-neutral-300 opacity-70",
+  pending:   "bg-warn-container border-warn-line",
+  fulfilled: "bg-success-container border-success-line",
+  cancelled: "bg-surface-low border-outline-variant opacity-70",
 };
 
 function first<T>(v: T | T[] | null | undefined): T | null {
@@ -119,7 +123,7 @@ export default function RedemptionsList({
   return (
     <div className="space-y-3">
       {/* Toolbar */}
-      <div className="bg-white border border-neutral-200 rounded-xl p-3 flex flex-wrap items-center gap-3">
+      <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-3 flex flex-wrap items-center gap-3">
         {(["pending", "fulfilled", "cancelled", "all"] as const).map((f) => (
           <button
             key={f}
@@ -127,28 +131,27 @@ export default function RedemptionsList({
             className={
               "h-9 px-3 rounded-lg text-sm font-bold border " +
               (filter === f
-                ? "bg-brand-primary text-white border-brand-primary"
-                : "bg-white text-neutral-700 border-neutral-200 hover:border-neutral-300")
+                ? "bg-primary-container text-white border-primary"
+                : "bg-surface-lowest text-on-surface-variant border-outline-variant hover:border-outline-variant")
             }
           >
             {f === "all" ? "الكل" : STATUS_LABEL[f]}
             {f === "pending" && pendingCount > 0 && filter !== "pending" && (
-              <span className="mr-1 text-xs bg-amber-200 text-amber-900 rounded-full px-1.5 py-0.5">{pendingCount}</span>
+              <span className="mr-1 text-xs bg-warn-line text-on-warn-container rounded-full px-1.5 py-0.5">{pendingCount}</span>
             )}
           </button>
         ))}
-        <span className="text-xs text-neutral-500">{visible.length} من {rows.length}</span>
+        <span className="text-xs text-on-surface-variant">{visible.length} من {rows.length}</span>
       </div>
 
       {error && (
-        <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{error}</p>
+        <p className="text-xs text-error bg-error-container border border-error-line rounded-lg px-3 py-2">{error}</p>
       )}
 
       {/* List */}
       {visible.length === 0 ? (
-        <div className="bg-white border border-neutral-200 rounded-xl p-8 text-center">
-          <div className="text-3xl mb-2">🛎️</div>
-          <p className="text-sm text-neutral-600">لا توجد طلبات استبدال {filter !== "all" && `بحالة "${STATUS_LABEL[filter as keyof typeof STATUS_LABEL]}"`}.</p>
+        <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-8 text-center">
+          <p className="text-sm text-on-surface-variant">لا توجد طلبات استبدال {filter !== "all" && `بحالة "${STATUS_LABEL[filter as keyof typeof STATUS_LABEL]}"`}.</p>
         </div>
       ) : (
         <ul className="space-y-2">
@@ -156,19 +159,19 @@ export default function RedemptionsList({
             const reward = first(r.loyalty_rewards);
             const cust = first(r.customers);
             return (
-              <li key={r.id} className={`rounded-xl border-2 p-3 flex items-center gap-3 flex-wrap ${STATUS_TONE[r.status]}`}>
-                <div className="w-12 h-12 rounded-xl bg-white border border-amber-300 flex items-center justify-center text-2xl shrink-0">🎁</div>
+              <li key={r.id} className={`rounded-2xl border-2 p-3 flex items-center gap-3 flex-wrap ${STATUS_TONE[r.status]}`}>
+                <div className="w-12 h-12 rounded-2xl bg-surface-lowest border border-warn-line flex items-center justify-center text-2xl shrink-0"><GiftIcon size={24} className="text-warn" aria-hidden /></div>
                 <div className="flex-1 min-w-[180px]">
-                  <div className="font-extrabold text-neutral-900" style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}>
+                  <div className="font-extrabold text-on-surface" style={{ fontFamily: "Tajawal, system-ui, sans-serif" }}>
                     {reward?.name_ar ?? "—"}
                   </div>
-                  <div className="text-xs text-neutral-600 mt-0.5">
+                  <div className="text-xs text-on-surface-variant mt-0.5">
                     {cust?.name ?? "—"} · <span dir="ltr">{cust?.phone ?? "—"}</span>
                   </div>
-                  <div className="text-[11px] text-neutral-500 mt-0.5">
-                    🏆 {r.points_cost} نقطة · {new Date(r.redeemed_at).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" })}
+                  <div className="flex items-center gap-1 text-[11px] text-on-surface-variant mt-0.5">
+                    <TrophyIcon size={12} className="shrink-0" aria-hidden /> {r.points_cost} نقطة · {new Date(r.redeemed_at).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" })}
                   </div>
-                  {r.notes && <div className="text-[11px] text-neutral-600 mt-1">📝 {r.notes}</div>}
+                  {r.notes && <div className="flex items-start gap-1 text-[11px] text-on-surface-variant mt-1"><NoteIcon size={12} className="mt-0.5 shrink-0" aria-hidden /> {r.notes}</div>}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   {r.status === "pending" ? (
@@ -176,20 +179,20 @@ export default function RedemptionsList({
                       <button
                         onClick={() => fulfill(r.id)}
                         disabled={busyId === r.id}
-                        className="h-9 px-4 rounded-lg bg-green-600 text-white text-sm font-extrabold hover:opacity-90 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-success text-white text-sm font-extrabold hover:opacity-90 disabled:opacity-60"
                       >
-                        {busyId === r.id ? "..." : "✓ تم التسليم"}
+                        {busyId === r.id ? "..." : <><CheckIcon size={16} weight="bold" aria-hidden /> تم التسليم</>}
                       </button>
                       <button
                         onClick={() => cancel(r.id)}
                         disabled={busyId === r.id}
-                        className="h-9 px-3 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100 disabled:opacity-60"
+                        className="h-9 px-3 rounded-lg bg-error-container text-error border border-error-line text-xs font-bold hover:bg-error-container disabled:opacity-60"
                       >
                         إلغاء
                       </button>
                     </>
                   ) : (
-                    <span className="text-xs font-bold text-neutral-600">{STATUS_LABEL[r.status]}</span>
+                    <span className="text-xs font-bold text-on-surface-variant">{STATUS_LABEL[r.status]}</span>
                   )}
                 </div>
               </li>

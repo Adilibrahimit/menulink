@@ -19,7 +19,7 @@ export default async function AdminBranchesPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">إدارة الفروع</h1>
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-on-surface-variant">
         أضف وعدّل فروع المطعم. كل فرع له رقم واتساب وعنوان وأنواع خدمة مستقلة.
       </p>
       <BranchesEditor

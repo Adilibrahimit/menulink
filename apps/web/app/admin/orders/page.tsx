@@ -48,7 +48,7 @@ export default async function OrdersPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">الطلبات</h1>
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-on-surface-variant">
         التحديث مباشر — كل طلب جديد يظهر تلقائياً. فعّل الصوت لتلقي إشعارات صوتية.
       </p>
       <OrdersLive

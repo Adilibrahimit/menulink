@@ -24,9 +24,9 @@ export default async function AdminLoyaltyCustomersPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <Link href="/admin/loyalty" className="text-xs text-neutral-500 hover:text-neutral-900">← الولاء</Link>
+          <Link href="/admin/loyalty" className="text-xs text-on-surface-variant hover:text-on-surface">← الولاء</Link>
           <h1 className="text-xl font-bold mt-1">عملاء الولاء</h1>
-          <p className="text-sm text-neutral-500 mt-1">
+          <p className="text-sm text-on-surface-variant mt-1">
             أعلى ٢٠٠ عميل حسب النقاط مدى الحياة. عدّل الرصيد يدوياً عند الحاجة (للطلبات النقدية، الاسترجاعات، أو المكافآت VIP).
           </p>
         </div>

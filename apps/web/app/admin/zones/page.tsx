@@ -26,7 +26,7 @@ export default async function AdminZonesPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">نطاقات التوصيل</h1>
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-on-surface-variant">
         حدد نطاق التوصيل لكل فرع بالكيلومترات. الطلبات خارج النطاق تُحظر تلقائياً.
         يمكنك تعيين رسوم توصيل وحد أدنى للطلب لكل نطاق.
       </p>

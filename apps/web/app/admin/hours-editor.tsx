@@ -92,14 +92,14 @@ export default function HoursEditor({
 
   if (!configured) {
     return (
-      <div className="rounded-2xl border border-dashed border-neutral-300 p-4 text-center space-y-2">
-        <p className="text-sm text-neutral-600">
+      <div className="rounded-3xl border border-dashed border-outline-variant p-4 text-center space-y-2">
+        <p className="text-sm text-on-surface-variant">
           {inheritLabel ?? "لم تُحدَّد أوقات عمل — الطلبات مفتوحة طوال الوقت."}
         </p>
         <button
           type="button"
           onClick={() => onChange(Object.fromEntries(DAY_KEYS.map((d) => [d, "12:00-23:00"])))}
-          className="h-10 px-4 rounded-xl bg-[var(--brand,#ac0015)] text-white text-sm font-bold"
+          className="h-10 px-4 rounded-2xl bg-primary-container text-on-primary text-sm font-bold"
         >
           تحديد أوقات العمل
         </button>
@@ -110,23 +110,23 @@ export default function HoursEditor({
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2 flex-wrap text-xs">
-        <span className="text-neutral-500">انسخ من</span>
+        <span className="text-on-surface-variant">انسخ من</span>
         <select
           value={copySource}
           onChange={(e) => setCopySource(e.target.value)}
-          className="h-8 rounded-lg border border-neutral-300 px-2"
+          className="h-8 rounded-lg border border-outline-variant px-2"
         >
           {DAY_KEYS.map((d) => (
             <option key={d} value={d}>{DAY_LABELS_AR[d]}</option>
           ))}
         </select>
-        <button type="button" onClick={copyToAll} className="h-8 px-3 rounded-lg border border-neutral-300 font-semibold">
+        <button type="button" onClick={copyToAll} className="h-8 px-3 rounded-lg border border-outline-variant font-semibold">
           لكل الأيام
         </button>
         <button
           type="button"
           onClick={() => onChange(null)}
-          className="h-8 px-3 rounded-lg border border-neutral-300 text-neutral-500 mr-auto"
+          className="h-8 px-3 rounded-lg border border-outline-variant text-on-surface-variant mr-auto"
         >
           إلغاء التحديد
         </button>
@@ -137,13 +137,13 @@ export default function HoursEditor({
         const mode = modeOf(entry);
         const wins = windowsOf(entry);
         return (
-          <div key={day} className="rounded-xl border border-neutral-200 p-2.5 flex flex-wrap items-center gap-2">
-            <span className="w-16 shrink-0 text-sm font-bold text-neutral-800">{DAY_LABELS_AR[day]}</span>
+          <div key={day} className="rounded-2xl border border-outline-variant p-2.5 flex flex-wrap items-center gap-2">
+            <span className="w-16 shrink-0 text-sm font-bold text-on-surface">{DAY_LABELS_AR[day]}</span>
 
             <select
               value={mode}
               onChange={(e) => setMode(day, e.target.value as Mode)}
-              className="h-9 rounded-lg border border-neutral-300 px-2 text-sm"
+              className="h-9 rounded-lg border border-outline-variant px-2 text-sm"
             >
               <option value="windows">أوقات محددة</option>
               <option value="open24">٢٤ ساعة</option>
@@ -160,20 +160,20 @@ export default function HoursEditor({
                         type="time"
                         value={from}
                         onChange={(e) => setWindow(day, i, e.target.value, to)}
-                        className="h-9 rounded-lg border border-neutral-300 px-1.5 text-sm"
+                        className="h-9 rounded-lg border border-outline-variant px-1.5 text-sm"
                       />
-                      <span className="text-neutral-400 text-xs">→</span>
+                      <span className="text-outline text-xs">→</span>
                       <input
                         type="time"
                         value={to}
                         onChange={(e) => setWindow(day, i, from, e.target.value)}
-                        className="h-9 rounded-lg border border-neutral-300 px-1.5 text-sm"
+                        className="h-9 rounded-lg border border-outline-variant px-1.5 text-sm"
                       />
                       {wins.length > 1 && (
                         <button
                           type="button"
                           onClick={() => removeWindow(day, i)}
-                          className="h-9 w-8 rounded-lg border border-neutral-300 text-neutral-500"
+                          className="h-9 w-8 rounded-lg border border-outline-variant text-on-surface-variant"
                           aria-label="حذف الفترة"
                         >
                           ×
@@ -187,7 +187,7 @@ export default function HoursEditor({
                 <button
                   type="button"
                   onClick={() => addWindow(day)}
-                  className="h-9 px-2.5 rounded-lg border border-dashed border-neutral-300 text-xs text-neutral-600"
+                  className="h-9 px-2.5 rounded-lg border border-dashed border-outline-variant text-xs text-on-surface-variant"
                 >
                   + فترة
                 </button>
@@ -197,7 +197,7 @@ export default function HoursEditor({
         );
       })}
 
-      <p className="text-[11px] text-neutral-500 leading-relaxed">
+      <p className="text-[11px] text-on-surface-variant leading-relaxed">
         الفترة التي تتجاوز منتصف الليل مدعومة (مثال ٦:٠٠ م → ٢:٠٠ ص). اليوم غير المحدَّد يعتبر مفتوحاً.
       </p>
     </div>

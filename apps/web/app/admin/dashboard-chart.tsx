@@ -45,8 +45,8 @@ export default function DashboardChart({ data }: { data: DailyPoint[] }) {
       {
         label: "الإيراد (ر.س)",
         data: data.map((d) => Number(d.revenue) || 0),
-        borderColor: "#D32027",
-        backgroundColor: "rgba(211, 32, 39, 0.15)",
+        borderColor: "rgb(211 32 39)" /* --md-primary-container */,
+        backgroundColor: "rgb(211 32 39 / 0.15)",
         fill: true,
         tension: 0.3,
         pointRadius: 3,
@@ -60,7 +60,7 @@ export default function DashboardChart({ data }: { data: DailyPoint[] }) {
       {
         label: "عدد الطلبات",
         data: data.map((d) => d.orders),
-        backgroundColor: "#18181B",
+        backgroundColor: "rgb(31 26 26)" /* --md-on-surface */,
         borderRadius: 6,
       },
     ],
@@ -81,14 +81,14 @@ export default function DashboardChart({ data }: { data: DailyPoint[] }) {
 
   return (
     <div className="grid gap-6 md:grid-cols-2">
-      <section className="rounded-xl border border-brand-line bg-white p-4">
+      <section className="rounded-2xl border border-outline-variant bg-surface-lowest p-4">
         <h2 className="mb-3 font-display text-base font-bold">الإيراد · آخر ١٤ يوم</h2>
         <div className="h-56">
           <Line data={revenueData} options={commonOptions} />
         </div>
       </section>
 
-      <section className="rounded-xl border border-brand-line bg-white p-4">
+      <section className="rounded-2xl border border-outline-variant bg-surface-lowest p-4">
         <h2 className="mb-3 font-display text-base font-bold">الطلبات · آخر ١٤ يوم</h2>
         <div className="h-56">
           <Bar data={ordersData} options={commonOptions} />

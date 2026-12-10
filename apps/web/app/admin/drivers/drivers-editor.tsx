@@ -2,6 +2,13 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase-browser";
+import { MopedIcon } from "@phosphor-icons/react/dist/ssr/Moped";
+import { CarIcon } from "@phosphor-icons/react/dist/ssr/Car";
+import { PackageIcon } from "@phosphor-icons/react/dist/ssr/Package";
+import { PhoneIcon } from "@phosphor-icons/react/dist/ssr/Phone";
+import { StorefrontIcon } from "@phosphor-icons/react/dist/ssr/Storefront";
+import { PencilSimpleIcon } from "@phosphor-icons/react/dist/ssr/PencilSimple";
+import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 
 type DriverRow = {
   id: string;
@@ -33,10 +40,10 @@ const DRIVER_TYPE_LABEL: Record<string, string> = {
   aggregator: "مجمّع",
 };
 
-const DRIVER_TYPE_ICON: Record<string, string> = {
-  internal: "🛵",
-  external: "🚗",
-  aggregator: "📦",
+const DRIVER_TYPE_ICON: Record<string, React.ReactNode> = {
+  internal: <MopedIcon aria-hidden />,
+  external: <CarIcon aria-hidden />,
+  aggregator: <PackageIcon aria-hidden />,
 };
 
 const EMPTY_FORM = {
@@ -160,18 +167,18 @@ export default function DriversEditor({ restaurantId, initialDrivers, branches }
       <div className="flex items-center gap-3 flex-wrap">
         <button
           onClick={openAdd}
-          className="h-11 px-5 rounded-xl bg-brand-primary text-white font-extrabold hover:opacity-90 active:translate-y-px"
+          className="h-11 px-5 rounded-2xl bg-primary-container text-white font-extrabold hover:opacity-90 active:translate-y-px"
         >
           + إضافة سائق
         </button>
         <div className="flex-1" />
-        <span className="text-xs text-neutral-500">
+        <span className="text-xs text-on-surface-variant">
           {activeCount} نشط · {drivers.length} إجمالي
         </span>
         <select
           value={filter}
           onChange={(e) => setFilter(e.target.value as typeof filter)}
-          className="h-9 px-2 rounded-lg border border-neutral-200 text-xs outline-none focus:border-brand-primary"
+          className="h-9 px-2 rounded-lg border border-outline-variant text-xs outline-none focus:border-primary"
         >
           <option value="all">الكل</option>
           <option value="active">نشط</option>
@@ -181,9 +188,8 @@ export default function DriversEditor({ restaurantId, initialDrivers, branches }
 
       {/* Driver list */}
       {filtered.length === 0 ? (
-        <div className="bg-white border border-neutral-200 rounded-xl p-6 text-center">
-          <div className="text-3xl mb-2">🛵</div>
-          <p className="text-sm text-neutral-600">
+        <div className="bg-surface-lowest border border-outline-variant rounded-2xl p-6 text-center">
+          <p className="text-sm text-on-surface-variant">
             {drivers.length === 0 ? "لم تضف أي سائق بعد." : "لا يوجد سائقين بهذا الفلتر."}
           </p>
         </div>
@@ -193,31 +199,31 @@ export default function DriversEditor({ restaurantId, initialDrivers, branches }
             <li
               key={d.id}
               className={
-                "bg-white border rounded-xl p-4 flex items-center gap-4 flex-wrap " +
-                (d.is_active ? "border-neutral-200" : "border-neutral-200 opacity-60")
+                "bg-surface-lowest border rounded-2xl p-4 flex items-center gap-4 flex-wrap " +
+                (d.is_active ? "border-outline-variant" : "border-outline-variant opacity-60")
               }
             >
               {/* Avatar */}
-              <div className="w-12 h-12 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center text-xl shrink-0">
-                {DRIVER_TYPE_ICON[d.driver_type] ?? "🛵"}
+              <div className="w-12 h-12 rounded-full bg-info-container border border-info-line flex items-center justify-center text-xl text-info shrink-0">
+                {DRIVER_TYPE_ICON[d.driver_type] ?? DRIVER_TYPE_ICON.internal}
               </div>
 
               {/* Info */}
               <div className="flex-1 min-w-[180px]">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-bold text-neutral-900">{d.name}</span>
-                  <span className="text-[10px] bg-blue-50 text-blue-700 border border-blue-200 rounded-full px-2 py-0.5">
+                  <span className="font-bold text-on-surface">{d.name}</span>
+                  <span className="text-[10px] bg-info-container text-info border border-info-line rounded-full px-2 py-0.5">
                     {DRIVER_TYPE_LABEL[d.driver_type]}
                   </span>
                   {!d.is_active && (
-                    <span className="text-[10px] bg-neutral-100 text-neutral-500 border border-neutral-200 rounded-full px-2 py-0.5">
+                    <span className="text-[10px] bg-surface-container text-on-surface-variant border border-outline-variant rounded-full px-2 py-0.5">
                       معطّل
                     </span>
                   )}
                 </div>
-                <div className="text-xs text-neutral-500 mt-0.5 flex items-center gap-3">
-                  {d.phone && <span dir="ltr">📱 {d.phone}</span>}
-                  <span>🏢 {branchName(d.branch_id)}</span>
+                <div className="text-xs text-on-surface-variant mt-0.5 flex items-center gap-3">
+                  {d.phone && <span dir="ltr" className="inline-flex items-center gap-1"><PhoneIcon size={14} aria-hidden /> {d.phone}</span>}
+                  <span className="inline-flex items-center gap-1"><StorefrontIcon size={14} aria-hidden /> {branchName(d.branch_id)}</span>
                 </div>
               </div>
 
@@ -225,27 +231,28 @@ export default function DriversEditor({ restaurantId, initialDrivers, branches }
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => openEdit(d)}
-                  className="h-9 px-3 rounded-lg bg-neutral-100 text-neutral-700 text-xs font-semibold hover:bg-neutral-200"
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-surface-container text-on-surface-variant text-xs font-semibold hover:bg-surface-high"
                 >
-                  ✏️ تعديل
+                  <PencilSimpleIcon size={14} aria-hidden /> تعديل
                 </button>
                 <button
                   onClick={() => toggleActive(d)}
                   className={
                     "h-9 px-3 rounded-lg text-xs font-semibold " +
                     (d.is_active
-                      ? "bg-amber-50 text-amber-700 hover:bg-amber-100"
-                      : "bg-green-50 text-green-700 hover:bg-green-100")
+                      ? "bg-warn-container text-warn hover:bg-warn-container"
+                      : "bg-success-container text-success hover:bg-success-container")
                   }
                 >
                   {d.is_active ? "تعطيل" : "تفعيل"}
                 </button>
                 <button
                   onClick={() => deleteDriver(d)}
-                  className="h-9 w-9 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200"
+                  className="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-error-container text-error hover:bg-error-container border border-error-line"
                   title="حذف"
+                  aria-label="حذف"
                 >
-                  ✕
+                  <XIcon size={16} aria-hidden />
                 </button>
               </div>
             </li>
@@ -255,9 +262,9 @@ export default function DriversEditor({ restaurantId, initialDrivers, branches }
 
       {/* Add/Edit modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-xl" dir="rtl">
-            <div className="p-5 border-b border-neutral-100">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 p-4">
+          <div className="bg-surface-lowest rounded-3xl w-full max-w-md shadow-xl" dir="rtl">
+            <div className="p-5 border-b border-outline-variant">
               <h3 className="text-lg font-bold">
                 {editingId ? "تعديل سائق" : "إضافة سائق جديد"}
               </h3>
@@ -265,28 +272,28 @@ export default function DriversEditor({ restaurantId, initialDrivers, branches }
             <div className="p-5 space-y-4">
               {/* Name */}
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                <label className="block text-xs font-semibold text-on-surface-variant mb-1">
                   اسم السائق *
                 </label>
                 <input
                   type="text"
                   value={form.name}
                   onChange={(e) => updateField("name", e.target.value)}
-                  className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm"
+                  className="w-full h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm"
                   placeholder="أحمد محمد"
                 />
               </div>
 
               {/* Phone */}
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                <label className="block text-xs font-semibold text-on-surface-variant mb-1">
                   رقم الجوال
                 </label>
                 <input
                   type="text"
                   value={form.phone}
                   onChange={(e) => updateField("phone", e.target.value)}
-                  className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm font-mono"
+                  className="w-full h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm font-mono"
                   dir="ltr"
                   placeholder="0500000000"
                 />
@@ -294,7 +301,7 @@ export default function DriversEditor({ restaurantId, initialDrivers, branches }
 
               {/* Driver type */}
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-2">
+                <label className="block text-xs font-semibold text-on-surface-variant mb-2">
                   نوع السائق
                 </label>
                 <div className="flex gap-2">
@@ -302,10 +309,10 @@ export default function DriversEditor({ restaurantId, initialDrivers, branches }
                     <label
                       key={t}
                       className={
-                        "flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border cursor-pointer transition-colors text-sm " +
+                        "flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl border cursor-pointer transition-colors text-sm " +
                         (form.driver_type === t
-                          ? "border-brand-primary bg-brand-primary/5 font-semibold"
-                          : "border-neutral-200 hover:border-neutral-300")
+                          ? "border-primary bg-primary/5 font-semibold"
+                          : "border-outline-variant hover:border-outline-variant")
                       }
                     >
                       <input
@@ -325,13 +332,13 @@ export default function DriversEditor({ restaurantId, initialDrivers, branches }
               {/* Branch */}
               {branches.length > 1 && (
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                  <label className="block text-xs font-semibold text-on-surface-variant mb-1">
                     الفرع
                   </label>
                   <select
                     value={form.branch_id}
                     onChange={(e) => updateField("branch_id", e.target.value)}
-                    className="w-full h-11 rounded-xl border border-neutral-200 px-3 outline-none focus:border-brand-primary text-sm"
+                    className="w-full h-11 rounded-2xl border border-outline-variant px-3 outline-none focus:border-primary text-sm"
                   >
                     <option value="">كل الفروع</option>
                     {branches.map((b) => (
@@ -345,23 +352,23 @@ export default function DriversEditor({ restaurantId, initialDrivers, branches }
               )}
 
               {error && (
-                <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+                <p className="text-xs text-error bg-error-container border border-error-line rounded-lg px-3 py-2">
                   {error}
                 </p>
               )}
             </div>
 
-            <div className="p-4 border-t border-neutral-100 flex gap-2">
+            <div className="p-4 border-t border-outline-variant flex gap-2">
               <button
                 onClick={closeForm}
-                className="flex-1 px-4 py-2.5 rounded-xl border border-neutral-300 text-sm font-semibold hover:bg-neutral-50"
+                className="flex-1 px-4 py-2.5 rounded-2xl border border-outline-variant text-sm font-semibold hover:bg-surface-low"
               >
                 إلغاء
               </button>
               <button
                 onClick={save}
                 disabled={saving}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-brand-primary text-white text-sm font-semibold hover:opacity-90 disabled:opacity-50"
+                className="flex-1 px-4 py-2.5 rounded-2xl bg-primary-container text-white text-sm font-semibold hover:opacity-90 disabled:opacity-50"
               >
                 {saving ? "جاري الحفظ..." : editingId ? "حفظ التعديلات" : "إضافة السائق"}
               </button>
