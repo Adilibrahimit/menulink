@@ -44,7 +44,7 @@ Phrase to keep in mind when designing: *"A relaxed Riyadh evening — confident,
 - **Saudi Green** (`#22C55E`) — "متاح الآن" / live status pill. Used sparingly.
 
 ### Tenant Admin (Material 3, light surface)
-Rebuilt 2026-12 on **Material Design 3**, seeded from MenuLink red `#D32027` with `@material/material-color-utilities`. The roles are CSS variables (`--md-*`, space-separated RGB) in `apps/web/app/globals.css` `:root`, exposed as Tailwind colours in `tailwind.config.ts`. The admin uses **only role classes**; `brand.*` stays for `/m` and `/ops`. `node apps/web/scripts/check-admin-palette.mjs` fails on raw palette classes (`red-500`, `neutral-200`, `white`…), `brand-*` or arbitrary hex in `app/admin`.
+Rebuilt 2026-12 on **Material Design 3**, seeded from MenuLink red `#D32027` with `@material/material-color-utilities`. The roles are CSS variables (`--md-*`, space-separated RGB) in `apps/web/app/globals.css` `:root`, exposed as Tailwind colours in `tailwind.config.ts`. The admin uses **only role classes**; `brand.*` stays for `/m` and `/ops`. From `apps/web`, `node scripts/check-admin-palette.mjs` fails on raw palette classes (`red-500`, `neutral-200`, `white`…), `brand-*` or arbitrary hex classes (`bg-[#…]`) in `app/admin`. It does not see colours in JS values (the chart and the Leaflet zone map keep literal colours).
 
 | Role | Class | Value | Use |
 |---|---|---|---|
