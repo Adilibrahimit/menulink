@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase-server";
 import MenuEditor from "./menu-editor";
+import { PageHeader } from "../_ui/kit";
 import type { Category, MenuItem, Variant } from "@/lib/types";
 
 export type CategoryWithItems = Category & {
@@ -29,11 +30,8 @@ export default async function MenuPage() {
   }));
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-bold">القائمة</h1>
-      <p className="text-sm text-neutral-500">
-        أي تعديل ينطبق فوراً على صفحة العميل. الأسعار بالريال السعودي.
-      </p>
+    <div className="space-y-6">
+      <PageHeader title="القائمة" description="أي تعديل يظهر للعملاء فوراً. الأسعار بالريال السعودي." />
       <MenuEditor restaurantId={me.restaurant_id} initial={byCategory} />
     </div>
   );

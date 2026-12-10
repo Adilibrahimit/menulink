@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase-browser";
+import { Modal, ModalActions } from "../_ui/dialog";
+import { btn, inputCls, labelCls } from "../_ui/kit";
 
 export default function AddCategoryModal({
   restaurantId,
@@ -46,90 +48,79 @@ export default function AddCategoryModal({
 
     setBusy(false);
     if (error) {
-      setErr(error.message);
+      console.error(error);
+      setErr("تعذّر إضافة الفئة. تأكد من الاتصال وحاول مرة ثانية.");
       return;
     }
-    onCreated("أضيفت الفئة ✓");
+    onCreated("أُضيفت الفئة");
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
-      <form
-        onSubmit={submit}
-        onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-xl w-full max-w-md p-5 space-y-4"
-      >
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">إضافة فئة</h2>
-          <button type="button" onClick={onClose} className="text-neutral-400 hover:text-neutral-700 text-xl">×</button>
-        </div>
-
-        {err && <p className="rounded-md bg-red-50 text-red-700 text-sm p-3">{err}</p>}
-
-        <label className="block">
-          <span className="block text-xs font-medium text-neutral-700 mb-1">الاسم بالعربية</span>
-          <input
-            type="text"
-            value={nameAr}
-            onChange={(e) => setNameAr(e.target.value)}
-            placeholder="مثال: المقبلات"
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 outline-none focus:border-brand-primary"
-            autoFocus
-          />
-        </label>
-
-        <button
-          type="button"
-          onClick={() => setShowAdvanced((v) => !v)}
-          className="text-xs text-brand-primary hover:underline"
-        >
-          {showAdvanced ? "إخفاء الحقول المتقدمة −" : "إظهار الحقول المتقدمة +"}
-        </button>
-
-        {showAdvanced && (
-          <div className="space-y-3 border-t border-neutral-100 pt-3">
-            <label className="block">
-              <span className="block text-xs font-medium text-neutral-700 mb-1">الاسم بالإنجليزية (اختياري)</span>
-              <input
-                type="text"
-                value={nameEn}
-                onChange={(e) => setNameEn(e.target.value)}
-                placeholder="e.g., Appetizers"
-                className="w-full rounded-md border border-neutral-300 px-3 py-2 outline-none focus:border-brand-primary text-left"
-                dir="ltr"
-              />
-            </label>
-            <label className="block">
-              <span className="block text-xs font-medium text-neutral-700 mb-1">إيموجي (اختياري)</span>
-              <input
-                type="text"
-                value={emoji}
-                onChange={(e) => setEmoji(e.target.value)}
-                placeholder="🍔"
-                maxLength={4}
-                className="w-20 rounded-md border border-neutral-300 px-3 py-2 outline-none focus:border-brand-primary text-center"
-              />
-            </label>
+    <Modal title="إضافة فئة" onClose={onClose}>
+      <form onSubmit={submit} noValidate>
+        <div className="space-y-4 p-5">
+          <div>
+            <label htmlFor="add-cat-name" className={labelCls}>اسم الفئة بالعربية</label>
+            <input
+              id="add-cat-name"
+              type="text"
+              value={nameAr}
+              onChange={(e) => setNameAr(e.target.value)}
+              placeholder="مثال: المقبلات"
+              className={inputCls}
+              data-autofocus
+            />
           </div>
-        )}
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-100">
           <button
             type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-md text-sm text-neutral-600 hover:bg-neutral-100"
+            aria-expanded={showAdvanced}
+            onClick={() => setShowAdvanced((v) => !v)}
+            className="text-sm font-semibold text-brand-primary hover:underline"
           >
+            {showAdvanced ? "إخفاء الاسم الإنجليزي والرمز" : "إضافة اسم إنجليزي ورمز"}
+          </button>
+
+          {showAdvanced && (
+            <div className="space-y-4 border-t border-brand-line pt-4">
+              <div>
+                <label htmlFor="add-cat-en" className={labelCls}>الاسم بالإنجليزية (اختياري)</label>
+                <input
+                  id="add-cat-en"
+                  type="text"
+                  value={nameEn}
+                  onChange={(e) => setNameEn(e.target.value)}
+                  placeholder="e.g., Appetizers"
+                  className={inputCls}
+                  dir="ltr"
+                />
+              </div>
+              <div>
+                <label htmlFor="add-cat-emoji" className={labelCls}>رمز يظهر بجانب الفئة (اختياري)</label>
+                <input
+                  id="add-cat-emoji"
+                  type="text"
+                  value={emoji}
+                  onChange={(e) => setEmoji(e.target.value)}
+                  maxLength={4}
+                  className={`${inputCls} w-24 text-center`}
+                />
+              </div>
+            </div>
+          )}
+
+          {err && <p role="alert" className="text-sm font-semibold text-red-700">{err}</p>}
+        </div>
+
+        <ModalActions>
+          <button type="submit" disabled={busy} className={btn("primary")}>
+            {busy ? "جاري الإضافة…" : "إضافة الفئة"}
+          </button>
+          <button type="button" onClick={onClose} className={btn("secondary")}>
             إلغاء
           </button>
-          <button
-            type="submit"
-            disabled={busy}
-            className="px-4 py-2 rounded-md text-sm font-semibold bg-brand-primary text-white hover:opacity-90 disabled:opacity-50"
-          >
-            {busy ? "جاري الإضافة..." : "إضافة الفئة"}
-          </button>
-        </div>
+        </ModalActions>
       </form>
-    </div>
+    </Modal>
   );
 }

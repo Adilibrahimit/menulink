@@ -29,8 +29,14 @@ ChartJS.register(
 type DailyPoint = { day: string; orders: number; revenue: number };
 
 export default function DashboardChart({ data }: { data: DailyPoint[] }) {
+  // Gregorian + Latin digits (plain "ar-SA" can render Hijri). Noon UTC keeps the
+  // YYYY-MM-DD day from shifting across a timezone boundary.
   const labels = data.map((d) =>
-    new Date(d.day).toLocaleDateString("ar-SA", { day: "numeric", month: "short" })
+    new Date(`${d.day}T12:00:00Z`).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", {
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    })
   );
 
   const revenueData = {
@@ -54,7 +60,7 @@ export default function DashboardChart({ data }: { data: DailyPoint[] }) {
       {
         label: "عدد الطلبات",
         data: data.map((d) => d.orders),
-        backgroundColor: "#1f2937",
+        backgroundColor: "#18181B",
         borderRadius: 6,
       },
     ],
@@ -74,16 +80,16 @@ export default function DashboardChart({ data }: { data: DailyPoint[] }) {
   } as const;
 
   return (
-    <div className="grid md:grid-cols-2 gap-4">
-      <section className="bg-white rounded-xl border border-neutral-200 p-4">
-        <h2 className="font-semibold mb-3">الإيراد · آخر ١٤ يوم</h2>
+    <div className="grid gap-6 md:grid-cols-2">
+      <section className="rounded-xl border border-brand-line bg-white p-4">
+        <h2 className="mb-3 font-display text-base font-bold">الإيراد · آخر ١٤ يوم</h2>
         <div className="h-56">
           <Line data={revenueData} options={commonOptions} />
         </div>
       </section>
 
-      <section className="bg-white rounded-xl border border-neutral-200 p-4">
-        <h2 className="font-semibold mb-3">الطلبات · آخر ١٤ يوم</h2>
+      <section className="rounded-xl border border-brand-line bg-white p-4">
+        <h2 className="mb-3 font-display text-base font-bold">الطلبات · آخر ١٤ يوم</h2>
         <div className="h-56">
           <Bar data={ordersData} options={commonOptions} />
         </div>

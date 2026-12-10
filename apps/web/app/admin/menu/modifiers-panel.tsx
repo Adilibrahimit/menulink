@@ -3,6 +3,10 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase-browser";
 import type { ModifierConfig, ModifierGroup, ModifierOption } from "@/lib/types";
+import { btn } from "../_ui/kit";
+import { PlusIcon } from "@phosphor-icons/react/dist/ssr/Plus";
+import { TrashIcon } from "@phosphor-icons/react/dist/ssr/Trash";
+import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 
 type Props = {
   itemId: string;
@@ -111,139 +115,133 @@ export default function ModifiersPanel({ itemId, initial, onSaved, onError }: Pr
   }
 
   return (
-    <div className="w-full mt-2 bg-indigo-50 border border-indigo-200 rounded-xl p-3 space-y-3">
-      <div className="flex items-center justify-between">
-        <h4 className="text-xs font-bold text-indigo-800">مجموعات الإضافات</h4>
-        <button
-          type="button"
-          onClick={addGroup}
-          className="text-[10px] px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 hover:bg-indigo-200"
-        >
-          + مجموعة جديدة
+    <div className="mt-3 space-y-3 rounded-xl border border-brand-line bg-neutral-50 p-4">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-bold">مجموعات الإضافات</h3>
+        <button type="button" onClick={addGroup} className={btn("ghost", "sm")}>
+          <PlusIcon size={16} aria-hidden />
+          مجموعة جديدة
         </button>
       </div>
 
       {config.groups.length === 0 && (
-        <p className="text-[11px] text-indigo-500">لا توجد إضافات. اضغط "مجموعة جديدة" لإضافة.</p>
+        <p className="text-sm text-brand-muted">ما فيه إضافات. مثال: «نوع الخبز» أو «إضافة جبن».</p>
       )}
 
       {config.groups.map((g, gi) => (
-        <div key={g.key} className="bg-white border border-indigo-100 rounded-lg p-2 space-y-2">
-          <div className="flex items-center gap-2 flex-wrap">
+        <div key={g.key} className="space-y-3 rounded-lg border border-brand-line bg-white p-3">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               type="text"
               value={g.label}
               onChange={(e) => updateGroup(gi, { label: e.target.value })}
               placeholder="اسم المجموعة (مثل: نوع الأرز)"
-              className="flex-1 min-w-[140px] h-7 text-xs rounded border border-indigo-200 px-2 outline-none focus:border-indigo-500"
+              aria-label="اسم المجموعة"
+              className="h-10 rounded-md border border-neutral-300 bg-white px-2 text-base outline-none focus:border-brand-primary min-w-0 flex-1 basis-40"
             />
             <select
               value={g.type}
               onChange={(e) => updateGroup(gi, { type: e.target.value as "single" | "multi" })}
-              className="h-7 text-[10px] rounded border border-indigo-200 px-1"
+              aria-label="نوع الاختيار"
+              className="h-10 rounded-md border border-neutral-300 bg-white px-2 text-base outline-none focus:border-brand-primary"
             >
               <option value="single">اختيار واحد</option>
-              <option value="multi">متعدد</option>
+              <option value="multi">أكثر من اختيار</option>
             </select>
-            <label className="flex items-center gap-1 text-[10px] text-indigo-700">
+            <label className="flex h-10 items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 checked={g.required}
                 onChange={(e) => updateGroup(gi, { required: e.target.checked })}
+                className="h-4 w-4 accent-brand-primary"
               />
               مطلوب
             </label>
             {g.type === "multi" && (
-              <label className="flex items-center gap-1 text-[10px] text-indigo-700">
-                حد أقصى:
+              <label className="flex h-10 items-center gap-2 text-sm">
+                الحد الأقصى
                 <input
                   type="number"
                   min={1}
+                  inputMode="numeric"
+                  dir="ltr"
                   value={g.max}
                   onChange={(e) => updateGroup(gi, { max: Number(e.target.value) || 99 })}
-                  className="w-10 h-6 text-[10px] rounded border border-indigo-200 px-1 text-center"
+                  className="h-10 rounded-md border border-neutral-300 bg-white px-2 text-base outline-none focus:border-brand-primary w-16 text-center"
                 />
               </label>
             )}
             <button
               type="button"
               onClick={() => removeGroup(gi)}
-              className="text-[10px] px-1.5 py-0.5 rounded bg-red-50 text-red-600 hover:bg-red-100"
+              aria-label={`حذف مجموعة ${g.label || "بدون اسم"}`}
+              className={btn("danger", "sm")}
             >
-              حذف
+              <TrashIcon size={16} aria-hidden />
             </button>
           </div>
 
           {/* Options list */}
-          <div className="space-y-1">
+          <div className="space-y-2">
             {g.options.map((o, oi) => (
-              <div key={oi} className="flex items-center gap-1.5">
+              <div key={oi} className="flex items-center gap-2">
                 <input
                   type="text"
                   value={o.label}
                   onChange={(e) => updateOption(gi, oi, { label: e.target.value })}
                   placeholder="اسم الخيار"
-                  className="flex-1 min-w-[100px] h-6 text-[11px] rounded border border-neutral-200 px-1.5 outline-none focus:border-indigo-400"
+                  aria-label="اسم الخيار"
+                  className="h-10 rounded-md border border-neutral-300 bg-white px-2 text-base outline-none focus:border-brand-primary min-w-0 flex-1"
                 />
-                <div className="flex items-center gap-0.5">
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={o.priceDelta}
-                    onChange={(e) => updateOption(gi, oi, { priceDelta: Number(e.target.value) || 0 })}
-                    className="w-14 h-6 text-[11px] rounded border border-neutral-200 px-1 text-left outline-none focus:border-indigo-400"
-                  />
-                  <span className="text-[9px] text-neutral-400">ر.س</span>
-                </div>
+                <input
+                  type="number"
+                  step="0.5"
+                  inputMode="decimal"
+                  dir="ltr"
+                  value={o.priceDelta}
+                  onChange={(e) => updateOption(gi, oi, { priceDelta: Number(e.target.value) || 0 })}
+                  aria-label="فرق السعر بالريال"
+                  className="h-10 rounded-md border border-neutral-300 bg-white px-2 text-base outline-none focus:border-brand-primary w-20 tabular-nums"
+                />
+                <span className="text-sm text-brand-muted">ر.س</span>
                 <button
                   type="button"
                   onClick={() => removeOption(gi, oi)}
-                  className="text-[10px] text-red-500 hover:text-red-700"
+                  aria-label={`حذف خيار ${o.label || "بدون اسم"}`}
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-neutral-500 hover:bg-red-50 hover:text-red-700"
                 >
-                  ✕
+                  <XIcon size={16} aria-hidden />
                 </button>
               </div>
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => addOption(gi)}
-            className="text-[10px] px-2 py-0.5 rounded bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
-          >
-            + خيار
+          <button type="button" onClick={() => addOption(gi)} className={btn("ghost", "sm")}>
+            <PlusIcon size={16} aria-hidden />
+            خيار
           </button>
         </div>
       ))}
 
       {/* Notes toggle */}
-      <label className="flex items-center gap-2 text-[11px] text-indigo-700">
+      <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
           checked={config.notesEnabled}
           onChange={(e) => setConfig((c) => ({ ...c, notesEnabled: e.target.checked }))}
+          className="h-4 w-4 accent-brand-primary"
         />
-        السماح بملاحظات العميل
+        السماح للعميل بكتابة ملاحظة
       </label>
 
       {/* Save / Clear */}
-      <div className="flex items-center gap-2 pt-1">
-        <button
-          type="button"
-          onClick={save}
-          disabled={saving}
-          className="text-xs px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700 disabled:opacity-50"
-        >
-          {saving ? "يحفظ..." : "حفظ"}
+      <div className="flex flex-wrap gap-2 pt-1">
+        <button type="button" onClick={save} disabled={saving} className={btn("primary", "sm")}>
+          {saving ? "جاري الحفظ…" : "حفظ الإضافات"}
         </button>
         {initial && (
-          <button
-            type="button"
-            onClick={clear}
-            disabled={saving}
-            className="text-xs px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 disabled:opacity-50"
-          >
-            مسح الكل
+          <button type="button" onClick={clear} disabled={saving} className={btn("danger", "sm")}>
+            مسح كل الإضافات
           </button>
         )}
       </div>
