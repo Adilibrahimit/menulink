@@ -139,7 +139,7 @@ export default function InfoForm({ initial }: { initial: Restaurant }) {
       <section className="bg-white border border-neutral-200 rounded-xl p-4 space-y-3">
         <h2 className="font-semibold text-neutral-900">معلومات تشغيلية</h2>
         <ReadOnly label="اسم المطعم" value={initial.name} />
-        <Field label="الشعار (Tagline)" value={form.tagline_ar ?? ""} onChange={onChange("tagline_ar")} />
+        <Field label="العبارة التعريفية" value={form.tagline_ar ?? ""} onChange={onChange("tagline_ar")} />
         <Field label="رقم واتساب (بدون +)" value={form.whatsapp_phone ?? ""} onChange={onChange("whatsapp_phone")} placeholder="966500000000" />
         <Field label="إيميل التواصل" value={form.contact_email ?? ""} onChange={onChange("contact_email")} type="email" />
       </section>
@@ -161,15 +161,15 @@ export default function InfoForm({ initial }: { initial: Restaurant }) {
 
       <section className="bg-white border border-neutral-200 rounded-xl p-4 space-y-3">
         <h2 className="font-semibold text-neutral-900">منصات التواصل</h2>
-        <Field label="حساب إنستقرام" value={form.instagram_handle ?? ""} onChange={onChange("instagram_handle")} placeholder="@kokochicky" />
-        <Field label="حساب تيك توك" value={form.tiktok_handle ?? ""} onChange={onChange("tiktok_handle")} placeholder="@kokochicky" />
+        <Field label="حساب إنستقرام" value={form.instagram_handle ?? ""} onChange={onChange("instagram_handle")} placeholder="@اسم_الحساب" />
+        <Field label="حساب تيك توك" value={form.tiktok_handle ?? ""} onChange={onChange("tiktok_handle")} placeholder="@اسم_الحساب" />
       </section>
 
       <section className="bg-white border border-neutral-200 rounded-xl p-4 space-y-4">
         <h2 className="font-semibold text-neutral-900">الهوية البصرية</h2>
 
         <AssetUploader
-          label="الشعار (Logo)"
+          label="الشعار"
           currentUrl={logoUrl}
           previewClass="w-16 h-16 rounded-xl"
           busy={uploading === "logo"}
@@ -196,7 +196,7 @@ export default function InfoForm({ initial }: { initial: Restaurant }) {
       <section className="bg-white border border-neutral-200 rounded-xl p-4">
         <label className="flex items-center justify-between gap-3 cursor-pointer">
           <div>
-            <div className="font-semibold">منشور (Live للعملاء)</div>
+            <div className="font-semibold">القائمة ظاهرة للعملاء</div>
             <div className="text-xs text-neutral-500">
               إيقاف هذا الخيار يخفي القائمة من العملاء فوراً.
             </div>

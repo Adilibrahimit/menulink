@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { segmentLabel } from "../_lib/segments";
 
 type Row = {
   customer_id: string;
@@ -111,7 +112,7 @@ export default function CustomersTable({
         >
           <option value="">كل الشرائح</option>
           {Object.keys(SEG_STYLE).map((s) => (
-            <option key={s} value={s}>{s}</option>
+            <option key={s} value={s}>{segmentLabel(s)}</option>
           ))}
         </select>
         <span className="text-xs text-neutral-500">
@@ -169,7 +170,7 @@ export default function CustomersTable({
                     <span
                       className={`text-xs px-2 py-0.5 rounded-full border ${SEG_STYLE[r.segment] ?? "bg-neutral-100 border-neutral-200"}`}
                     >
-                      {r.segment}
+                      {segmentLabel(r.segment)}
                     </span>
                   )}
                 </Td>
@@ -244,7 +245,7 @@ function BroadcastModal({
           🔔 إرسال إشعار Push
         </h2>
         <p className="text-xs text-neutral-500">
-          {segment ? `الشريحة: ${segment} · ` : "كل العملاء · "}
+          {segment ? `الشريحة: ${segmentLabel(segment)} · ` : "كل العملاء · "}
           {customerCount} عميل
         </p>
 

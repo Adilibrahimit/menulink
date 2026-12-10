@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { segmentLabel } from "../_lib/segments";
 
 type Broadcast = {
   id: string;
@@ -102,7 +103,7 @@ export default function BroadcastClient({
                   : "bg-white text-neutral-400 border-neutral-200 hover:border-neutral-300"
               }`}
             >
-              {s}
+              {segmentLabel(s)}
             </button>
           ))}
           <span className="text-[11px] text-neutral-400 self-center">
@@ -186,7 +187,7 @@ export default function BroadcastClient({
                     {b.segment_filter.length > 0 ? (
                       b.segment_filter.map((s) => (
                         <span key={s} className={`text-[10px] px-1.5 py-0.5 rounded-full border ${SEG_STYLE[s] ?? "bg-neutral-100"}`}>
-                          {s}
+                          {segmentLabel(s)}
                         </span>
                       ))
                     ) : (

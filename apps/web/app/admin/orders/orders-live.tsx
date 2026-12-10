@@ -164,6 +164,7 @@ export default function OrdersLive({
   const hasMultipleBranches = branches.length > 1;
   const [branchFilter, setBranchFilter] = useState<string>("all");
 
+  const [actionErr, setActionErr] = useState<string | null>(null);
   const [cancelModal, setCancelModal] = useState<{ orderId: string } | null>(null);
   const [cancelReasons, setCancelReasons] = useState<CancelReason[]>([]);
   const [selectedReason, setSelectedReason] = useState("");
@@ -268,7 +269,17 @@ export default function OrdersLive({
     const reasonId = selectedReason === "__other__" ? null : selectedReason || null;
     const reasonText = selectedReason === "__other__" ? otherText.trim() || null : null;
 
-    await sb.from("orders").update({ status: "cancelled", cancellation_reason_id: reasonId }).eq("id", cancelModal.orderId);
+    const { data: cancelled, error: cancelErr } = await sb
+      .from("orders")
+      .update({ status: "cancelled", cancellation_reason_id: reasonId })
+      .eq("id", cancelModal.orderId)
+      .select("id");
+    if (cancelErr || !cancelled?.length) {
+      setActionErr("تعذّر إلغاء الطلب. تأكد من الاتصال وحاول مرة ثانية.");
+      setCancelling(false);
+      return;
+    }
+    setActionErr(null);
     await sb.from("order_events").insert({
       order_id: cancelModal.orderId,
       event_type: "cancellation",
@@ -291,7 +302,12 @@ export default function OrdersLive({
     }
 
     const sb = createClient();
-    await sb.from("orders").update({ status }).eq("id", id);
+    const { data: updated, error } = await sb.from("orders").update({ status }).eq("id", id).select("id");
+    if (error || !updated?.length) {
+      setActionErr("تعذّر تحديث حالة الطلب. تأكد من الاتصال وحاول مرة ثانية.");
+      return;
+    }
+    setActionErr(null);
     setRows((r) => r.map((o) => (o.id === id ? { ...o, status } : o)));
 
     if (status === "ready" && pushEnabled) {
@@ -314,10 +330,15 @@ export default function OrdersLive({
 
   async function assignDriver(orderId: string, driverId: string | null) {
     const sb = createClient();
-    await sb.from("orders").update({
+    const { data: assigned, error } = await sb.from("orders").update({
       driver_id: driverId,
       assigned_driver_at: driverId ? new Date().toISOString() : null,
-    }).eq("id", orderId);
+    }).eq("id", orderId).select("id");
+    if (error || !assigned?.length) {
+      setActionErr("تعذّر تعيين السائق. حاول مرة ثانية.");
+      return;
+    }
+    setActionErr(null);
     setRows((r) => r.map((o) => (o.id === orderId ? { ...o, driver_id: driverId } : o)));
 
     if (driverId) {
@@ -354,6 +375,11 @@ export default function OrdersLive({
 
   return (
     <div className="space-y-3">
+      {actionErr && (
+        <p role="alert" className="rounded-md bg-red-50 text-red-700 text-sm p-3">
+          {actionErr}
+        </p>
+      )}
       {/* Toolbar */}
       <div className="bg-white border border-neutral-200 rounded-xl p-3 flex flex-wrap items-center gap-3">
         <label className="inline-flex items-center gap-2 cursor-pointer select-none">

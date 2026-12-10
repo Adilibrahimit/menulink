@@ -11,7 +11,7 @@ export default async function BroadcastPage() {
 
   const sb = createClient();
 
-  const [{ data: history }, { data: subCount }] = await Promise.all([
+  const [{ data: history }, { count: subscriberCount }] = await Promise.all([
     sb
       .from("push_broadcasts")
       .select("id, title, body, segment_filter, recipient_count, delivered_count, failed_count, created_at")
@@ -28,12 +28,12 @@ export default async function BroadcastPage() {
     <div className="space-y-4">
       <h1 className="text-xl font-bold">الإشعارات والتسويق</h1>
       <p className="text-sm text-neutral-500">
-        أرسل إشعارات Push لعملائك حسب الشريحة. عدد المشتركين: {subCount?.length ?? 0}
+        أرسل إشعارات Push لعملائك حسب الشريحة. عدد المشتركين: {subscriberCount ?? 0}
       </p>
       <BroadcastClient
         restaurantId={me.restaurant_id}
         history={history ?? []}
-        subscriberCount={(subCount as unknown as { count: number })?.count ?? 0}
+        subscriberCount={subscriberCount ?? 0}
       />
     </div>
   );

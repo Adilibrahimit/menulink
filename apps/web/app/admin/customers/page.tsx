@@ -13,7 +13,7 @@ const SEGMENT_KPI: {
 }[] = [
   {
     key: "Champion",
-    label: "⭐ Champions",
+    label: "مميزون",
     hint: "الأعلى ولاءً — حافظ عليهم",
     color: "text-amber-900",
     bg: "bg-amber-50",
@@ -21,7 +21,7 @@ const SEGMENT_KPI: {
   },
   {
     key: "Loyal",
-    label: "💚 Loyal",
+    label: "دائمون",
     hint: "عملاء دائمون",
     color: "text-green-900",
     bg: "bg-green-50",
@@ -29,7 +29,7 @@ const SEGMENT_KPI: {
   },
   {
     key: "New",
-    label: "🆕 New",
+    label: "جدد",
     hint: "أول طلب لهم",
     color: "text-sky-900",
     bg: "bg-sky-50",
@@ -37,7 +37,7 @@ const SEGMENT_KPI: {
   },
   {
     key: "At-Risk",
-    label: "⚠ At-Risk",
+    label: "مهددون بالغياب",
     hint: "غابوا ٣١-٦٠ يوم — أرسل عرض",
     color: "text-orange-900",
     bg: "bg-orange-50",
@@ -45,7 +45,7 @@ const SEGMENT_KPI: {
   },
   {
     key: "Lost",
-    label: "🚨 Lost",
+    label: "غائبون",
     hint: "أكثر من ٦٠ يوم — حملة استرجاع",
     color: "text-rose-900",
     bg: "bg-rose-50",
@@ -98,7 +98,7 @@ export default async function CustomersPage() {
     <div className="space-y-4">
       <h1 className="text-xl font-bold">العملاء</h1>
       <p className="text-sm text-neutral-500">
-        تحليل RFM (Recency · Frequency · Monetary) لكل عميل. اضغط الجوال للاتصال أو واتساب.
+        العملاء مرتّبون حسب آخر طلب وعدد الطلبات والمبلغ المصروف. اضغط رقم الجوال للاتصال أو واتساب.
       </p>
 
       {/* Top-line KPI cards */}
