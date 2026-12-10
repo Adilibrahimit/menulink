@@ -10,7 +10,8 @@ import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 import { btn, inputCls, labelCls } from "./kit";
 
 const DIALOG_CLS =
-  "m-auto max-h-[calc(100dvh-2rem)] w-[min(var(--w),calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-xl border border-brand-line bg-white p-0 text-brand-ink shadow-xl backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-neutral-950/40 open:motion-safe:animate-dialog-in";
+  // !m-auto: a parent's space-y-* margin rule would otherwise pin the dialog to the top.
+  "!m-auto max-h-[calc(100dvh-2rem)] w-[min(var(--w),calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-xl border border-brand-line bg-white p-0 text-brand-ink shadow-xl backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-neutral-950/40 open:motion-safe:animate-dialog-in";
 
 /**
  * Open as a modal on mount. Guarded because React dev runs effects twice.

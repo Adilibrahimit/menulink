@@ -156,7 +156,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 py-6 md:grid-cols-[13rem_minmax(0,1fr)]">
         <aside className="hidden md:block">
           {/* Scrolls on short screens; the padding keeps focus rings from being clipped. */}
-          <div className="sticky top-20 -m-2 max-h-[calc(100dvh-5.5rem)] overflow-y-auto p-2 pb-4">{links}</div>
+          <div className="sticky top-20 -m-2 max-h-[calc(100dvh-5.5rem)] overflow-y-auto p-2 pb-4 [scrollbar-color:theme(colors.neutral.300)_transparent] [scrollbar-width:thin]">{links}</div>
         </aside>
         <main id="admin-main" className="min-w-0 space-y-6">
           <SubscriptionBanner restaurantId={me.restaurant_id} />
