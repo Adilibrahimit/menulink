@@ -41,6 +41,7 @@ export default function VideoEditor({
   initial,
   published: initialPublished,
   canUndo: initialCanUndo,
+  defaults,
   maxClips,
   groups,
 }: {
@@ -51,6 +52,7 @@ export default function VideoEditor({
   initial: VideoConfig;
   published: VideoConfig;
   canUndo: boolean;
+  defaults: VideoConfig; // the design's own videos
   maxClips: number;
   groups: LinkGroup[];
 }) {
@@ -66,6 +68,7 @@ export default function VideoEditor({
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
 
   const dirty = stable(cfg) !== stable(published);
+  const original = stable(cfg) === stable(defaults);
   const reel = cfg.reel ?? [];
 
   function notify(ok: boolean, text: string) {
@@ -176,6 +179,19 @@ export default function VideoEditor({
               <button type="button" onClick={undo} disabled={busy} className={btn("ghost")}>
                 <ArrowCounterClockwiseIcon size={18} aria-hidden />
                 رجّع النشر السابق
+              </button>
+            )}
+          </div>
+          {/* Both only change the draft: nothing reaches customers until publish. */}
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {dirty && (
+              <button type="button" onClick={() => saveDraft(published)} disabled={busy} className="h-12 text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-40">
+                تجاهل التعديلات
+              </button>
+            )}
+            {!original && (
+              <button type="button" onClick={() => saveDraft(defaults)} disabled={busy} className="h-12 text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-40">
+                رجّع الفيديوهات الأصلية
               </button>
             )}
           </div>

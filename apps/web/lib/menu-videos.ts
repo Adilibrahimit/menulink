@@ -30,16 +30,17 @@ export function defaultVideoConfig(theme: ThemeConfig): VideoConfig {
 /** A copy of `theme` whose qm hero/reel come from `cfg`. The shared theme object is never mutated. */
 export function applyVideoConfig(theme: ThemeConfig, cfg: VideoConfig | null): ThemeConfig {
   if (!cfg || !theme.qm) return theme;
-  const hero = cfg.hero?.video && cfg.hero.poster ? { heroVideo: videoUrl(cfg.hero.video), heroPoster: videoUrl(cfg.hero.poster) } : {};
+  const own = (s: VideoSlot) => !s.clip && !!s.video && !!s.poster; // the DB check (0094) allows only one source
+  const hero = cfg.hero && own(cfg.hero) ? { heroVideo: videoUrl(cfg.hero.video), heroPoster: videoUrl(cfg.hero.poster) } : {};
   const reel = (cfg.reel ?? [])
-    .filter((s) => !s.hidden && (s.clip || (s.video && s.poster)))
+    .filter((s) => !s.hidden && (s.clip || own(s)))
     .map((s) => ({
       clip: s.clip ?? s.video!.split("/").pop()!.replace(/\.mp4$/, ""),
       item: s.item || undefined,
       section: s.section || undefined,
       ar: s.ar || undefined,
       en: s.en || undefined,
-      ...(s.video && s.poster ? { video: videoUrl(s.video), poster: videoUrl(s.poster) } : {}),
+      ...(own(s) ? { video: videoUrl(s.video!), poster: videoUrl(s.poster!) } : {}),
     }));
   return { ...theme, qm: { ...theme.qm, ...hero, reel } };
 }

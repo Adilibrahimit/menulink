@@ -68,9 +68,12 @@ immutable
 as $$
   select coalesce(jsonb_typeof(s) = 'object'
     and (
-      (s ->> 'clip') ~ '^[a-z0-9-]{1,60}$'
+      -- exactly one source: the design's own file, or this tenant's upload (never both, so a valid clip
+      -- can't carry an unchecked path to another tenant's file)
+      ((s ->> 'clip') ~ '^[a-z0-9-]{1,60}$' and not (s ? 'video') and not (s ? 'poster'))
       or (
-        left(s ->> 'video', length(p_prefix)) = p_prefix
+        not (s ? 'clip')
+        and left(s ->> 'video', length(p_prefix)) = p_prefix
         and (s ->> 'video') ~ '^[0-9a-f-]{36}/[A-Za-z0-9_-]{1,80}\.mp4$'
         and left(s ->> 'poster', length(p_prefix)) = p_prefix
         and (s ->> 'poster') ~ '^[0-9a-f-]{36}/[A-Za-z0-9_-]{1,80}\.jpg$'

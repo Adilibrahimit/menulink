@@ -45,6 +45,7 @@ export default async function VideosPage() {
         hasHero={!!qm.heroTagline}
         initial={v?.draft ?? v?.live ?? defaultVideoConfig(getTheme(slug))}
         published={v?.live ?? defaultVideoConfig(getTheme(slug))}
+        defaults={defaultVideoConfig(getTheme(slug))}
         canUndo={!!v?.previous}
         maxClips={v?.max_clips ?? 6}
         groups={groups}

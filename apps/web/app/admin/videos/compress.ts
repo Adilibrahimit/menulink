@@ -34,6 +34,10 @@ export async function compressVideo(
 }
 
 /** First-second still of the prepared clip, as the JPEG poster the menu shows before the video plays. */
+// iOS may never fire loadeddata/seeked for a hidden element; fail instead of hanging the sheet at 100%.
+const within = <T,>(p: Promise<T>, ms: number) =>
+  Promise.race([p, new Promise<never>((_, bad) => setTimeout(() => bad(new Error("poster")), ms))]);
+
 export async function grabPoster(video: Blob, width: number, height: number): Promise<Blob> {
   const v = document.createElement("video");
   v.muted = true;
@@ -41,16 +45,16 @@ export async function grabPoster(video: Blob, width: number, height: number): Pr
   v.preload = "auto";
   const url = URL.createObjectURL(video);
   try {
-    await new Promise<void>((ok, bad) => {
+    await within(new Promise<void>((ok, bad) => {
       v.onloadeddata = () => ok();
       v.onerror = () => bad(new Error("poster"));
       v.src = url;
       v.play().then(() => v.pause()).catch(() => {}); // iOS loads frames only once playback is asked for
-    });
-    await new Promise<void>((ok) => {
+    }), 10_000);
+    await within(new Promise<void>((ok) => {
       v.onseeked = () => ok();
       v.currentTime = Number.isFinite(v.duration) ? Math.min(0.5, v.duration / 2) : 0;
-    });
+    }), 10_000);
     const c = document.createElement("canvas");
     c.width = width;
     c.height = height;
