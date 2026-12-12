@@ -21,6 +21,7 @@ import { WalletIcon } from "@phosphor-icons/react/dist/ssr/Wallet";
 import { TrophyIcon } from "@phosphor-icons/react/dist/ssr/Trophy";
 import { ArrowsClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ArrowsClockwise";
 import { BellIcon } from "@phosphor-icons/react/dist/ssr/Bell";
+import { FilmStripIcon } from "@phosphor-icons/react/dist/ssr/FilmStrip";
 import { GearIcon } from "@phosphor-icons/react/dist/ssr/Gear";
 import { SignOutIcon } from "@phosphor-icons/react/dist/ssr/SignOut";
 
@@ -51,13 +52,14 @@ const NAV: NavItem[] = [
   { href: "/admin/loyalty",    label: "الولاء",           Icon: TrophyIcon,          addon: "loyalty",           ownerOnly: true, pitch: "نقاط لعملائك على كل طلب، مع مستويات ومكافأة ترحيب." },
   { href: "/admin/pos",        label: "نقاط البيع",       Icon: ArrowsClockwiseIcon, addon: "pos_bridge",        ownerOnly: true, pitch: "ربط الطلبات مع نظام نقاط البيع، ومتابعة المزامنة والأخطاء وربط الأصناف." },
   { href: "/admin/broadcast",  label: "الإشعارات",        Icon: BellIcon,            addon: "push_marketing",    ownerOnly: true, pitch: "أرسل إشعارات لجوالات عملائك حسب الشريحة." },
+  { href: "/admin/videos",     label: "فيديوهات المنيو",  Icon: FilmStripIcon,       addon: "video_studio",      ownerOnly: true, pitch: "غيّر فيديو الواجهة ومقاطع المنيو بنفسك من جوالك، وشاهدها قبل النشر." },
 ];
 
 // Everyday pages in the rail / bottom bar; the rest live in «المزيد».
 const EVERYDAY = new Set(["/admin", "/admin/menu", "/admin/orders", "/admin/customers", "/admin/qr"]);
 
 // A menu-only tenant takes no orders, so only these pages mean anything to it.
-const DISPLAY_ONLY_PATHS = new Set(["/admin", "/admin/menu", "/admin/qr", "/admin/info"]);
+const DISPLAY_ONLY_PATHS = new Set(["/admin", "/admin/menu", "/admin/qr", "/admin/info", "/admin/videos"]);
 
 type Row = NavItem & { locked: boolean };
 
@@ -66,6 +68,7 @@ export function AdminShell({
   email,
   displayOnly,
   isOwner,
+  videoMenu,
   enabledAddons,
   banner,
   children,
@@ -74,6 +77,8 @@ export function AdminShell({
   email: string;
   displayOnly: boolean;
   isOwner: boolean;
+  videoMenu: boolean; // the menu design has a video hero + reel (theme.qm)
+
   enabledAddons: Set<AddonKey>;
   banner?: ReactNode;
   children: ReactNode;
@@ -82,7 +87,9 @@ export function AdminShell({
   const rows: Row[] = [];
   for (const n of NAV) {
     if (n.ownerOnly && !isOwner) continue;
-    const open = displayOnly ? DISPLAY_ONLY_PATHS.has(n.href) : !n.addon || enabledAddons.has(n.addon);
+    if (n.addon === "video_studio" && !videoMenu) continue; // nothing to change without a video design
+    const allowed = !displayOnly || DISPLAY_ONLY_PATHS.has(n.href);
+    const open = allowed && (!n.addon || enabledAddons.has(n.addon));
     if (open || (isOwner && n.pitch)) rows.push({ ...n, locked: !open });
   }
   const everyday = rows.filter((n) => !n.locked && EVERYDAY.has(n.href));

@@ -24,7 +24,8 @@ export type AddonKey =
   | "delivery_zones"
   | "advanced_reports"
   | "notification_center"
-  | "google_review";
+  | "google_review"
+  | "video_studio";
 
 export async function getEnabledAddons(restaurantId: string): Promise<Set<AddonKey>> {
   const sb = createClient();

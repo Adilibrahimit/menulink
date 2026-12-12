@@ -39,8 +39,9 @@ const X = {
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- video hero: poster first; the film loads only when visible, never under reduced motion or data saver ---------- */
-export function QmHero({ assets, tagline, lang }: { assets: string; tagline: string; lang: Lang }) {
+export function QmHero({ assets, tagline, lang, video, poster }: { assets: string; tagline: string; lang: Lang; video?: string; poster?: string }) {
   const t = X[lang];
+  const src = video ?? `${assets}/hero.mp4`;
   const vRef = useRef<HTMLVideoElement>(null);
   const [on, setOn] = useState(false);
 
@@ -51,7 +52,7 @@ export function QmHero({ assets, tagline, lang }: { assets: string; tagline: str
     let loaded = false, inView = false;
     const play = () => {
       if (!inView || document.hidden) return;
-      if (!loaded) { v.src = `${assets}/hero.mp4`; loaded = true; }
+      if (!loaded) { v.src = src; loaded = true; }
       v.play().catch(() => { /* autoplay refused (e.g. Low Power Mode): the poster stays */ });
     };
     const onPlaying = () => setOn(true);
@@ -61,7 +62,7 @@ export function QmHero({ assets, tagline, lang }: { assets: string; tagline: str
     const onVis = () => { if (document.hidden) v.pause(); else play(); };
     document.addEventListener("visibilitychange", onVis);
     return () => { io.disconnect(); v.removeEventListener("playing", onPlaying); document.removeEventListener("visibilitychange", onVis); };
-  }, [assets]);
+  }, [src]);
 
   return (
     <section className="qm-head qm-hero" aria-labelledby="qm-h">
@@ -69,7 +70,7 @@ export function QmHero({ assets, tagline, lang }: { assets: string; tagline: str
       {process.env.NEXT_PUBLIC_SUPABASE_URL && <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="" />}
       <div className="qm-hero__film">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="qm-hero__poster" src={`${assets}/hero-poster.jpg`} width={720} height={1280} alt="" fetchPriority="high" decoding="async" />
+        <img className="qm-hero__poster" src={poster ?? `${assets}/hero-poster.jpg`} width={720} height={1280} alt="" fetchPriority="high" decoding="async" />
         <video ref={vRef} className={`qm-hero__video${on ? " is-on" : ""}`} muted loop playsInline preload="none" width={720} height={1280} aria-hidden="true" tabIndex={-1} />
       </div>
       <div className="qm-hero__lock">
@@ -85,14 +86,16 @@ export function QmHero({ assets, tagline, lang }: { assets: string; tagline: str
 
 /* ---------- kitchen-clip reel ---------- */
 export type QmClip = {
-  clip: string;                 // file name under <assets>/reel/, without extension
+  clip: string;                 // stable key (file stem)
+  video: string;                // mp4 URL: <assets>/reel/<clip>.mp4 or an owner upload
+  poster: string;               // poster URL
   name: string;                 // caption in the current language
   price: number | null;         // shown only when the clip is one exact dish
   dish: boolean;                // true → opens that dish, false → scrolls to a section
   go: (from: HTMLElement) => void;
 };
 
-export function QmReel({ assets, clips, lang, blocked }: { assets: string; clips: QmClip[]; lang: Lang; blocked: boolean }) {
+export function QmReel({ clips, lang, blocked }: { clips: QmClip[]; lang: Lang; blocked: boolean }) {
   const t = X[lang];
   const trackRef = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState(0);
@@ -220,8 +223,8 @@ export function QmReel({ assets, clips, lang, blocked }: { assets: string; clips
       <ul className="qm-reel__track" ref={trackRef}>
         {clips.map((c, i) => (
           <li key={c.clip} className="qm-rcard" aria-roledescription={t.slide} aria-label={t.of(i + 1, clips.length)}>
-            <video muted loop playsInline preload="none" poster={`${assets}/reel/${c.clip}.webp`} width={720} height={900} aria-hidden="true" tabIndex={-1}>
-              <source src={`${assets}/reel/${c.clip}.mp4`} type="video/mp4" />
+            <video muted loop playsInline preload="none" poster={c.poster} width={720} height={900} aria-hidden="true" tabIndex={-1}>
+              <source src={c.video} type="video/mp4" />
             </video>
             <p className="qm-rcard__cap">
               <span className="qm-rcard__name">{c.name}</span>
