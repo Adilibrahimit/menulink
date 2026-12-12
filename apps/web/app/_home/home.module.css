@@ -124,7 +124,10 @@
   scrollbar-width: none;
 }
 .rail::-webkit-scrollbar { display: none; }
-.railItem { flex: 0 0 clamp(210px, 62vw, 270px); scroll-snap-align: center; }
+.railItem { flex: 0 0 clamp(210px, 62vw, 270px); scroll-snap-align: center; perspective: 1000px; } /* perspective must sit on the card's own parent chain for the turn to show */
+@media (max-width: 1023px) {
+  .rail { padding-inline: calc(50vw - clamp(210px, 62vw, 270px) / 2); } /* every card, first and last too, can reach the centre */
+}
 @media (min-width: 1024px) {
   .railItem { flex: 1 1 0; min-width: 0; } /* four designs share the row: nothing hidden off-screen for mouse users */
 }

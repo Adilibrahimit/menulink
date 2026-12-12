@@ -121,7 +121,7 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
     <div
       className="min-w-0"
       onFocusCapture={(e) => { if ((e.target as HTMLElement).matches(":focus-visible")) kbFocus.current = true; }}
-      onKeyDownCapture={() => { kbFocus.current = true; }}
+      onKeyDownCapture={(e) => { /* a bare modifier (Ctrl+C, zoom) is not navigation */ if (!["Shift", "Control", "Alt", "Meta"].includes(e.key)) kbFocus.current = true; }}
       onBlurCapture={() => { kbFocus.current = false; restart(); }}
     >
       <div
