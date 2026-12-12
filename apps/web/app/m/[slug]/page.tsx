@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase-server";
 import { hasAddon } from "@/lib/addons";
@@ -72,7 +73,10 @@ export default async function CustomerMenuPage({
   // /admin/videos — not a customer visit, so don't count it.
   const rawPreview = searchParams.preview;
   const isVideoPreview = (Array.isArray(rawPreview) ? rawPreview[0] : rawPreview) === "videos";
-  if (!isVideoPreview) await logMenuView(sb, params.slug, rawTableLabel, cameViaQr);
+  // `?from=home` = a prospect opening a showcase menu from our home page, not the restaurant's customer.
+  // Trusted only when our own home page is the Referer, so a copied link that keeps the param still counts.
+  const fromHome = searchParams.from === "home" && refererIsOwnHome();
+  if (!isVideoPreview && !fromHome) await logMenuView(sb, params.slug, rawTableLabel, cameViaQr);
 
   // Soft-degrade: if the restaurant doesn't have the tables_qr addon enabled,
   // ignore the ?table= param. Old printed QRs keep scanning to a working
@@ -225,4 +229,14 @@ export default async function CustomerMenuPage({
       </CustomerShell>
     </div>
   );
+}
+
+function refererIsOwnHome(): boolean {
+  const h = headers();
+  try {
+    const ref = new URL(h.get("referer") ?? "");
+    return ref.pathname === "/" && ref.host === h.get("host");
+  } catch {
+    return false;
+  }
 }

@@ -8,6 +8,7 @@ import SarSymbol from "./sar-symbol";
 import CategoryTabs from "./category-tabs";
 import type { PublicMenu, PublicMenuItem, PublicCategory } from "./types";
 import type { ThemeConfig } from "@/lib/themes";
+import { PoweredBy } from "./powered-by";
 
 export default function DisplayOnlyMenu({
   menu,
@@ -147,6 +148,7 @@ export default function DisplayOnlyMenu({
           </section>
         ))}
       </div>
+      <p className="text-center text-[10px] text-[var(--text-secondary,#737373)] opacity-60 pb-6"><PoweredBy /></p>
     </main>
   );
 }

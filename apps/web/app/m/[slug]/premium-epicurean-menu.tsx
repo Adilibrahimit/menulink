@@ -8,6 +8,7 @@ import SarSymbol from "./sar-symbol";
 import MenuItemCard from "./menu-item";
 import type { ThemeConfig } from "@/lib/themes";
 import type { PublicMenu, PublicMenuItem, PublicVariant } from "./types";
+import { PoweredBy } from "./powered-by";
 
 // "Premium Epicurean" customer browse layout — a dark/gold, photo-forward
 // fine-dining menu. Distinct full-page layout (NOT the default card grid),
@@ -392,7 +393,7 @@ export default function PremiumEpicureanMenu({
           </div>
 
           <p className="text-center text-[10px] pt-2" style={{ color: "var(--text-secondary)", opacity: 0.5 }}>
-            Powered by MenuLink
+            <PoweredBy />
           </p>
         </footer>
       </main>

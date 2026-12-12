@@ -13,7 +13,7 @@ MenuLink ships **three distinct surfaces**, each with its own atmosphere. When p
 | **Customer PWA** | `menulink-eight.vercel.app/`, future `koko.menulink.app` | Warm, food-app, brand-driven, Arabic-first. **Per-tenant brand colors** override the defaults at runtime. |
 | **Tenant Admin** | `menulink-admin-five.vercel.app/admin/*` | Material 3 app, light, seeded from MenuLink red. Phone app on mobile (bottom bar, sheets), workbench on desktop (rail, panes). See §2 "Tenant Admin". |
 | **Platform Ops** | `menulink-admin-five.vercel.app/ops/*` | Dark professional cockpit. Distinct on purpose — visually communicates "you are now in the platform layer, not the tenant layer." |
-| **Marketing** | `menulink-admin-five.vercel.app/` (root) | Editorial landing. Same palette family as the Customer PWA. |
+| **Marketing** | `menulink-admin-five.vercel.app/` (root) | Live landing on the **Tenant Admin's Material 3 roles** (§2 Tenant Admin) + Tajawal/Cairo, so site and panel read as one product. Real menu screens on a CSS-3D stage, real clips that play only on screen, scroll-driven reveals (no motion library, no WebGL). Code: `app/page.tsx` + `app/_home/`. |
 
 The Customer PWA is consumer-facing — design budget goes here first. The two admins are interaction-cost optimized — clarity beats cleverness.
 
@@ -33,7 +33,7 @@ Phrase to keep in mind when designing: *"A relaxed Riyadh evening — confident,
 
 ## 2. Color Palette & Roles
 
-### Customer PWA / Marketing (Light surface)
+### Customer PWA (Light surface)
 - **Cream Canvas** (`#FAF6EE`) — Primary background. Warmer than pure neutral; signals "food, hospitality."
 - **Pure Surface** (`#FFFFFF`) — Card fill, header strip, drawer body.
 - **Charcoal Ink** (`#18181B`) — Primary text, prices, item names. Never pure black.
@@ -240,7 +240,8 @@ The marketing landing at `/` is the most public surface and follows extra rules:
 
 - **No centered hero.** Headline left-aligned, supporting visual right, asymmetric.
 - **Inline image typography** allowed and encouraged: small rounded photos of food embedded inline between Arabic words in the headline, at type-height. This is the **MenuLink signature creative move**. Example: "قائمة [🥟 صورة] احترافية" where `[🥟 صورة]` is a small rounded photo sitting inline.
-- **One primary CTA.** "ابدأ مع MenuLink" → WhatsApp. No "تعرف على المزيد" secondary link cluttering the row.
+- **One primary CTA.** "تواصل معنا" → WhatsApp with a ready inquiry message (`app/_home/contact.ts`). A quiet "أو اتصل" phone line may sit beside it; no "تعرف على المزيد" secondary button.
+- **Real proof only.** Screens and clips come from live client menus (owner approved 2026-12-13); showcase links carry `?from=home` so prospects are not counted as the restaurant's visits.
 - **No scroll indicators.** The content draws the eye downward by composition, not by an animated chevron.
 
 ---

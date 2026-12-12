@@ -15,6 +15,7 @@ import { ALLERGEN_MAP } from "@/lib/allergens";
 import type { AllergenKey, PublicMenu, PublicMenuItem } from "./types";
 import type { ThemeConfig } from "@/lib/themes";
 import { QM_EXTRAS_CSS, QmHero, QmMore, QmReel, type QmClip } from "./qm-extras";
+import { PoweredBy } from "./powered-by";
 
 type Flat = { item: PublicMenuItem; secAr: string; secEn: string | null; shisha: boolean };
 
@@ -552,7 +553,7 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
           {lang === "ar" && r.address_ar && <p className="qm-foot__note">{r.address_ar}</p>}
           <p className="qm-foot__note">{t.calNote}</p>
           <p className="qm-foot__note">{t.photoNote}</p>
-          <p className="qm-foot__by" lang="en" dir="ltr">Powered by MenuLink</p>
+          <p className="qm-foot__by"><PoweredBy /></p>
         </footer>
       </div>
 

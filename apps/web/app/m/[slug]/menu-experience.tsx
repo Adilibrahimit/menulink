@@ -33,6 +33,7 @@ import PushToggle from "./push-toggle";
 import ClosedPopup, { isRestaurantOpen } from "./closed-popup";
 import OrderTypeSwitcher from "./order-type-switcher";
 import { useOrderContext } from "./order-context";
+import { PoweredBy } from "./powered-by";
 
 function trackingKey(restaurantId: string) {
   return `menulink:tracking:${restaurantId}`;
@@ -527,6 +528,7 @@ export default function MenuExperience({
             المسببات الـ١٤ الأساسية: جلوتين · حليب · بيض · أسماك · قشريات · فول سوداني · مكسرات · صويا · سمسم · كرفس · خردل · كبريتات · ترمس · رخويات.
           </p>
         </div>
+        <p className="text-center text-[10px] text-neutral-400"><PoweredBy /></p>
       </footer>
       </>
       )}

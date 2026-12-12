@@ -6,6 +6,7 @@ import { IMG, sizedImage, fallbackToOriginal } from "@/lib/image-url";
 import SarSymbol from "./sar-symbol";
 import type { PublicMenu, PublicMenuItem, PublicCategory } from "./types";
 import type { ThemeConfig } from "@/lib/themes";
+import { PoweredBy } from "./powered-by";
 
 export default function HeritageListMenu({
   menu,
@@ -302,7 +303,7 @@ export default function HeritageListMenu({
         {menu.restaurant.address_ar && (
           <p className="text-xs opacity-60 mt-4">📍 {menu.restaurant.address_ar}</p>
         )}
-        <p className="text-[10px] opacity-40 mt-6">Powered by MenuLink</p>
+        <p className="text-[10px] opacity-40 mt-6"><PoweredBy /></p>
       </footer>
     </main>
   );
