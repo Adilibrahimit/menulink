@@ -31,7 +31,7 @@ export function defaultVideoConfig(theme: ThemeConfig): VideoConfig {
 export function applyVideoConfig(theme: ThemeConfig, cfg: VideoConfig | null): ThemeConfig {
   if (!cfg || !theme.qm) return theme;
   const own = (s: VideoSlot) => !s.clip && !!s.video && !!s.poster; // the DB check (0094) allows only one source
-  const hero = cfg.hero && own(cfg.hero) ? { heroVideo: videoUrl(cfg.hero.video), heroPoster: videoUrl(cfg.hero.poster) } : {};
+  const hero = cfg.hero && own(cfg.hero) ? { heroVideo: videoUrl(cfg.hero.video!), heroPoster: videoUrl(cfg.hero.poster!) } : {};
   const reel = (cfg.reel ?? [])
     .filter((s) => !s.hidden && (s.clip || own(s)))
     .map((s) => ({
