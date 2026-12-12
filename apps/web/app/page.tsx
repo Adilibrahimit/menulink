@@ -21,6 +21,7 @@ import { PaletteIcon } from "@phosphor-icons/react/dist/ssr/Palette";
 import { TranslateIcon } from "@phosphor-icons/react/dist/ssr/Translate";
 import { ImageIcon } from "@phosphor-icons/react/dist/ssr/Image";
 import { FireIcon } from "@phosphor-icons/react/dist/ssr/Fire";
+import { WarningIcon } from "@phosphor-icons/react/dist/ssr/Warning";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr/MagnifyingGlass";
 import { QrCodeIcon } from "@phosphor-icons/react/dist/ssr/QrCode";
 import { DeviceMobileIcon } from "@phosphor-icons/react/dist/ssr/DeviceMobile";
@@ -43,46 +44,50 @@ export const metadata: Metadata = {
   description: "منيو رقمي بتصميم يشبه مطعمك: فيديو وصور وسعرات، عربي وإنجليزي، وطلبات تصلك على واتساب. تعدّله بنفسك من جوالك.",
 };
 
-// Real client menus (approved for the home page). Captured from the live menus, ordering screens from the test copy.
+// Real client menus (owner approved 2026-12-13), captured from the live menus. Ordering menus (KO-KO) are shown
+// without a link: a visitor trying it would send a real order to a real restaurant.
 const STAGE: StageMenu[] = [
   { slug: "inhale", name: "إنهيل", kind: "فيديو في الواجهة ومقاطع من المطبخ", img: "/home/menu-inhale.webp" },
   { slug: "wadi-almusafir", name: "وادي المسافر", kind: "لاونج داكن بلمسة ذهبية", img: "/home/menu-wadi.webp" },
-  { slug: "koko", name: "KO-KO Chicky Licky", kind: "طلب مباشر على واتساب", img: "/home/menu-koko-order.webp" },
+  { slug: "koko", name: "KO-KO Chicky Licky", kind: "طلب مباشر على واتساب", img: "/home/menu-koko-order.webp", link: false },
   { slug: "coffee-secret", name: "سر القهوة", kind: "منيو بالعربي والإنجليزي", img: "/home/menu-coffee-secret.webp" },
   { slug: "mazaj-almosafer", name: "مزاج المسافر", kind: "قائمة تراثية لفرعين", img: "/home/menu-mazaj.webp" },
 ];
 
-const LIVE_MENUS = [
+const LIVE_MENUS: { slug: string; name: string; link?: boolean }[] = [
   { slug: "inhale", name: "إنهيل" },
   { slug: "wadi-almusafir", name: "وادي المسافر" },
   { slug: "mazaj-almosafer", name: "مزاج المسافر" },
   { slug: "mazaj-almosafer-rawdah", name: "مزاج المسافر · الروضة" },
   { slug: "coffee-secret", name: "سر القهوة" },
-  { slug: "koko", name: "KO-KO" },
-  { slug: "rzrz-bukhari", name: "رز رز بخاري" },
+  { slug: "koko", name: "KO-KO", link: false },
 ];
 
-const RAIL = [
+const RAIL: { slug: string; name: string; kind: string; img: string; link?: boolean }[] = [
   { slug: "wadi-almusafir", name: "وادي المسافر", kind: "أسعار بإطار سداسي ذهبي", img: "/home/menu-wadi-list.webp" },
   { slug: "inhale", name: "إنهيل", kind: "صور كاملة وسعرات لكل صنف", img: "/home/menu-inhale-list.webp" },
   { slug: "coffee-secret", name: "سر القهوة", kind: "كريمي وتركوازي، عربي وإنجليزي", img: "/home/menu-coffee-secret.webp" },
-  { slug: "koko", name: "KO-KO", kind: "أحجام ووجبات وسلة طلب", img: "/home/menu-koko-order-list.webp" },
+  { slug: "koko", name: "KO-KO", kind: "أحجام ووجبات وسلة طلب", img: "/home/menu-koko-order-list.webp", link: false },
   { slug: "mazaj-almosafer", name: "مزاج المسافر", kind: "قائمة تراثية بخط مزخرف", img: "/home/menu-mazaj.webp" },
   { slug: "wadi-almusafir", name: "وادي المسافر", kind: "واجهة داكنة مع رمز تقييم قوقل", img: "/home/menu-wadi.webp" },
 ];
 
 type Feature = { Icon: typeof StarIcon; name: string; body: string; isNew?: boolean };
 
+// Checked against every layout in app/m/[slug]: only what all of them show is listed here.
 const IN_EVERY_MENU: Feature[] = [
   { Icon: PaletteIcon, name: "تصميم على هوية مطعمك", body: "ألوانك وخطوطك وأسلوبك، مو قالب مكرر." },
-  { Icon: TranslateIcon, name: "عربي وإنجليزي", body: "الزبون يبدّل اللغة بضغطة." },
   { Icon: ImageIcon, name: "صورة لكل صنف", body: "تختارها من جوالك أو تبحث عنها من اللوحة." },
-  { Icon: FireIcon, name: "سعرات ومسببات الحساسية", body: "حسب متطلبات هيئة الغذاء والدواء." },
-  { Icon: MagnifyingGlassIcon, name: "بحث داخل المنيو", body: "الزبون يلقى صنفه بدون ما يتصفح كل شي." },
+  { Icon: FireIcon, name: "سعرات حرارية لكل صنف", body: "حسب متطلبات هيئة الغذاء والدواء." },
   { Icon: QrCodeIcon, name: "رمز QR وبوستر للطباعة", body: "جاهز للطاولات والواجهة." },
-  { Icon: DeviceMobileIcon, name: "يتثبت على الجوال", body: "يفتح بسرعة مثل التطبيق، بدون متجر." },
-  { Icon: SquaresFourIcon, name: "لوحة تحكم من جوالك", body: "أي تعديل يظهر للزبون فوراً." },
-  { Icon: FileXlsIcon, name: "تقارير Excel", body: "الطلبات والعملاء في ملف جاهز." },
+  { Icon: SquaresFourIcon, name: "لوحة تحكم من جوالك", body: "أي تعديل يظهر للزبون فوراً، بدون إعادة طباعة." },
+];
+
+// Available in some designs only (garden-editorial has search; three designs are bilingual).
+const BY_DESIGN: Feature[] = [
+  { Icon: TranslateIcon, name: "عربي وإنجليزي", body: "الزبون يبدّل اللغة بضغطة." },
+  { Icon: MagnifyingGlassIcon, name: "بحث داخل المنيو", body: "يلقى صنفه بدون ما يتصفح كل شي." },
+  { Icon: WarningIcon, name: "مسببات الحساسية لكل صنف", body: "تنبيه واضح تحت كل صنف." },
 ];
 
 const FOR_ORDERS: Feature[] = [
@@ -92,6 +97,8 @@ const FOR_ORDERS: Feature[] = [
   { Icon: MapPinIcon, name: "متابعة الطلب", body: "الزبون يشوف حالة طلبه أول بأول." },
   { Icon: UserCircleIcon, name: "حساب للزبون", body: "دخول بقوقل أو كزائر، وطلباته محفوظة." },
   { Icon: UsersIcon, name: "سجل العملاء", body: "مقسّمين: مميزون، دائمون، جدد، وغائبون." },
+  { Icon: DeviceMobileIcon, name: "يتثبت على جوال الزبون", body: "يفتح مثل التطبيق، بدون متجر." },
+  { Icon: FileXlsIcon, name: "تقارير Excel", body: "الطلبات والعملاء في ملف جاهز." },
 ];
 
 const ADD_ONS: Feature[] = [
@@ -161,7 +168,7 @@ export default function Home() {
       </header>
 
       {/* HERO · text + 3D stage of real menus */}
-      <section className="mx-auto max-w-6xl px-5 pt-10 md:pt-16 pb-10 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-6 lg:gap-10 items-center">
+      <section className="mx-auto max-w-6xl px-5 pt-8 md:pt-12 pb-12 md:pb-16 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-6 lg:gap-10 items-center">
         <div className="min-w-0">
           <a href="#videos" className="inline-flex items-center gap-2 rounded-full bg-surface-lowest border border-outline-variant px-3 py-1.5 text-xs font-bold text-on-surface-variant hover:bg-surface-container">
             <span className={s.pulse} aria-hidden />
@@ -198,9 +205,13 @@ export default function Home() {
           <ul className="flex flex-wrap gap-2">
             {LIVE_MENUS.map((m) => (
               <li key={m.slug}>
-                <a href={menuHref(m.slug)} target="_blank" rel="noopener" className="inline-flex items-center gap-1 rounded-full bg-surface-container px-3 py-1.5 text-sm font-bold text-on-surface hover:bg-surface-high">
-                  {m.name} <ArrowUpLeftIcon size={13} weight="bold" className="opacity-50" />
-                </a>
+                {m.link === false ? (
+                  <span className="inline-flex rounded-full bg-surface-container px-3 py-1.5 text-sm font-bold text-on-surface">{m.name}</span>
+                ) : (
+                  <a href={menuHref(m.slug)} target="_blank" rel="noopener" className="inline-flex items-center gap-1 rounded-full bg-surface-container px-3 py-1.5 text-sm font-bold text-on-surface hover:bg-surface-high">
+                    {m.name} <ArrowUpLeftIcon size={13} weight="bold" className="opacity-50" />
+                  </a>
+                )}
               </li>
             ))}
           </ul>
@@ -239,20 +250,27 @@ export default function Home() {
           <p className={`${s.reveal} mt-3 text-lg text-on-surface-variant max-w-2xl`}>ما عندنا قالب واحد للكل. نبني المنيو على هوية مطعمك، وهذي منيوهات حقيقية شغّالة. اسحب وشوف.</p>
         </div>
         <ul className={s.rail}>
-          {RAIL.map((m, i) => (
-            <li key={m.slug + i} className={s.railItem}>
-              <a href={menuHref(m.slug)} target="_blank" rel="noopener" className="block group">
+          {RAIL.map((m, i) => {
+            const body = (
+              <>
                 <div className={s.railShot}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={m.img} alt={`منيو ${m.name}`} width={720} height={1558} loading="lazy" decoding="async" />
                 </div>
                 <p className="mt-4 font-display font-extrabold flex items-center gap-1">
-                  {m.name} <ArrowUpLeftIcon size={14} weight="bold" className="opacity-40 group-hover:opacity-100" />
+                  {m.name} {m.link !== false && <ArrowUpLeftIcon size={14} weight="bold" className="opacity-40 group-hover:opacity-100" />}
                 </p>
                 <p className="text-sm text-on-surface-variant">{m.kind}</p>
-              </a>
-            </li>
-          ))}
+              </>
+            );
+            return (
+              <li key={m.slug + i} className={s.railItem}>
+                {m.link === false ? body : (
+                  <a href={menuHref(m.slug)} target="_blank" rel="noopener" className="block group">{body}</a>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </section>
 
@@ -334,6 +352,10 @@ export default function Home() {
               <h3 className="font-display font-black text-xl">في كل منيو</h3>
               <ul className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-6 divide-y sm:divide-y-0 divide-outline-variant">
                 {IN_EVERY_MENU.map((f) => <FeatureRow key={f.name} f={f} />)}
+              </ul>
+              <h3 className="mt-6 pt-5 border-t border-outline-variant font-display font-black text-lg">وحسب التصميم اللي تختاره</h3>
+              <ul className="mt-1 grid grid-cols-1 sm:grid-cols-2 gap-x-6">
+                {BY_DESIGN.map((f) => <FeatureRow key={f.name} f={f} />)}
               </ul>
             </div>
             <div className={`${s.reveal} rounded-[28px] bg-surface-lowest border border-outline-variant p-6 md:p-8`}>

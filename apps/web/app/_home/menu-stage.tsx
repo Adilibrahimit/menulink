@@ -9,7 +9,8 @@ import { ArrowUpLeftIcon } from "@phosphor-icons/react/dist/ssr/ArrowUpLeft";
 import s from "./home.module.css";
 import { menuHref } from "./contact";
 
-export type StageMenu = { slug: string; name: string; kind: string; img: string };
+// link: false for ordering menus, so a visitor's test order never reaches a real restaurant.
+export type StageMenu = { slug: string; name: string; kind: string; img: string; link?: boolean };
 
 export default function MenuStage({ menus }: { menus: StageMenu[] }) {
   const [active, setActive] = useState(0);
@@ -71,7 +72,11 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
 
   const m = menus[active];
   return (
-    <div className="min-w-0">
+    <div
+      className="min-w-0"
+      onFocusCapture={() => (paused.current = true)}
+      onBlurCapture={() => (paused.current = false)}
+    >
       <div
         ref={stageRef}
         className={s.stage}
@@ -103,7 +108,7 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
             );
           })}
         </div>
-        <div className={s.floor} />
+        <div className={s.floor} aria-hidden />
       </div>
 
       <div className="mt-2 flex items-center justify-between gap-3 rounded-full bg-surface-lowest border border-outline-variant ps-5 pe-2 py-2 max-w-md mx-auto">
@@ -112,18 +117,20 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
           <p className="text-xs text-on-surface-variant truncate">{m.kind}</p>
         </div>
         <div className="flex items-center gap-1 shrink-0">
-          <a
-            href={menuHref(m.slug)}
-            target="_blank"
-            rel="noopener"
-            className={`${s.btn} h-10 px-4 rounded-full bg-secondary-container text-on-secondary-container text-sm font-bold`}
-          >
-            افتح المنيو <ArrowUpLeftIcon size={16} weight="bold" />
-          </a>
-          <button type="button" onClick={() => go(active - 1)} aria-label="المنيو السابق" className={`${s.btn} w-10 h-10 rounded-full hover:bg-surface-high text-on-surface`}>
+          {m.link !== false && (
+            <a
+              href={menuHref(m.slug)}
+              target="_blank"
+              rel="noopener"
+              className={`${s.btn} h-10 px-4 rounded-full bg-secondary-container text-on-secondary-container text-sm font-bold`}
+            >
+              افتح المنيو <ArrowUpLeftIcon size={16} weight="bold" />
+            </a>
+          )}
+          <button type="button" onClick={() => go(active - 1)} aria-label="المنيو السابق" className={`${s.btn} max-[359px]:hidden w-10 h-10 rounded-full hover:bg-surface-high text-on-surface`}>
             <CaretRightIcon size={18} weight="bold" />
           </button>
-          <button type="button" onClick={() => go(active + 1)} aria-label="المنيو التالي" className={`${s.btn} w-10 h-10 rounded-full hover:bg-surface-high text-on-surface`}>
+          <button type="button" onClick={() => go(active + 1)} aria-label="المنيو التالي" className={`${s.btn} max-[359px]:hidden w-10 h-10 rounded-full hover:bg-surface-high text-on-surface`}>
             <CaretLeftIcon size={18} weight="bold" />
           </button>
         </div>

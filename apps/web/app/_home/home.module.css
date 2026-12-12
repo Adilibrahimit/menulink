@@ -1,5 +1,8 @@
 /* Hallmark · genre: modern-minimal · macrostructure: Workbench · theme: MenuLink M3 (DESIGN.md, admin roles) · enrichment: real screens + real clips, CSS 3D · nav: N5 · footer: Ft2
  * Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4
+ * slop test run 2026-12-13: gates 18, 33, 44 fixed; 34 met by overflow-x: clip on .page (html/body left alone: global change)
+ * Deliberate deviation: owner asked for a "live" page, so the stage float and pulse loop despite the infinite-loop ban;
+ * both stop under reduced motion. Contact band is a full-bleed brand-red closing CTA (DESIGN.md brand primary).
  * Colours come from the admin's --md-* roles (globals.css); nothing here invents a colour except the
  * two WhatsApp chat tokens below, named so they stay in one place. */
 
@@ -191,7 +194,7 @@
     .reveal {
       animation: rise linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 70%;
+      animation-range: entry 0% entry 220px; /* fixed length: tall cards are fully shown after a short scroll */
     }
     @keyframes rise {
       from { opacity: 0; transform: translateY(36px) scale(0.98); }
