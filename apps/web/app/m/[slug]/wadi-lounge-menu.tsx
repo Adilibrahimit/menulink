@@ -11,6 +11,7 @@ import QRCode from "qrcode";
 import { IMG, sizedImage, fallbackToOriginal } from "@/lib/image-url";
 import type { PublicMenu, PublicMenuItem, PublicCategory } from "./types";
 import type { ThemeConfig } from "@/lib/themes";
+import { PoweredBy } from "./powered-by";
 
 export default function WadiLoungeMenu({
   menu,
@@ -229,7 +230,7 @@ export default function WadiLoungeMenu({
           قد تحتوي بعض الأصناف على مسببات حساسية — يُرجى إبلاغنا قبل الطلب.
         </p>
 
-        <p className="text-[10px] mt-5" style={{ color: "var(--text-secondary)", opacity: 0.5 }}>Powered by MenuLink</p>
+        <p className="text-[10px] mt-5" style={{ color: "var(--text-secondary)", opacity: 0.5 }}><PoweredBy /></p>
       </footer>
     </main>
   );
