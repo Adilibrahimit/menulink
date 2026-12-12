@@ -365,6 +365,7 @@ const THEMES: Record<string, ThemeConfig> = {
   "wadi-almusafir": WADI_LOUNGE_THEME,
   lemonada: LEMONADA_THEME,
   inhale: INHALE_THEME,
+  "inhale-demo": INHALE_THEME, // TEST copy of Inhale for the video_studio demo recording, not a client
 };
 
 export function getTheme(slug: string): ThemeConfig {
