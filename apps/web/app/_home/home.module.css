@@ -112,7 +112,7 @@
   pointer-events: none;
 }
 
-/* ---- Designs rail: cards swing in 3D as they cross the screen ------------ */
+/* ---- Designs rail: the centre card stands straight, neighbours turn toward it (design-rail.tsx) ---- */
 
 .rail {
   display: flex;
@@ -136,6 +136,11 @@
   background: rgb(var(--md-surface-lowest));
 }
 .railShot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.railShot { transition: transform 500ms var(--ease-out), opacity 500ms var(--ease-out); }
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  .railItem[data-side="l"] .railShot { transform: rotateY(-32deg) scale(0.88); opacity: 0.6; }
+  .railItem[data-side="r"] .railShot { transform: rotateY(32deg) scale(0.88); opacity: 0.6; }
+}
 
 /* ---- Video tiles + admin stills ----------------------------------------- */
 
@@ -147,7 +152,12 @@
 }
 .tile video, .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tileBtn { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; position: relative; }
-.tileBtn:focus-visible { outline: 3px solid rgb(var(--md-primary)); outline-offset: -3px; } /* inside: the tile clips overflow */
+/* Focus ring outside the tile, in the section's text colour: light on the dark band, dark on light (>= 3:1). */
+.tileBtn:focus-visible { outline: none; }
+.tile:has(.tileBtn:focus-visible) { outline: 3px solid currentColor; outline-offset: 3px; }
+@supports not selector(:has(*)) {
+  .tileBtn:focus-visible { outline: 3px solid rgb(var(--md-primary)); outline-offset: -3px; }
+}
 .tileHint {
   position: absolute; inset-inline-start: 8px; bottom: 8px; width: 28px; height: 28px; border-radius: 999px;
   display: grid; place-items: center; background: rgb(var(--md-scrim) / 0.55); color: rgb(var(--md-surface-lowest));
@@ -219,15 +229,6 @@
     @keyframes tiltIn {
       from { transform: perspective(1100px) rotateX(24deg) rotateZ(-2deg) translateY(60px); opacity: 0.2; }
       to { transform: perspective(1100px) rotateX(0) rotateZ(0) translateY(0); opacity: 1; }
-    }
-    .railShot {
-      animation: swing linear both;
-      animation-timeline: view(inline);
-    }
-    @keyframes swing {
-      from { transform: rotateY(-40deg) scale(0.84); opacity: 0.55; }
-      50% { transform: none; opacity: 1; }
-      to { transform: rotateY(40deg) scale(0.84); opacity: 0.55; }
     }
   }
 }

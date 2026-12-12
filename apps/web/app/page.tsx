@@ -37,6 +37,7 @@ import s from "./_home/home.module.css";
 import MenuStage, { type StageMenu } from "./_home/menu-stage";
 import LiveVideo from "./_home/live-video";
 import OrderChat from "./_home/order-chat";
+import DesignRail from "./_home/design-rail";
 import { EMAIL, PHONES, waLink, telLink, mailLink, menuHref } from "./_home/contact";
 
 export const metadata: Metadata = {
@@ -247,7 +248,7 @@ export default function Home() {
           <h2 className={`${s.display} ${s.reveal} font-display font-black text-3xl md:text-5xl leading-tight`}>كل مطعم بشكله</h2>
           <p className={`${s.reveal} mt-3 text-lg text-on-surface-variant max-w-2xl`}>ما عندنا قالب واحد للكل. نبني المنيو على هوية مطعمك، وهذي منيوهات حقيقية شغّالة.<span className="lg:hidden"> اسحب وشوف.</span></p>
         </div>
-        <ul className={s.rail}>
+        <DesignRail>
           {RAIL.map((m, i) => {
             const body = (
               <>
@@ -269,7 +270,7 @@ export default function Home() {
               </li>
             );
           })}
-        </ul>
+        </DesignRail>
       </section>
 
       {/* VIDEOS · dark band, new add-on, real clips */}
