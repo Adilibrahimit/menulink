@@ -59,7 +59,7 @@ export default function OrderChat() {
       {shown === 0 ? (
         <div className={s.typing} aria-hidden><i /><i /><i /></div>
       ) : (
-        <div className={s.bubble} aria-label="مثال لرسالة طلب على واتساب">
+        <div className={s.bubble}>
           {LINES.slice(0, shown).map((l, i) => <Line key={i} text={l} />)}
         </div>
       )}

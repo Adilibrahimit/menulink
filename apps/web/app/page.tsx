@@ -74,7 +74,7 @@ type Feature = { Icon: typeof StarIcon; name: string; body: string; isNew?: bool
 
 // Checked against every layout in app/m/[slug]: only what all of them show is listed here.
 const IN_EVERY_MENU: Feature[] = [
-  { Icon: PaletteIcon, name: "تصميم على هوية مطعمك", body: "ألوانك وخطوطك وأسلوبك، مو قالب مكرر." },
+  { Icon: PaletteIcon, name: "تصميم على هوية مطعمك", body: "ألوانك وشعارك وصورك." },
   { Icon: ImageIcon, name: "صورة لكل صنف", body: "تختارها من جوالك أو تبحث عنها من اللوحة." },
   { Icon: FireIcon, name: "سعرات حرارية لكل صنف", body: "حسب متطلبات هيئة الغذاء والدواء." },
   { Icon: QrCodeIcon, name: "رمز QR وبوستر للطباعة", body: "جاهز للطاولات والواجهة." },
@@ -83,7 +83,7 @@ const IN_EVERY_MENU: Feature[] = [
 
 // Available in some designs only (garden-editorial has search; three designs are bilingual).
 const BY_DESIGN: Feature[] = [
-  { Icon: TranslateIcon, name: "عربي وإنجليزي", body: "الزبون يبدّل اللغة بضغطة." },
+  { Icon: TranslateIcon, name: "عربي وإنجليزي", body: "اسم الصنف ووصفه باللغتين." },
   { Icon: MagnifyingGlassIcon, name: "بحث داخل المنيو", body: "يلقى صنفه بدون ما يتصفح كل شي." },
   { Icon: WarningIcon, name: "مسببات الحساسية لكل صنف", body: "تنبيه واضح تحت كل صنف." },
 ];
@@ -93,20 +93,20 @@ const FOR_ORDERS: Feature[] = [
   { Icon: CarIcon, name: "توصيل، استلام، محلي، وسيارة", body: "الزبون يختار طريقة استلامه." },
   { Icon: ArmchairIcon, name: "رمز لكل طاولة", body: "الطلب يوصلك ومعه رقم الطاولة." },
   { Icon: MapPinIcon, name: "متابعة الطلب", body: "الزبون يشوف حالة طلبه أول بأول." },
-  { Icon: UserCircleIcon, name: "حساب للزبون", body: "دخول بقوقل أو كزائر، وطلباته محفوظة." },
+  { Icon: UserCircleIcon, name: "حساب للزبون", body: "دخول بقوقل يحفظ طلباته، أو يطلب كزائر بدون حساب." },
   { Icon: UsersIcon, name: "سجل العملاء", body: "مقسّمين: مميزون، دائمون، جدد، وغائبون." },
   { Icon: DeviceMobileIcon, name: "يتثبت على جوال الزبون", body: "يفتح مثل التطبيق، بدون متجر." },
   { Icon: FileXlsIcon, name: "تقارير Excel", body: "الطلبات والعملاء في ملف جاهز." },
 ];
 
 const ADD_ONS: Feature[] = [
-  { Icon: FilmStripIcon, name: "فيديوهات المنيو", body: "غيّر فيديو الواجهة والمقاطع بنفسك.", isNew: true },
-  { Icon: StarIcon, name: "رمز تقييم قوقل", body: "زبونك يقيّمك على قوقل من المنيو مباشرة." },
+  { Icon: FilmStripIcon, name: "فيديوهات المنيو", body: "مع تصميم الفيديو: غيّر فيديو الواجهة والمقاطع بنفسك.", isNew: true },
+  { Icon: StarIcon, name: "رمز تقييم قوقل", body: "بوستر للطاولات، وبانر داخل المنيو في بعض التصاميم." },
   { Icon: TrophyIcon, name: "الولاء والنقاط", body: "نقاط على كل طلب، مستويات، ومكافأة ترحيب." },
   { Icon: BellRingingIcon, name: "إشعارات للجوال", body: "أرسل عرضك لشريحة من عملائك." },
   { Icon: BellIcon, name: "مركز الإشعارات", body: "صفحة تنبيهات للزبون داخل المنيو." },
   { Icon: StorefrontIcon, name: "الفروع", body: "لكل فرع واتساب وعنوان وأوقات مستقلة." },
-  { Icon: UsersThreeIcon, name: "الفريق والصلاحيات", body: "موظفين مربوطين بفروعهم." },
+  { Icon: UsersThreeIcon, name: "الفريق", body: "حسابات دخول لموظفينك، وصفحات المالك تبقى له." },
   { Icon: MopedIcon, name: "السائقون", body: "عيّن سائق لكل طلب وتابع التسوية." },
   { Icon: PolygonIcon, name: "نطاق التوصيل", body: "رسوم وحد أدنى لكل نطاق على الخريطة." },
   { Icon: ChartBarIcon, name: "تقارير متقدمة", body: "حسب الفرع والسائق ونوع الطلب والفترة." },
@@ -168,17 +168,17 @@ export default function Home() {
       {/* HERO · text + 3D stage of real menus */}
       <section className="mx-auto max-w-6xl px-5 pt-8 md:pt-12 pb-12 md:pb-16 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-6 lg:gap-10 items-center">
         <div className="min-w-0">
-          <a href="#videos" className="inline-flex items-center gap-2 rounded-full bg-surface-lowest border border-outline-variant px-3 py-1.5 text-xs font-bold text-on-surface-variant hover:bg-surface-container">
+          <a href="#videos" className="inline-flex items-center gap-2 min-h-10 rounded-full bg-surface-lowest border border-outline-variant px-3 py-1.5 text-xs font-bold text-on-surface-variant hover:bg-surface-container">
             <span className={s.pulse} aria-hidden />
             جديد: فيديوهات المنيو تغيّرها بنفسك
           </a>
           <h1 className={`${s.display} font-display font-black text-[2.6rem] leading-[1.2] md:text-6xl md:leading-[1.15] mt-5`}>
-            منيو
+            منيو{" "}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/home/dish-b.webp" alt="" className={s.chip} />
-            يبيع عنك، وطلبات
+            <img src="/home/dish-b.webp" alt="" className={s.chip} />{" "}
+            يبيع عنك، وطلبات{" "}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/home/dish-c.webp" alt="" className={s.chip} />
+            <img src="/home/dish-c.webp" alt="" className={s.chip} />{" "}
             تصلك على <span className="text-primary">واتساب</span>
           </h1>
           <p className="mt-5 text-lg leading-relaxed text-on-surface-variant max-w-xl">
@@ -186,7 +186,7 @@ export default function Home() {
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
             <WaButton big />
-            <a href={telLink(PHONES[0].e164)} className="text-sm font-bold text-on-surface-variant hover:text-on-surface">
+            <a href={telLink(PHONES[0].e164)} className="inline-flex items-center min-h-10 text-sm font-bold text-on-surface-variant hover:text-on-surface">
               أو اتصل: <span dir="ltr" className="font-display">{PHONES[0].display}</span>
             </a>
           </div>
@@ -204,9 +204,9 @@ export default function Home() {
             {LIVE_MENUS.map((m) => (
               <li key={m.slug}>
                 {m.link === false ? (
-                  <span className="inline-flex rounded-full bg-surface-container px-3 py-1.5 text-sm font-bold text-on-surface">{m.name}</span>
+                  <span className="inline-flex items-center min-h-10 rounded-full bg-surface-container px-3 py-1.5 text-sm font-bold text-on-surface">{m.name}</span>
                 ) : (
-                  <a href={menuHref(m.slug)} target="_blank" rel="noopener" className="inline-flex items-center gap-1 rounded-full bg-surface-container px-3 py-1.5 text-sm font-bold text-on-surface hover:bg-surface-high">
+                  <a href={menuHref(m.slug)} target="_blank" rel="noopener" className="inline-flex items-center gap-1 min-h-10 rounded-full bg-surface-container px-3 py-1.5 text-sm font-bold text-on-surface hover:bg-surface-high">
                     {m.name} <ArrowUpLeftIcon size={13} weight="bold" className="opacity-50" />
                   </a>
                 )}
@@ -289,13 +289,13 @@ export default function Home() {
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)] gap-3 items-center">
             <figure className={`${s.tile} ${s.tiltIn} aspect-[4/5]`}>
-              <LiveVideo src="/menu/inhale/reel/reel-v60-2.mp4" poster="/menu/inhale/reel/reel-v60-2.webp" label="مقطع من منيو إنهيل" />
+              <LiveVideo src="/home/reel-v60.mp4" poster="/home/reel-v60.webp" label="مقطع من منيو إنهيل" />
             </figure>
             <figure className={`${s.tile} ${s.tiltIn} aspect-[480/760]`}>
               <LiveVideo src="/home/clip-video-trim.mp4" poster="/home/clip-video-trim.webp" label="قصّ مقطع من لوحة التحكم" />
             </figure>
             <figure className={`${s.tile} ${s.tiltIn} aspect-[4/5]`}>
-              <LiveVideo src="/menu/inhale/reel/reel-crepe.mp4" poster="/menu/inhale/reel/reel-crepe.webp" label="مقطع من منيو إنهيل" />
+              <LiveVideo src="/home/reel-crepe.mp4" poster="/home/reel-crepe.webp" label="مقطع من منيو إنهيل" />
             </figure>
             <p className="text-center text-xs text-surface/60">منيو الزبون</p>
             <p className="text-center text-xs text-surface/60">لوحة التحكم</p>
@@ -392,7 +392,7 @@ export default function Home() {
       <section id="contact" className="bg-primary-container text-on-primary-container py-16 md:py-20 scroll-mt-24">
         <div className="mx-auto max-w-6xl px-5">
           <h2 className={`${s.display} font-display font-black text-3xl md:text-5xl`}>خلّنا نجهّز منيوك</h2>
-          <p className="mt-3 text-lg opacity-90">اضغط واتساب وتوصلنا رسالة جاهزة، أو اتصل مباشرة.</p>
+          <p className="mt-3 text-lg">اضغط واتساب وتوصلنا رسالة جاهزة، أو اتصل مباشرة.</p>
           <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {PHONES.map((p) => (
               <div key={p.e164} className="rounded-3xl bg-surface-lowest text-on-surface p-5">
@@ -423,7 +423,7 @@ export default function Home() {
           <Image src="/menulink-logo.png" alt="" width={24} height={24} className="rounded-lg" />
           <span lang="en" dir="ltr">MenuLink © 2026</span> · صُنع في الرياض
         </span>
-        <Link href="/admin/login" className="font-bold hover:text-on-surface">دخول المطاعم</Link>
+        <Link href="/admin/login" className="inline-flex items-center min-h-10 font-bold hover:text-on-surface">دخول المطاعم</Link>
       </footer>
     </main>
   );
