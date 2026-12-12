@@ -1,0 +1,226 @@
+/* Hallmark · genre: modern-minimal · macrostructure: Workbench · theme: MenuLink M3 (DESIGN.md, admin roles) · enrichment: real screens + real clips, CSS 3D · nav: N5 · footer: Ft2
+ * Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4
+ * Colours come from the admin's --md-* roles (globals.css); nothing here invents a colour except the
+ * two WhatsApp chat tokens below, named so they stay in one place. */
+
+.page {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-short: 220ms;
+  --dur-long: 700ms;
+  --shadow-float: 0 40px 70px -30px rgb(var(--md-scrim) / 0.5), 0 0 0 1px rgb(var(--md-scrim) / 0.06);
+  --wa-paper: #efe7dd;   /* WhatsApp chat wallpaper */
+  --wa-bubble: #d9fdd3;  /* WhatsApp outgoing bubble */
+  overflow-x: clip;
+}
+
+.display {
+  font-style: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  letter-spacing: -0.01em;
+}
+
+/* Inline dish photo in the headline (DESIGN.md §8 signature move) */
+.chip {
+  display: inline-block;
+  width: 1.05em;
+  height: 0.82em;
+  border-radius: 999px;
+  object-fit: cover;
+  vertical-align: -0.06em;
+  margin-inline: 0.12em;
+  box-shadow: 0 6px 16px -6px rgb(var(--md-scrim) / 0.45);
+}
+
+.pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgb(var(--md-primary-container));
+  box-shadow: 0 0 0 0 rgb(var(--md-primary-container) / 0.5);
+  animation: pulse 2.4s var(--ease-out) infinite;
+}
+@keyframes pulse {
+  to { box-shadow: 0 0 0 10px rgb(var(--md-primary-container) / 0); }
+}
+
+/* ---- 3D menu stage (hero) ------------------------------------------------ */
+
+.stage {
+  position: relative;
+  height: clamp(440px, 118vw, 620px);
+  perspective: 1400px;
+  perspective-origin: 50% 35%;
+  touch-action: pan-y;
+}
+@media (min-width: 1024px) {
+  .stage { height: 640px; }
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 900ms var(--ease-out);
+  animation: float 7s var(--ease-in-out) infinite alternate;
+}
+@keyframes float {
+  from { translate: 0 -8px; }
+  to { translate: 0 10px; }
+}
+
+.card {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: clamp(190px, 52vw, 268px);
+  aspect-ratio: 720 / 1558;
+  margin: 0;
+  border-radius: 30px;
+  overflow: hidden;
+  background: rgb(var(--md-surface-lowest));
+  box-shadow: var(--shadow-float);
+  transform:
+    translate(-50%, -50%)
+    translateX(calc(var(--d) * -62%))
+    translateZ(calc(var(--ad) * -190px))
+    rotateY(calc(var(--d) * -34deg));
+  opacity: calc(1 - var(--ad) * 0.3);
+  z-index: calc(10 - var(--ad));
+  transition: transform var(--dur-long) var(--ease-out), opacity 500ms var(--ease-out);
+  cursor: pointer;
+}
+.card[data-off="true"] { opacity: 0; pointer-events: none; }
+.card img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.card:focus-visible { outline: 3px solid rgb(var(--md-primary)); outline-offset: 4px; }
+
+.floor {
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  width: 72%;
+  height: 46px;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgb(var(--md-scrim) / 0.2), transparent);
+  pointer-events: none;
+}
+
+/* ---- Designs rail: cards swing in 3D as they cross the screen ------------ */
+
+.rail {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 36px max(20px, calc((100vw - 1120px) / 2)) 48px;
+  perspective: 1200px;
+  scrollbar-width: none;
+}
+.rail::-webkit-scrollbar { display: none; }
+.railItem { flex: 0 0 clamp(210px, 62vw, 270px); scroll-snap-align: center; }
+.railShot {
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: var(--shadow-float);
+  aspect-ratio: 720 / 1300;
+  background: rgb(var(--md-surface-lowest));
+}
+.railShot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+
+/* ---- Video tiles + admin stills ----------------------------------------- */
+
+.tile {
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: var(--shadow-float);
+  background: rgb(var(--md-scrim));
+}
+.tile video, .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ---- WhatsApp order message ---------------------------------------------- */
+
+.chat {
+  background: var(--wa-paper);
+  border-radius: 28px;
+  padding: 20px 16px;
+  box-shadow: var(--shadow-float);
+  min-height: 430px;
+}
+.bubble {
+  background: var(--wa-bubble);
+  color: rgb(var(--md-on-surface));
+  border-radius: 14px 14px 4px 14px;
+  padding: 10px 12px 8px;
+  font-size: 13.5px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  box-shadow: 0 1px 1px rgb(var(--md-scrim) / 0.12);
+  max-width: 330px;
+  margin-inline-start: auto;
+}
+.line { display: block; }
+.typing { display: inline-flex; gap: 4px; padding: 10px 12px; border-radius: 14px; background: rgb(var(--md-surface-lowest)); }
+.typing i {
+  width: 6px; height: 6px; border-radius: 999px; background: rgb(var(--md-outline));
+  animation: dot 1s var(--ease-in-out) infinite;
+}
+.typing i:nth-child(2) { animation-delay: 150ms; }
+.typing i:nth-child(3) { animation-delay: 300ms; }
+@keyframes dot { 50% { transform: translateY(-4px); opacity: 0.5; } }
+
+/* ---- Buttons ------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  white-space: nowrap;
+  transition: transform var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+}
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: translateY(0); }
+.btn:focus-visible { outline: 3px solid rgb(var(--md-primary)); outline-offset: 3px; }
+
+/* ---- Scroll-driven motion (supported browsers only; content shows without it) ---- */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(36px) scale(0.98); }
+      to { opacity: 1; transform: none; }
+    }
+    .tiltIn {
+      animation: tiltIn linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+    @keyframes tiltIn {
+      from { transform: perspective(1100px) rotateX(24deg) rotateZ(-2deg) translateY(60px); opacity: 0.2; }
+      to { transform: perspective(1100px) rotateX(0) rotateZ(0) translateY(0); opacity: 1; }
+    }
+    .railShot {
+      animation: swing linear both;
+      animation-timeline: view(inline);
+    }
+    @keyframes swing {
+      from { transform: rotateY(-40deg) scale(0.84); opacity: 0.55; }
+      50% { transform: none; opacity: 1; }
+      to { transform: rotateY(40deg) scale(0.84); opacity: 0.55; }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring { animation: none; transition: none; }
+  .card { transition: opacity 150ms linear; }
+  .pulse, .typing i { animation: none; }
+  .btn:hover { transform: none; }
+}

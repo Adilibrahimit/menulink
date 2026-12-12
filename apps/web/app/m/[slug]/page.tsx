@@ -72,7 +72,9 @@ export default async function CustomerMenuPage({
   // /admin/videos — not a customer visit, so don't count it.
   const rawPreview = searchParams.preview;
   const isVideoPreview = (Array.isArray(rawPreview) ? rawPreview[0] : rawPreview) === "videos";
-  if (!isVideoPreview) await logMenuView(sb, params.slug, rawTableLabel, cameViaQr);
+  // `?from=home` = a prospect opening a showcase menu from our home page, not the restaurant's customer.
+  const fromHome = searchParams.from === "home";
+  if (!isVideoPreview && !fromHome) await logMenuView(sb, params.slug, rawTableLabel, cameViaQr);
 
   // Soft-degrade: if the restaurant doesn't have the tables_qr addon enabled,
   // ignore the ?table= param. Old printed QRs keep scanning to a working
