@@ -44,32 +44,30 @@ export const metadata: Metadata = {
   description: "منيو رقمي بتصميم يشبه مطعمك: فيديو وصور وسعرات، عربي وإنجليزي، وطلبات تصلك على واتساب. تعدّله بنفسك من جوالك.",
 };
 
-// Real client menus (owner approved 2026-12-13), captured from the live menus. Ordering menus (KO-KO) are shown
+// Real client menus (owner approved 2026-12-13), captured from the live menus. One entry per distinct design:
+// Mazaj uses the same heritage design as Coffee Secret, so it is only in the live-menus list. Ordering menus (KO-KO) are shown
 // without a link: a visitor trying it would send a real order to a real restaurant.
 const STAGE: StageMenu[] = [
   { slug: "inhale", name: "إنهيل", kind: "فيديو في الواجهة ومقاطع من المطبخ", img: "/home/menu-inhale.webp" },
   { slug: "wadi-almusafir", name: "وادي المسافر", kind: "لاونج داكن بلمسة ذهبية", img: "/home/menu-wadi.webp" },
   { slug: "koko", name: "KO-KO Chicky Licky", kind: "طلب مباشر على واتساب", img: "/home/menu-koko-order.webp", link: false },
-  { slug: "coffee-secret", name: "سر القهوة", kind: "منيو بالعربي والإنجليزي", img: "/home/menu-coffee-secret.webp" },
-  { slug: "mazaj-almosafer", name: "مزاج المسافر", kind: "قائمة تراثية لفرعين", img: "/home/menu-mazaj.webp" },
+  { slug: "coffee-secret", name: "سر القهوة", kind: "منيو تراثي بالعربي والإنجليزي", img: "/home/menu-coffee-secret.webp" },
 ];
 
 const LIVE_MENUS: { slug: string; name: string; link?: boolean }[] = [
   { slug: "inhale", name: "إنهيل" },
   { slug: "wadi-almusafir", name: "وادي المسافر" },
-  { slug: "mazaj-almosafer", name: "مزاج المسافر" },
-  { slug: "mazaj-almosafer-rawdah", name: "مزاج المسافر · الروضة" },
+  { slug: "mazaj-almosafer", name: "مزاج المسافر · فرعين" },
   { slug: "coffee-secret", name: "سر القهوة" },
   { slug: "koko", name: "KO-KO", link: false },
 ];
 
 const RAIL: { slug: string; name: string; kind: string; img: string; link?: boolean }[] = [
+// The same four designs as the hero, but an inner screen of each, so the two sections never repeat a picture.
   { slug: "wadi-almusafir", name: "وادي المسافر", kind: "أسعار بإطار سداسي ذهبي", img: "/home/menu-wadi-list.webp" },
   { slug: "inhale", name: "إنهيل", kind: "صور كاملة وسعرات لكل صنف", img: "/home/menu-inhale-list.webp" },
-  { slug: "coffee-secret", name: "سر القهوة", kind: "كريمي وتركوازي، عربي وإنجليزي", img: "/home/menu-coffee-secret.webp" },
+  { slug: "coffee-secret", name: "سر القهوة", kind: "اسم كل صنف بالعربي والإنجليزي", img: "/home/menu-coffee-secret-list.webp" },
   { slug: "koko", name: "KO-KO", kind: "أحجام ووجبات وسلة طلب", img: "/home/menu-koko-order-list.webp", link: false },
-  { slug: "mazaj-almosafer", name: "مزاج المسافر", kind: "قائمة تراثية بخط مزخرف", img: "/home/menu-mazaj.webp" },
-  { slug: "wadi-almusafir", name: "وادي المسافر", kind: "واجهة داكنة مع رمز تقييم قوقل", img: "/home/menu-wadi.webp" },
 ];
 
 type Feature = { Icon: typeof StarIcon; name: string; body: string; isNew?: boolean };

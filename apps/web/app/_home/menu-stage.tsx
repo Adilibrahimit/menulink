@@ -97,7 +97,7 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
               <figure
                 key={menu.slug + i}
                 className={s.card}
-                data-off={ad > 2}
+                data-off={ad > (n >= 5 ? 2 : 1)} // with 4 or fewer, show 3 so the stack stays balanced
                 style={{ "--d": d, "--ad": ad } as React.CSSProperties}
                 onClick={() => go(i)}
                 aria-hidden={d !== 0}
