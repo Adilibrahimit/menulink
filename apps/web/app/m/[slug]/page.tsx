@@ -17,6 +17,7 @@ import GardenEditorialMenu from "./garden-editorial-menu";
 import PwaBootstrap from "./pwa-bootstrap";
 import CustomerShell from "./customer-shell";
 import { logMenuView } from "@/lib/track-visit";
+import { applyVideoConfig, type VideoConfig } from "@/lib/menu-videos";
 import type { PublicMenu } from "./types";
 
 // Force per-request rendering so the visit log (logMenuView, below) fires on
@@ -67,7 +68,11 @@ export default async function CustomerMenuPage({
   // counting. Never blocks or breaks the render.
   const rawQr = searchParams.qr;
   const cameViaQr = (Array.isArray(rawQr) ? rawQr[0] : rawQr) != null;
-  await logMenuView(sb, params.slug, rawTableLabel, cameViaQr);
+  // `?preview=videos` = the owner checking an unpublished video draft from
+  // /admin/videos — not a customer visit, so don't count it.
+  const rawPreview = searchParams.preview;
+  const isVideoPreview = (Array.isArray(rawPreview) ? rawPreview[0] : rawPreview) === "videos";
+  if (!isVideoPreview) await logMenuView(sb, params.slug, rawTableLabel, cameViaQr);
 
   // Soft-degrade: if the restaurant doesn't have the tables_qr addon enabled,
   // ignore the ?table= param. Old printed QRs keep scanning to a working
@@ -145,6 +150,26 @@ export default async function CustomerMenuPage({
     theme = libraryEntry.theme;
     cssVars = cssVarsForTheme(libraryEntry.theme);
     profileFontsUrl = null; // fonts come from theme.fonts.googleUrl below
+  }
+
+  // video_studio add-on (0094): the owner's own hero + reel clips replace the
+  // static ones. Preview reads the draft through RLS (only the owner or ops
+  // get a row back); everyone else gets the published set. No row → static.
+  if (theme.qm && (await hasAddon(menu.restaurant.id, "video_studio"))) {
+    let cfg: VideoConfig | null = null;
+    if (isVideoPreview) {
+      const { data: row } = await sb
+        .from("restaurant_videos")
+        .select("draft")
+        .eq("restaurant_id", menu.restaurant.id)
+        .maybeSingle();
+      cfg = ((row as { draft?: VideoConfig | null } | null)?.draft) ?? null;
+    }
+    if (!cfg) {
+      const { data: live } = await sb.rpc("get_public_menu_videos", { p_restaurant_id: menu.restaurant.id });
+      cfg = (live as VideoConfig | null) ?? null;
+    }
+    if (cfg) theme = applyVideoConfig(theme, cfg);
   }
 
   if (menu.restaurant.display_only_mode) {

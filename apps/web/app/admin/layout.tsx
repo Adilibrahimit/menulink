@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase-server";
 import { getEnabledAddons } from "@/lib/addons";
+import { getTheme } from "@/lib/themes";
 import type { Restaurant } from "@/lib/types";
 import SubscriptionBanner from "./subscription-banner";
 import { AdminShell } from "./_ui/shell";
@@ -27,6 +28,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       email={me.email}
       displayOnly={r?.display_only_mode === true}
       isOwner={me.role === "restaurant_owner"}
+      videoMenu={!!r?.slug && !!getTheme(r.slug).qm}
       enabledAddons={enabledAddons}
       banner={<SubscriptionBanner restaurantId={me.restaurant_id} />}
     >

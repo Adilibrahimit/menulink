@@ -38,9 +38,11 @@ export type ThemeConfig = {
     skin: string; // colour + font skin on the layout root
     assets: string; // public folder holding hero.mp4, hero-poster.jpg, logo-word.png, logo-mark.png, reel/
     heroTagline?: string; // set → video hero instead of the text head
+    heroVideo?: string; heroPoster?: string; // full URLs from the video_studio add-on (lib/menu-videos.ts); unset = <assets>/hero.*
     // kitchen clips, in order. `item` = a menu item slug (opens that dish, shows its price);
     // otherwise `section` = a category slug (scrolls there) with its own caption.
-    reel?: Array<{ clip: string; item?: string; section?: string; ar?: string; en?: string }>;
+    // `video`/`poster` = full URLs of an owner upload; unset = <assets>/reel/<clip>.mp4|.webp
+    reel?: Array<{ clip: string; item?: string; section?: string; ar?: string; en?: string; video?: string; poster?: string }>;
   };
 };
 

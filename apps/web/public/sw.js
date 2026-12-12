@@ -14,7 +14,7 @@
  *  Bump VERSION on any meaningful SW change.
  * ========================================================================= */
 
-const VERSION = "menulink-sw-v1.3.0";
+const VERSION = "menulink-sw-v1.3.1";
 const HTML_CACHE = `menulink-html-${VERSION}`;
 const ASSET_CACHE = `menulink-assets-${VERSION}`;
 
@@ -64,6 +64,9 @@ self.addEventListener("fetch", (event) => {
       url.pathname.startsWith("/storage/v1/object/public/") ||
       url.pathname.startsWith("/storage/v1/render/image/public/");
     if (!isStorageImage) return;
+    // Owner-uploaded menu videos (bucket menu-videos, 0094) live under the same
+    // public path. They stream in byte ranges — same rule as the local clips below.
+    if (req.headers.has("range") || req.destination === "video" || url.pathname.endsWith(".mp4")) return;
     event.respondWith(cacheFirstImage(req));
     return;
   }

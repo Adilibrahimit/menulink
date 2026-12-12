@@ -432,15 +432,16 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
   /* optional extras (theme.qm): skin, video hero, clip reel — see qm-extras.tsx */
   const qm = theme.qm;
   const clips = (qm?.reel ?? []).flatMap((c): QmClip[] => {
+    const media = { clip: c.clip, video: c.video ?? `${qm!.assets}/reel/${c.clip}.mp4`, poster: c.poster ?? `${qm!.assets}/reel/${c.clip}.webp` };
     if (c.item) {
       const i = flat.findIndex((f) => f.item.slug === c.item);
       if (i < 0) return [];
       const vs = flat[i].item.variants;
-      return [{ clip: c.clip, name: nm(flat[i].item.name_ar, flat[i].item.name_en), price: vs.length === 1 ? vs[0].price : null, dish: true, go: (from: HTMLElement) => openSheet(i, from) }];
+      return [{ ...media, name: (lang === "en" ? c.en : c.ar) ?? nm(flat[i].item.name_ar, flat[i].item.name_en), price: vs.length === 1 ? vs[0].price : null, dish: true, go: (from: HTMLElement) => openSheet(i, from) }];
     }
     const sec = sections.find((s) => s.slug === c.section);
     if (!sec) return [];
-    return [{ clip: c.clip, name: (lang === "en" ? c.en : c.ar) ?? nm(sec.name_ar, sec.name_en), price: null, dish: false, go: () => goSection(sec.id) }];
+    return [{ ...media, name: (lang === "en" ? c.en : c.ar) ?? nm(sec.name_ar, sec.name_en), price: null, dish: false, go: () => goSection(sec.id) }];
   });
   const mark = qm ? (
     // eslint-disable-next-line @next/next/no-img-element
@@ -482,14 +483,14 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
 
         <main>
           {qm?.heroTagline ? (
-            <QmHero assets={qm.assets} tagline={qm.heroTagline} lang={lang} />
+            <QmHero assets={qm.assets} tagline={qm.heroTagline} lang={lang} video={qm.heroVideo} poster={qm.heroPoster} />
           ) : (
             <section className="qm-head" aria-labelledby="qm-h">
               <h1 id="qm-h">{lang === "en" ? brandEn : r.name}</h1>
               {lang === "en" ? lineEn && <p className="qm-head__line">{lineEn}</p> : r.tagline_ar && <p className="qm-head__line">{r.tagline_ar}</p>}
             </section>
           )}
-          {qm && clips.length > 0 && <QmReel assets={qm.assets} clips={clips} lang={lang} blocked={cur !== null} />}
+          {qm && clips.length > 0 && <QmReel clips={clips} lang={lang} blocked={cur !== null} />}
 
           <div className="qm-find" role="search" data-rv>
             <label className="qm-find__box">
