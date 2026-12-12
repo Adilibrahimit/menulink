@@ -29,11 +29,13 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
   const lastChange = useRef(0); // every change (manual or auto) gets a full STEP_MS before the next
   const prevD = useRef<number[]>([]);
 
-  const go = (i: number, byUser = true) => {
+  const go = (i: number) => {
     lastChange.current = performance.now();
-    if (byUser) setAnnounce(true);
+    setAnnounce(true);
     setActive(((i % n) + n) % n);
   };
+  // any pause ending (hover out, blur, play) restarts the full wait, so the menu never swaps under the cursor
+  const resume = () => { paused.current = false; lastChange.current = performance.now(); };
 
   useEffect(() => {
     const stage = stageRef.current!;
@@ -77,6 +79,7 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
       if (!visible.current || paused.current || document.hidden) return;
       if (performance.now() - lastChange.current < STEP_MS) return;
       lastChange.current = performance.now();
+      setAnnounce(false);
       setActive((a) => (a + 1) % n);
     }, 250);
     return () => clearInterval(t);
@@ -95,8 +98,7 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
     const dy = e.changedTouches[0].clientY - start.current.y;
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(active + (dx > 0 ? 1 : -1));
     start.current = null;
-    paused.current = false;
-    lastChange.current = performance.now();
+    resume();
   };
 
   // offsets folded into [-n/2, n/2): only the hidden card ever wraps around
@@ -112,8 +114,8 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
   return (
     <div
       className="min-w-0"
-      onFocusCapture={() => (paused.current = true)}
-      onBlurCapture={() => (paused.current = false)}
+      onFocusCapture={(e) => { if ((e.target as HTMLElement).matches(":focus-visible")) paused.current = true; }}
+      onBlurCapture={resume}
     >
       <div
         ref={stageRef}
@@ -122,7 +124,7 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
         aria-roledescription="carousel"
         aria-label="منيوهات حقيقية من عملائنا"
         onPointerEnter={(e) => { if (e.pointerType === "mouse") paused.current = true; }}
-        onPointerLeave={(e) => { if (e.pointerType === "mouse") paused.current = false; }}
+        onPointerLeave={(e) => { if (e.pointerType === "mouse") resume(); }}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
       >
@@ -137,7 +139,7 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
                 key={menu.slug + i}
                 className={s.card}
                 data-off={ad > (n >= 5 ? 2 : 1)} // with 4 or fewer, show 3 so the stack stays balanced
-                style={{ "--d": d, "--ad": ad, ...(jump ? { transition: "opacity 500ms" } : {}) } as React.CSSProperties}
+                style={{ "--d": d, "--ad": ad, ...(jump ? { transition: "none" } : {}) } as React.CSSProperties}
                 onClick={() => go(i)}
                 aria-hidden={d !== 0}
               >
@@ -161,14 +163,14 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
               href={menuHref(m.slug)}
               target="_blank"
               rel="noopener"
-              aria-label={`افتح منيو ${m.name}`}
+              aria-label={`افتح المنيو: ${m.name}`}
               className={`${s.btn} h-10 min-w-10 px-3 rounded-full bg-secondary-container text-on-secondary-container text-sm font-bold`}
             >
               <span className="max-[399px]:sr-only">افتح المنيو</span> <ArrowUpLeftIcon size={16} weight="bold" />
             </a>
           )}
           {!reduced && (
-            <button type="button" onClick={() => setStopped((v) => !v)} aria-pressed={stopped} aria-label={stopped ? "تشغيل التبديل التلقائي" : "إيقاف التبديل التلقائي"} className={`${s.btn} w-10 h-10 rounded-full hover:bg-surface-high text-on-surface-variant`}>
+            <button type="button" onClick={() => { setStopped((v) => !v); resume(); }} aria-pressed={stopped} aria-label="إيقاف التبديل التلقائي" className={`${s.btn} w-10 h-10 rounded-full hover:bg-surface-high text-on-surface-variant`}>
               {stopped ? <PlayIcon size={16} weight="fill" /> : <PauseIcon size={16} weight="fill" />}
             </button>
           )}

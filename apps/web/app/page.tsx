@@ -74,7 +74,7 @@ type Feature = { Icon: typeof StarIcon; name: string; body: string; isNew?: bool
 
 // Checked against every layout in app/m/[slug]: only what all of them show is listed here.
 const IN_EVERY_MENU: Feature[] = [
-  { Icon: PaletteIcon, name: "تصميم على هوية مطعمك", body: "ألوانك وشعارك وصورك." },
+  { Icon: PaletteIcon, name: "تصميم على هوية مطعمك", body: "ألوانك وصورك." },
   { Icon: ImageIcon, name: "صورة لكل صنف", body: "تختارها من جوالك أو تبحث عنها من اللوحة." },
   { Icon: FireIcon, name: "سعرات حرارية لكل صنف", body: "حسب متطلبات هيئة الغذاء والدواء." },
   { Icon: QrCodeIcon, name: "رمز QR وبوستر للطباعة", body: "جاهز للطاولات والواجهة." },
@@ -245,7 +245,7 @@ export default function Home() {
       <section id="designs" className="py-16 md:py-20 bg-surface-container scroll-mt-24">
         <div className="mx-auto max-w-6xl px-5">
           <h2 className={`${s.display} ${s.reveal} font-display font-black text-3xl md:text-5xl leading-tight`}>كل مطعم بشكله</h2>
-          <p className={`${s.reveal} mt-3 text-lg text-on-surface-variant max-w-2xl`}>ما عندنا قالب واحد للكل. نبني المنيو على هوية مطعمك، وهذي منيوهات حقيقية شغّالة. اسحب وشوف.</p>
+          <p className={`${s.reveal} mt-3 text-lg text-on-surface-variant max-w-2xl`}>ما عندنا قالب واحد للكل. نبني المنيو على هوية مطعمك، وهذي منيوهات حقيقية شغّالة.<span className="lg:hidden"> اسحب وشوف.</span></p>
         </div>
         <ul className={s.rail}>
           {RAIL.map((m, i) => {

@@ -31,7 +31,7 @@ export default function LiveVideo({ src, poster, label }: { src: string; poster:
   };
 
   return (
-    <button type="button" onClick={toggle} aria-pressed={playing} aria-label={`${label}: ${playing ? "إيقاف" : "تشغيل"}`} className={s.tileBtn}>
+    <button type="button" onClick={toggle} aria-pressed={!playing} aria-label={`إيقاف مؤقت: ${label}`} className={s.tileBtn}>
       <video
         ref={ref}
         src={src}
