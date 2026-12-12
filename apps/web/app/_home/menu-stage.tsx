@@ -24,7 +24,10 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
   const [reduced, setReduced] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
-  const paused = useRef(false); // hover / focus / touch in progress
+  // three independent pause sources, so ending one (e.g. a blur) never cancels another (e.g. hover)
+  const hover = useRef(false); // mouse over the stage
+  const kbFocus = useRef(false); // keyboard is being used inside the stage controls
+  const touching = useRef(false); // a finger is on the stage
   const visible = useRef(false); // stage on screen
   const lastChange = useRef(0); // every change (manual or auto) gets a full STEP_MS before the next
   const prevD = useRef<number[]>([]);
@@ -35,7 +38,7 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
     setActive(((i % n) + n) % n);
   };
   // any pause ending (hover out, blur, play) restarts the full wait, so the menu never swaps under the cursor
-  const resume = () => { paused.current = false; lastChange.current = performance.now(); };
+  const restart = () => { lastChange.current = performance.now(); };
 
   useEffect(() => {
     const stage = stageRef.current!;
@@ -76,7 +79,7 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
   useEffect(() => {
     if (reduced || stopped) return;
     const t = setInterval(() => {
-      if (!visible.current || paused.current || document.hidden) return;
+      if (!visible.current || hover.current || kbFocus.current || touching.current || document.hidden) return;
       if (performance.now() - lastChange.current < STEP_MS) return;
       lastChange.current = performance.now();
       setAnnounce(false);
@@ -90,7 +93,7 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
   const start = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = (e: React.TouchEvent) => {
     start.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-    paused.current = true;
+    touching.current = true;
   };
   const onTouchEnd = (e: React.TouchEvent) => {
     if (!start.current) return;
@@ -98,8 +101,11 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
     const dy = e.changedTouches[0].clientY - start.current.y;
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(active + (dx > 0 ? 1 : -1));
     start.current = null;
-    resume();
+    touching.current = false;
+    restart();
   };
+  // a cancelled touch (long-press menu, browser gesture) must not leave the stage frozen
+  const onTouchCancel = () => { start.current = null; touching.current = false; restart(); };
 
   // offsets folded into [-n/2, n/2): only the hidden card ever wraps around
   const offsets = menus.map((_, i) => {
@@ -114,8 +120,9 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
   return (
     <div
       className="min-w-0"
-      onFocusCapture={(e) => { if ((e.target as HTMLElement).matches(":focus-visible")) paused.current = true; }}
-      onBlurCapture={resume}
+      onFocusCapture={(e) => { if ((e.target as HTMLElement).matches(":focus-visible")) kbFocus.current = true; }}
+      onKeyDownCapture={(e) => { /* a bare modifier (Ctrl+C, zoom) is not navigation */ if (!["Shift", "Control", "Alt", "Meta"].includes(e.key)) kbFocus.current = true; }}
+      onBlurCapture={() => { kbFocus.current = false; restart(); }}
     >
       <div
         ref={stageRef}
@@ -123,23 +130,25 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
         role="region"
         aria-roledescription="carousel"
         aria-label="منيوهات حقيقية من عملائنا"
-        onPointerEnter={(e) => { if (e.pointerType === "mouse") paused.current = true; }}
-        onPointerLeave={(e) => { if (e.pointerType === "mouse") resume(); }}
+        onPointerEnter={(e) => { if (e.pointerType === "mouse") hover.current = true; }}
+        onPointerLeave={(e) => { if (e.pointerType === "mouse") { hover.current = false; restart(); } }}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
+        onTouchCancel={onTouchCancel}
       >
         <div ref={ringRef} className={s.ring}>
           {menus.map((menu, i) => {
             const d = offsets[i];
             const ad = Math.abs(d);
             const prev = prevD.current[i];
-            const jump = prev !== undefined && Math.abs(d - prev) > 1; // wrapping card: no fly-across
+            const jump = prev !== undefined && Math.abs(d - prev) > 1; // wrapping card: never flies across
+            const landsVisible = ad <= (n >= 5 ? 2 : 1); // a wrapping card fades in where it lands, or vanishes at once when it leaves
             return (
               <figure
                 key={menu.slug + i}
                 className={s.card}
                 data-off={ad > (n >= 5 ? 2 : 1)} // with 4 or fewer, show 3 so the stack stays balanced
-                style={{ "--d": d, "--ad": ad, ...(jump ? { transition: "none" } : {}) } as React.CSSProperties}
+                style={{ "--d": d, "--ad": ad, ...(jump ? { transition: landsVisible ? "opacity 500ms" : "none" } : {}) } as React.CSSProperties}
                 onClick={() => go(i)}
                 aria-hidden={d !== 0}
               >
@@ -170,7 +179,7 @@ export default function MenuStage({ menus }: { menus: StageMenu[] }) {
             </a>
           )}
           {!reduced && (
-            <button type="button" onClick={() => { setStopped((v) => !v); resume(); }} aria-pressed={stopped} aria-label="إيقاف التبديل التلقائي" className={`${s.btn} w-10 h-10 rounded-full hover:bg-surface-high text-on-surface-variant`}>
+            <button type="button" onClick={() => { setStopped((v) => !v); kbFocus.current = false; /* an explicit play overrides the focus pause */ restart(); }} aria-pressed={stopped} aria-label="إيقاف التبديل التلقائي" className={`${s.btn} w-10 h-10 rounded-full hover:bg-surface-high text-on-surface-variant`}>
               {stopped ? <PlayIcon size={16} weight="fill" /> : <PauseIcon size={16} weight="fill" />}
             </button>
           )}
