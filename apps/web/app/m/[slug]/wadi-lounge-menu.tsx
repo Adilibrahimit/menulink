@@ -230,7 +230,7 @@ export default function WadiLoungeMenu({
           قد تحتوي بعض الأصناف على مسببات حساسية — يُرجى إبلاغنا قبل الطلب.
         </p>
 
-        <p className="text-[10px] mt-5" style={{ color: "var(--text-secondary)", opacity: 0.5 }}><PoweredBy /></p>
+        <p className="text-[10px] mt-5" style={{ color: "var(--text-secondary)", opacity: 0.5 }}><PoweredBy slug={menu.restaurant.slug} /></p>
       </footer>
     </main>
   );

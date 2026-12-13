@@ -21,3 +21,16 @@ export const mailLink = `mailto:${EMAIL}?subject=${encodeURIComponent("استف�
 
 // Showcase menus. `?from=home` (with our home page as Referer) keeps prospects out of the restaurant's visit count (see /m/[slug]/page.tsx).
 export const menuHref = (slug: string) => `/m/${slug}?from=home`;
+
+// Names for the "شفت المنيو عند" line added to WhatsApp messages from ?ref=<slug> (app/_home/ref-tag.tsx).
+// A slug missing here is shown as-is, which is still enough to know the source.
+export const REF_NAMES: Record<string, string> = {
+  inhale: "إنهيل",
+  "wadi-almusafir": "وادي المسافر",
+  "mazaj-almosafer": "مزاج المسافر",
+  "mazaj-almosafer-rawdah": "مزاج المسافر · الروضة",
+  "coffee-secret": "سر القهوة",
+  lemonada: "ليمونادا",
+  koko: "KO-KO",
+  "rzrz-bukhari": "رز رز بخاري",
+};

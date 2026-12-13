@@ -393,7 +393,7 @@ export default function PremiumEpicureanMenu({
           </div>
 
           <p className="text-center text-[10px] pt-2" style={{ color: "var(--text-secondary)", opacity: 0.5 }}>
-            <PoweredBy />
+            <PoweredBy slug={menu.restaurant.slug} />
           </p>
         </footer>
       </main>

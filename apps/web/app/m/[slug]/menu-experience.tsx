@@ -528,7 +528,7 @@ export default function MenuExperience({
             المسببات الـ١٤ الأساسية: جلوتين · حليب · بيض · أسماك · قشريات · فول سوداني · مكسرات · صويا · سمسم · كرفس · خردل · كبريتات · ترمس · رخويات.
           </p>
         </div>
-        <p className="text-center text-[10px] text-neutral-400"><PoweredBy /></p>
+        <p className="text-center text-[10px] text-neutral-400"><PoweredBy slug={menu.restaurant.slug} /></p>
       </footer>
       </>
       )}
