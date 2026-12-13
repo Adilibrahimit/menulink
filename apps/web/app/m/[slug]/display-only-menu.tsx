@@ -148,7 +148,7 @@ export default function DisplayOnlyMenu({
           </section>
         ))}
       </div>
-      <p className="text-center text-[10px] text-[var(--text-secondary,#737373)] opacity-60 pb-6"><PoweredBy /></p>
+      <p className="text-center text-[10px] text-[var(--text-secondary,#737373)] opacity-60 pb-6"><PoweredBy slug={menu.restaurant.slug} /></p>
     </main>
   );
 }

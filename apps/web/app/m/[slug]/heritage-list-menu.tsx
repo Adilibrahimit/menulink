@@ -303,7 +303,7 @@ export default function HeritageListMenu({
         {menu.restaurant.address_ar && (
           <p className="text-xs opacity-60 mt-4">📍 {menu.restaurant.address_ar}</p>
         )}
-        <p className="text-[10px] opacity-40 mt-6"><PoweredBy /></p>
+        <p className="text-[10px] opacity-40 mt-6"><PoweredBy slug={menu.restaurant.slug} /></p>
       </footer>
     </main>
   );

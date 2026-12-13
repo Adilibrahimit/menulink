@@ -553,7 +553,7 @@ export default function GardenEditorialMenu({ menu, theme }: { menu: PublicMenu;
           {lang === "ar" && r.address_ar && <p className="qm-foot__note">{r.address_ar}</p>}
           <p className="qm-foot__note">{t.calNote}</p>
           <p className="qm-foot__note">{t.photoNote}</p>
-          <p className="qm-foot__by"><PoweredBy /></p>
+          <p className="qm-foot__by"><PoweredBy slug={r.slug} lang={lang === "en" ? "en" : "ar"} /></p>
         </footer>
       </div>
 

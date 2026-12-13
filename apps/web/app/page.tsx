@@ -38,6 +38,7 @@ import MenuStage, { type StageMenu } from "./_home/menu-stage";
 import LiveVideo from "./_home/live-video";
 import OrderChat from "./_home/order-chat";
 import DesignRail from "./_home/design-rail";
+import RefTag from "./_home/ref-tag";
 import { EMAIL, PHONES, waLink, telLink, mailLink, menuHref } from "./_home/contact";
 
 export const metadata: Metadata = {
@@ -149,6 +150,7 @@ function WaButton({ big = false, label = "تواصل معنا" }: { big?: boolea
 export default function Home() {
   return (
     <main dir="rtl" className={`${s.page} min-h-screen bg-surface text-on-surface`}>
+      <RefTag />
       {/* NAV · floating pill */}
       <header className="sticky top-3 z-50 px-3">
         <nav className="mx-auto max-w-5xl h-16 flex items-center justify-between gap-3 rounded-full border border-outline-variant bg-surface-lowest/85 backdrop-blur-md ps-3 pe-2 shadow-[0_10px_30px_-18px_rgb(var(--md-scrim)/0.5)]">
